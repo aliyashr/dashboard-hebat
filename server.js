@@ -8,9 +8,7 @@ const { PrismaClient } = require('@prisma/client');
 const { Pool } = require('pg');
 const { PrismaPg } = require('@prisma/adapter-pg');
 
-// ==========================================
 // SETUP PRISMA & EXPRESS
-// ==========================================
 const connectionString = process.env.DATABASE_URL;
 const pool = new Pool({ connectionString });
 const adapter = new PrismaPg(pool);
@@ -22,9 +20,7 @@ app.use(express.json());
 
 const JWT_SECRET = process.env.JWT_SECRET || 'RAHASIA_NEGARA_123';
 
-// ==========================================
 // ENDPOINT: LOGIN 
-// ==========================================
 app.post('/api/login', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -48,16 +44,12 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
-// ==========================================
 // ROUTER MODULES
-// ==========================================
 // Pastikan path ini sesuai dengan tempat kamu menyimpan admin.route.js
 const adminRoutes = require('./backend/src/modules/admin/admin.route'); 
 app.use('/api/admin', adminRoutes);
 
-// ==========================================
 // JALANKAN SERVER
-// ==========================================
 const PORT = 5000;
 app.listen(PORT, () => {
   console.log(`🚀 Server Backend berjalan di http://localhost:${PORT}`);
