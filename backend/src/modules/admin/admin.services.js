@@ -13,9 +13,7 @@ function badRequest(msg) {
   return err;
 }
 
-// ----------------------------------------------------------------------------
 // a. BUAT PROGRAM BARU
-// ----------------------------------------------------------------------------
 async function createProgram({
   name,
   direktorat,
@@ -87,9 +85,7 @@ function addDays(date, days) {
   return d;
 }
 
-// ----------------------------------------------------------------------------
 // b. UPLOAD DAFTAR PROPOSAL (Excel)
-// ----------------------------------------------------------------------------
 async function uploadProposals(programId, fileBuffer) {
   const program = await prisma.program.findUnique({ where: { id: programId } });
   if (!program) throw notFound('Program tidak ditemukan.');
@@ -140,9 +136,7 @@ async function uploadProposals(programId, fileBuffer) {
   return { jumlahDiimpor: created.length, proposals: created };
 }
 
-// ----------------------------------------------------------------------------
 // c. UPDATE BERKALA
-// ----------------------------------------------------------------------------
 async function updateProgramStageRealisasi(programId, stageMasterId, { actualStart, actualEnd }) {
   const schedule = await prisma.programStageSchedule.findUnique({
     where: { programId_stageMasterId: { programId, stageMasterId: Number(stageMasterId) } },
