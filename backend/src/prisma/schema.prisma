@@ -1,6 +1,3 @@
-// ============================================================================
-// Prisma Schema — Dashboard Pemantauan Program Pendanaan Strategis
-// ============================================================================
 
 generator client {
   provider = "prisma-client-js"
@@ -10,9 +7,7 @@ datasource db {
   provider = "postgresql"
 }
 
-// ----------------------------------------------------------------------------
 // ENUMS (Standarisasi Nilai)
-// ----------------------------------------------------------------------------
 
 enum Role {
   SUPERVISOR 
@@ -59,9 +54,7 @@ enum ImportStatus {
   FAILED
 }
 
-// ----------------------------------------------------------------------------
 // AUTH, USER & LOGGING
-// ----------------------------------------------------------------------------
 
 model User {
   id           String   @id @default(uuid())
@@ -100,9 +93,7 @@ model DataImport {
   @@map("data_imports")
 }
 
-// ----------------------------------------------------------------------------
 // MASTER DATA
-// ----------------------------------------------------------------------------
 
 model StageMaster {
   id        Int    @id @default(autoincrement())
@@ -140,9 +131,7 @@ model ResearchTag {
   @@map("research_tags")
 }
 
-// ----------------------------------------------------------------------------
 // PROGRAM & JADWAL 
-// ----------------------------------------------------------------------------
 
 model Program {
   id             String      @id @default(uuid())
@@ -188,9 +177,7 @@ model ProgramStageSchedule {
   @@map("program_stage_schedules")
 }
 
-// ----------------------------------------------------------------------------
 // PROPOSAL & PENDANAAN
-// ----------------------------------------------------------------------------
 
 model Proposal {
   id                String   @id @default(uuid())

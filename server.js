@@ -45,12 +45,10 @@ app.post('/api/login', async (req, res) => {
 });
 
 // ROUTER MODULES
-// Pastikan path ini sesuai dengan tempat kamu menyimpan admin.route.js
 const adminRoutes = require('./backend/src/modules/admin/admin.route'); 
 app.use('/api/admin', adminRoutes);
 
-// JALANKAN SERVER
 const PORT = 5000;
 app.listen(PORT, () => {
-  console.log(`🚀 Server Backend berjalan di http://localhost:${PORT}`);
+  console.log(`Server Backend berjalan di http://localhost:${PORT}`);
 });

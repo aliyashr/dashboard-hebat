@@ -1,9 +1,7 @@
 // File: admin.controller.js
 const adminService = require('./admin.services');
 
-// ----------------------------------------------------------------------------
 // a. BUAT PROGRAM BARU
-// ----------------------------------------------------------------------------
 async function createProgram(req, res) {
   try {
     const program = await adminService.createProgram(req.body);
@@ -14,14 +12,11 @@ async function createProgram(req, res) {
   }
 }
 
-// ----------------------------------------------------------------------------
 // b. UPLOAD DAFTAR PROPOSAL
-// ----------------------------------------------------------------------------
 async function uploadProposals(req, res) {
   try {
     const { programId } = req.params;
-    const fileBuffer = req.file?.buffer; // Didapat dari middleware multer
-
+    const fileBuffer = req.file?.buffer; 
     if (!fileBuffer) {
       return res.status(400).json({ message: 'File Excel tidak ditemukan' });
     }
@@ -34,9 +29,7 @@ async function uploadProposals(req, res) {
   }
 }
 
-// ----------------------------------------------------------------------------
 // c. UPDATE BERKALA
-// ----------------------------------------------------------------------------
 async function updateProgramStageRealisasi(req, res) {
   try {
     const { programId, stageMasterId } = req.params;
@@ -51,7 +44,6 @@ async function updateProgramStageRealisasi(req, res) {
 async function reviseDeadline(req, res) {
   try {
     const { programId, stageMasterId } = req.params;
-    // Mengambil ID user dari token JWT yang sudah di-decode oleh middleware Satpam
     const revisedById = req.user.userId; 
     
     const result = await adminService.reviseDeadline(programId, stageMasterId, {
