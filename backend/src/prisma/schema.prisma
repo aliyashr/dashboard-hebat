@@ -6,9 +6,9 @@ datasource db {
   provider = "postgresql"
 }
 
-// ============================================================
+
 // ENUMS
-// ============================================================
+
 
 enum Role {
   ADMIN
@@ -100,9 +100,9 @@ enum StatusImport {
   FAILED
 }
 
-// ============================================================
+
 // USER
-// ============================================================
+
 
 model User {
   id           Int     @id @default(autoincrement())
@@ -129,9 +129,9 @@ model User {
   @@index([isActive])
 }
 
-// ============================================================
+
 // ORGANIZATION
-// ============================================================
+
 
 model Organization {
   id       Int     @id @default(autoincrement())
@@ -145,9 +145,9 @@ model Organization {
   updatedAt DateTime @updatedAt
 }
 
-// ============================================================
+
 // PROGRAM TYPE
-// ============================================================
+
 
 model ProgramType {
   id          Int     @id @default(autoincrement())
@@ -162,9 +162,9 @@ model ProgramType {
   updatedAt DateTime @updatedAt
 }
 
-// ============================================================
+
 // STAGE TEMPLATE
-// ============================================================
+
 
 model StageTemplate {
   id          Int     @id @default(autoincrement())
@@ -183,9 +183,9 @@ model StageTemplate {
   @@index([isActive])
 }
 
-// ============================================================
+
 // PROGRAM
-// ============================================================
+
 
 model Program {
   id    Int    @id @default(autoincrement())
@@ -234,9 +234,9 @@ model Program {
   @@index([kategori, tahun])
 }
 
-// ============================================================
+
 // PROGRAM STAGE
-// ============================================================
+
 
 model ProgramStage {
   id Int @id @default(autoincrement())
@@ -272,9 +272,9 @@ model ProgramStage {
   @@index([programId, statusTimeline])
 }
 
-// ============================================================
+
 // DOCUMENT
-// ============================================================
+
 
 model Document {
   id Int @id @default(autoincrement())
@@ -313,9 +313,9 @@ model Document {
   @@index([status])
 }
 
-// ============================================================
+
 // DOCUMENT VERSION
-// ============================================================
+
 
 model DocumentVersion {
   id Int @id @default(autoincrement())
@@ -340,9 +340,9 @@ model DocumentVersion {
   @@index([documentId, version])
 }
 
-// ============================================================
+
 // BUDGET
-// ============================================================
+
 
 model Budget {
   id Int @id @default(autoincrement())
@@ -372,9 +372,9 @@ model Budget {
   @@index([tahun])
 }
 
-// ============================================================
+
 // DISBURSEMENT
-// ============================================================
+
 
 model Disbursement {
   id Int @id @default(autoincrement())
@@ -408,9 +408,9 @@ model Disbursement {
   @@index([status])
 }
 
-// ============================================================
+
 // DISBURSEMENT VERIFICATION
-// ============================================================
+
 
 model DisbursementVerification {
   id Int @id @default(autoincrement())
@@ -438,9 +438,9 @@ model DisbursementVerification {
   @@index([status])
 }
 
-// ============================================================
+
 // MONITORING
-// ============================================================
+
 
 model Monitoring {
   id Int @id @default(autoincrement())
@@ -472,9 +472,9 @@ model Monitoring {
   @@index([status])
 }
 
-// ============================================================
+
 // DATA IMPORT
-// ============================================================
+
 
 model DataImport {
   id Int @id @default(autoincrement())
@@ -502,9 +502,9 @@ model DataImport {
   @@index([uploadedById])
 }
 
-// ============================================================
+
 // AUDIT LOG
-// ============================================================
+
 
 model AuditLog {
   id Int @id @default(autoincrement())
