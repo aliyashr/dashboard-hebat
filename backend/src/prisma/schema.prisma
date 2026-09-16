@@ -1,3 +1,7 @@
+// ============================================================================
+// Prisma Schema — Dashboard Pemantauan Program Pendanaan Strategis
+// ============================================================================
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -6,524 +10,275 @@ datasource db {
   provider = "postgresql"
 }
 
-
-// ENUMS
-
+// ----------------------------------------------------------------------------
+// ENUMS (Standarisasi Nilai)
+// ----------------------------------------------------------------------------
 
 enum Role {
-  ADMIN
-  PMO
-  VIEWER
+  SUPERVISOR 
+  UPDATER    
 }
 
-enum KategoriProgram {
-  DALAM_PERUMUSAN
-  ONGOING
-  FINISHED
+enum SumberDana {
+  DAPT 
+  DAPL 
 }
 
-enum JenisDokumen {
-  KAK
-  JUKNIS
-  RAB
-  SURAT_PERMOHONAN
-  LAPORAN
+enum ProgramFase {
+  PERUMUSAN
+  BERJALAN
+  SELESAI
+}
+
+enum OutputType {
+  PATEN
+  PUBLIKASI_JURNAL
+  PROTOTIPE
   LAINNYA
-}
-
-enum StatusDokumen {
-  BELUM_DIBUAT
-  DRAFTING
-  REVIEW
-  ACC
-  REVISI
 }
 
 enum TahapPencairan {
-  TAHAP_1
-  TAHAP_2
-}
-
-enum StatusVerifikasi {
-  PENDING
-  DIPROSES
-  DISETUJUI
-  DITOLAK
-  DIKEMBALIKAN
+  TAHAP_1 // 70%
+  TAHAP_2 // 30%
 }
 
 enum StatusPencairan {
-  BELUM_DIAJUKAN
+  MENUNGGU_PENGAJUAN
   DIAJUKAN
-  DIPROSES
-  DICAIRKAN
-  DITOLAK
+  VERIFIKASI_PMO
+  DIKEMBALIKAN_PMO
+  VERIFIKASI_LPDP
+  DIKEMBALIKAN_LPDP
+  CAIR_KE_PT
+  CAIR_KE_PENELITI
 }
 
-enum StatusTahapan {
-  BELUM_DIMULAI
-  ONGOING
-  SELESAI
-  DITUNDA
-}
-
-enum StatusTimeline {
-  ON_TIME
-  TERLAMBAT
-  SELESAI
-}
-
-enum StatusAnggaran {
-  DRAFT
-  DIAJUKAN
-  DISETUJUI
-  SELESAI
-}
-
-enum JenisVerifikasi {
-  PMO
-  ADMIN_LPDP
-  KEUANGAN_LPDP
-}
-
-enum JenisMonitoring {
-  MONITORING
-  EVALUASI
-  AUDIT
-  LAINNYA
-}
-
-enum StatusImport {
-  UPLOADING
+enum ImportStatus {
   PROCESSING
   SUCCESS
   FAILED
 }
 
-
-// USER
-
+// ----------------------------------------------------------------------------
+// AUTH, USER & LOGGING
+// ----------------------------------------------------------------------------
 
 model User {
-  id           Int     @id @default(autoincrement())
+  id           String   @id @default(uuid())
   name         String
-  email        String  @unique
+  email        String   @unique
   passwordHash String
-  role         Role    @default(VIEWER)
-  isActive     Boolean @default(true)
+  role         Role
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  uploadedDocuments    DocumentVersion[]          @relation("DocumentUploadedBy")
-  updatedPrograms      Program[]                  @relation("ProgramUpdatedBy")
-  updatedDocuments     Document[]                 @relation("DocumentUpdatedBy")
-  updatedBudgets       Budget[]                   @relation("BudgetUpdatedBy")
-  updatedDisbursements Disbursement[]             @relation("DisbursementUpdatedBy")
-  verifications        DisbursementVerification[] @relation("VerificationBy")
-  monitorings          Monitoring[]               @relation("MonitoringCreatedBy")
-  auditLogs            AuditLog[]
-  imports              DataImport[]
+  // Relasi jejak audit
+  dataImports       DataImport[]           @relation("UploadedBy")
+  scheduleRevisions ProgramStageSchedule[] @relation("RevisedBy")
+  proposalStageLogs ProposalStageHistory[] @relation("MovedBy")
+  pencairanLogs     Pencairan[]            @relation("UpdatedBy")
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([role])
-  @@index([isActive])
+  @@map("users")
 }
-
-
-// ORGANIZATION
-
-
-model Organization {
-  id       Int     @id @default(autoincrement())
-  code     String  @unique
-  name     String
-  isActive Boolean @default(true)
-
-  programs Program[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-
-// PROGRAM TYPE
-
-
-model ProgramType {
-  id          Int     @id @default(autoincrement())
-  code        String  @unique
-  name        String
-  description String?
-  isActive    Boolean @default(true)
-
-  programs Program[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-
-// STAGE TEMPLATE
-
-
-model StageTemplate {
-  id          Int     @id @default(autoincrement())
-  code        String  @unique
-  name        String
-  description String?
-  sequence    Int
-  isActive    Boolean @default(true)
-
-  stages ProgramStage[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([sequence])
-  @@index([isActive])
-}
-
-
-// PROGRAM
-
-
-model Program {
-  id    Int    @id @default(autoincrement())
-  code  String @unique
-  name  String
-  tahun Int
-
-  programTypeId Int
-  programType   ProgramType @relation(fields: [programTypeId], references: [id])
-
-  organizationId Int?
-  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-
-  // Ringkasan untuk dashboard:
-  // DALAM_PERUMUSAN / ONGOING / FINISHED
-  kategori KategoriProgram @default(DALAM_PERUMUSAN)
-
-  // Pointer ke stage aktif untuk mempercepat query dashboard
-  currentStageId Int?
-
-  totalAnggaran Decimal @default(0) @db.Decimal(18, 2)
-
-  plannedStartDate DateTime?
-  plannedEndDate   DateTime?
-
-  actualStartDate DateTime?
-  actualEndDate   DateTime?
-
-  updatedById Int?
-  updatedBy   User? @relation("ProgramUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-
-  stages        ProgramStage[] @relation("ProgramStages")
-  documents     Document[]
-  budgets       Budget[]
-  disbursements Disbursement[]
-  monitorings   Monitoring[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([kategori])
-  @@index([tahun])
-  @@index([programTypeId])
-  @@index([organizationId])
-  @@index([currentStageId])
-  @@index([kategori, tahun])
-}
-
-
-// PROGRAM STAGE
-
-
-model ProgramStage {
-  id Int @id @default(autoincrement())
-
-  programId Int
-  program   Program @relation("ProgramStages", fields: [programId], references: [id], onDelete: Cascade)
-
-  stageTemplateId Int
-  stageTemplate   StageTemplate @relation(fields: [stageTemplateId], references: [id])
-
-  sequence Int
-
-  status StatusTahapan @default(BELUM_DIMULAI)
-
-  plannedStartDate DateTime?
-  plannedEndDate   DateTime?
-
-  actualStartDate DateTime?
-  actualEndDate   DateTime?
-
-  statusTimeline StatusTimeline @default(ON_TIME)
-
-  notes String?
-
-  documents Document[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([programId, stageTemplateId])
-  @@index([programId, sequence])
-  @@index([programId, status])
-  @@index([programId, statusTimeline])
-}
-
-
-// DOCUMENT
-
-
-model Document {
-  id Int @id @default(autoincrement())
-
-  programId Int
-  program   Program @relation(fields: [programId], references: [id], onDelete: Cascade)
-
-  stageId Int?
-  stage   ProgramStage? @relation(fields: [stageId], references: [id], onDelete: SetNull)
-
-  jenis  JenisDokumen
-  status StatusDokumen @default(BELUM_DIBUAT)
-
-  title String?
-
-  reviewNotes String?
-
-  // Menunjuk versi dokumen terbaru.
-  // Ini scalar agar struktur tetap sederhana.
-  currentVersionId Int?
-
-  updatedById Int?
-  updatedBy   User? @relation("DocumentUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-
-  versions DocumentVersion[]
-
-  disbursementDocuments Disbursement[] @relation("DisbursementDocument")
-  monitoringDocuments   Monitoring[]   @relation("MonitoringDocument")
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([programId])
-  @@index([stageId])
-  @@index([programId, jenis])
-  @@index([status])
-}
-
-
-// DOCUMENT VERSION
-
-
-model DocumentVersion {
-  id Int @id @default(autoincrement())
-
-  documentId Int
-  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
-
-  version Int
-
-  filename String
-  fileUrl  String
-
-  fileSize Int?
-  mimeType String?
-
-  uploadedById Int
-  uploadedBy   User @relation("DocumentUploadedBy", fields: [uploadedById], references: [id])
-
-  createdAt DateTime @default(now())
-
-  @@unique([documentId, version])
-  @@index([documentId, version])
-}
-
-
-// BUDGET
-
-
-model Budget {
-  id Int @id @default(autoincrement())
-
-  programId Int
-  program   Program @relation(fields: [programId], references: [id], onDelete: Cascade)
-
-  tahun Int
-
-  status StatusAnggaran @default(DRAFT)
-
-  diajukan  Decimal @default(0) @db.Decimal(18, 2)
-  disetujui Decimal @default(0) @db.Decimal(18, 2)
-  dicairkan Decimal @default(0) @db.Decimal(18, 2)
-
-  approvalDate DateTime?
-
-  updatedById Int?
-  updatedBy   User? @relation("BudgetUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([programId, tahun])
-  @@index([programId])
-  @@index([status])
-  @@index([tahun])
-}
-
-
-// DISBURSEMENT
-
-
-model Disbursement {
-  id Int @id @default(autoincrement())
-
-  programId Int
-  program   Program @relation(fields: [programId], references: [id], onDelete: Cascade)
-
-  tahap TahapPencairan
-
-  persentase Decimal? @db.Decimal(5, 2)
-  nominal    Decimal  @db.Decimal(18, 2)
-
-  status StatusPencairan @default(BELUM_DIAJUKAN)
-
-  submittedAt DateTime?
-  cairAt      DateTime?
-
-  suratPermohonanId Int?
-  suratPermohonan   Document? @relation("DisbursementDocument", fields: [suratPermohonanId], references: [id], onDelete: SetNull)
-
-  updatedById Int?
-  updatedBy   User? @relation("DisbursementUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-
-  verifications DisbursementVerification[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([programId])
-  @@index([tahap])
-  @@index([status])
-}
-
-
-// DISBURSEMENT VERIFICATION
-
-
-model DisbursementVerification {
-  id Int @id @default(autoincrement())
-
-  disbursementId Int
-  disbursement   Disbursement @relation(fields: [disbursementId], references: [id], onDelete: Cascade)
-
-  jenis JenisVerifikasi
-
-  status StatusVerifikasi @default(PENDING)
-
-  verifiedById Int?
-  verifiedBy   User? @relation("VerificationBy", fields: [verifiedById], references: [id], onDelete: SetNull)
-
-  verifiedAt DateTime?
-
-  notes String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([disbursementId, jenis])
-  @@index([disbursementId])
-  @@index([jenis])
-  @@index([status])
-}
-
-
-// MONITORING
-
-
-model Monitoring {
-  id Int @id @default(autoincrement())
-
-  programId Int
-  program   Program @relation(fields: [programId], references: [id], onDelete: Cascade)
-
-  jenis JenisMonitoring
-
-  status StatusTahapan @default(BELUM_DIMULAI)
-
-  plannedDate DateTime?
-  actualDate  DateTime?
-
-  findings        String?
-  recommendations String?
-
-  createdById Int
-  createdBy   User @relation("MonitoringCreatedBy", fields: [createdById], references: [id])
-
-  documentId Int?
-  document   Document? @relation("MonitoringDocument", fields: [documentId], references: [id], onDelete: SetNull)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([programId])
-  @@index([jenis])
-  @@index([status])
-}
-
-
-// DATA IMPORT
-
 
 model DataImport {
-  id Int @id @default(autoincrement())
+  id           String       @id @default(uuid())
+  filename     String       
+  fileUrl      String?      
+  status       ImportStatus @default(PROCESSING)
+  
+  totalRows    Int          @default(0) 
+  errorLog     String?      @db.Text    
+  
+  uploadedById String
+  uploadedBy   User         @relation("UploadedBy", fields: [uploadedById], references: [id])
+  
+  createdAt    DateTime     @default(now())
 
-  filename String
-  fileUrl  String?
+  @@index([status])
+  @@map("data_imports")
+}
 
-  source String?
+// ----------------------------------------------------------------------------
+// MASTER DATA
+// ----------------------------------------------------------------------------
 
-  status StatusImport @default(UPLOADING)
+model StageMaster {
+  id        Int    @id @default(autoincrement())
+  order     Int    @unique // Urutan 1-19
+  name      String
+  category  String? 
 
-  totalRows   Int @default(0)
-  successRows Int @default(0)
-  failedRows  Int @default(0)
+  schedules        ProgramStageSchedule[]
+  proposalHistory  ProposalStageHistory[]
+  proposalsAtStage Proposal[] @relation("CurrentStage")
 
-  errorLog String?
+  @@map("stage_masters")
+}
 
-  uploadedById Int
-  uploadedBy   User @relation(fields: [uploadedById], references: [id])
+model PerguruanTinggi {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  isPTNBH   Boolean  @default(false)
+  province  String?
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime @default(now())
+
+  proposals Proposal[]
+
+  @@map("perguruan_tinggis")
+}
+
+model ResearchTag {
+  id   String @id @default(uuid())
+  name String @unique
+
+  proposals ProposalTag[]
+
+  @@map("research_tags")
+}
+
+// ----------------------------------------------------------------------------
+// PROGRAM & JADWAL 
+// ----------------------------------------------------------------------------
+
+model Program {
+  id             String      @id @default(uuid())
+  name           String
+  direktorat     String
+  sumberDana     SumberDana
+  tahunAnggaran  Int
+  fase           ProgramFase @default(PERUMUSAN)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  stageSchedules ProgramStageSchedule[]
+  proposals      Proposal[]
+
+  @@index([sumberDana])
+  @@index([fase])
+  @@index([tahunAnggaran])
+  @@map("programs")
+}
+
+model ProgramStageSchedule {
+  id            String    @id @default(uuid())
+  programId     String
+  program       Program     @relation(fields: [programId], references: [id], onDelete: Cascade)
+  stageMasterId Int
+  stageMaster   StageMaster @relation(fields: [stageMasterId], references: [id])
+
+  plannedStart  DateTime
+  plannedEnd    DateTime
+  actualStart   DateTime?
+  actualEnd     DateTime?
+
+  isRevised       Boolean   @default(false)
+  revisionReason  String?
+  revisedAt       DateTime?
+  revisedById     String?
+  revisedBy       User?     @relation("RevisedBy", fields: [revisedById], references: [id])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([status])
-  @@index([uploadedById])
+  @@unique([programId, stageMasterId])
+  @@map("program_stage_schedules")
 }
 
+// ----------------------------------------------------------------------------
+// PROPOSAL & PENDANAAN
+// ----------------------------------------------------------------------------
 
-// AUDIT LOG
+model Proposal {
+  id                String   @id @default(uuid())
+  programId         String
+  program           Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
 
+  perguruanTinggiId String
+  perguruanTinggi   PerguruanTinggi @relation(fields: [perguruanTinggiId], references: [id])
 
-model AuditLog {
-  id Int @id @default(autoincrement())
+  judulRiset      String
+  namaPeneliti    String
+  danaDiajukan    Decimal? @db.Decimal(18, 2)
+  danaDisetujui   Decimal  @db.Decimal(18, 2)
+  abstrak         String?  @db.Text
 
-  userId Int
-  user   User @relation(fields: [userId], references: [id])
-
-  action   String
-  entity   String
-  entityId Int?
-
-  detailJson Json?
-
-  ipAddress String?
-  userAgent String?
+  currentStageId  Int
+  currentStage    StageMaster @relation("CurrentStage", fields: [currentStageId], references: [id])
+  currentStageEnteredAt DateTime @default(now())
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@index([userId])
-  @@index([entity, entityId])
-  @@index([createdAt])
+  outputs       ProposalOutput[]
+  tags          ProposalTag[]
+  stageHistory  ProposalStageHistory[]
+  pencairans    Pencairan[]
+
+  @@index([programId])
+  @@index([currentStageId])
+  @@map("proposals")
+}
+
+model ProposalOutput {
+  id          String     @id @default(uuid())
+  proposalId  String
+  proposal    Proposal   @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  type        OutputType
+  description String?
+
+  @@map("proposal_outputs")
+}
+
+model ProposalTag {
+  proposalId String
+  proposal   Proposal    @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  tagId      String
+  tag        ResearchTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([proposalId, tagId])
+  @@map("proposal_tags")
+}
+
+model ProposalStageHistory {
+  id            String      @id @default(uuid())
+  proposalId    String
+  proposal      Proposal    @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  stageMasterId Int
+  stageMaster   StageMaster @relation(fields: [stageMasterId], references: [id])
+
+  enteredAt DateTime  @default(now())
+  exitedAt  DateTime?
+
+  movedById String?
+  movedBy   User?    @relation("MovedBy", fields: [movedById], references: [id])
+
+  @@index([proposalId])
+  @@map("proposal_stage_histories")
+}
+
+model Pencairan {
+  id         String          @id @default(uuid())
+  proposalId String
+  proposal   Proposal        @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  tahap      TahapPencairan
+  jumlah     Decimal         @db.Decimal(18, 2)
+  status     StatusPencairan @default(MENUNGGU_PENGAJUAN)
+
+  tanggalPengajuan DateTime?
+  tanggalCair      DateTime?
+  catatan          String?
+
+  updatedById String?
+  updatedBy   User?    @relation("UpdatedBy", fields: [updatedById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([proposalId, tahap])
+  @@map("pencairans")
 }
