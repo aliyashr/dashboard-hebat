@@ -17,11 +17,15 @@ async function uploadProposals(req, res) {
   try {
     const { programId } = req.params;
     const fileBuffer = req.file?.buffer; 
+    const filename = req.file?.originalname || 'upload.xlsx'; // Mengambil nama asli file
+    const uploadedById = req.user.userId; // Mengambil ID admin yang upload
+
     if (!fileBuffer) {
       return res.status(400).json({ message: 'File Excel tidak ditemukan' });
     }
 
-    const result = await adminService.uploadProposals(programId, fileBuffer);
+    // Meneruskan filename dan uploadedById ke services
+    const result = await adminService.uploadProposals(programId, fileBuffer, { filename, uploadedById });
     res.status(200).json({ message: 'Upload proposal berhasil', data: result });
   } catch (error) {
     const statusCode = error.statusCode || 500;
@@ -29,12 +33,12 @@ async function uploadProposals(req, res) {
   }
 }
 
-// c. UPDATE BERKALA
+// c. UPDATE BERKALA PROGRAM
 async function updateProgramStageRealisasi(req, res) {
   try {
     const { programId, stageMasterId } = req.params;
     const result = await adminService.updateProgramStageRealisasi(programId, stageMasterId, req.body);
-    res.status(200).json({ message: 'Realisasi tahap berhasil diupdate', data: result });
+    res.status(200).json({ message: 'Realisasi tahap program berhasil diupdate', data: result });
   } catch (error) {
     const statusCode = error.statusCode || 500;
     res.status(statusCode).json({ message: error.message });
@@ -50,13 +54,26 @@ async function reviseDeadline(req, res) {
       ...req.body,
       revisedById,
     });
-    res.status(200).json({ message: 'Deadline berhasil direvisi (NCE)', data: result });
+    res.status(200).json({ message: 'Deadline program berhasil direvisi (NCE)', data: result });
   } catch (error) {
     const statusCode = error.statusCode || 500;
     res.status(statusCode).json({ message: error.message });
   }
 }
 
+// d. DOKUMEN PROGRAM (RAB, Juknis, KAK)
+async function upsertProgramDocument(req, res) {
+  try {
+    const { programId, type } = req.params;
+    const result = await adminService.upsertProgramDocument(programId, type, req.body);
+    res.status(200).json({ message: `Dokumen ${type} berhasil diupdate`, data: result });
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({ message: error.message });
+  }
+}
+
+// e. PROPOSAL STAGES & JADWAL
 async function updateProposalStage(req, res) {
   try {
     const { proposalId } = req.params;
@@ -88,6 +105,36 @@ async function bulkUpdateProposalStage(req, res) {
   }
 }
 
+// Menetapkan atau merevisi deadline (NCE) untuk tahap proposal tertentu
+async function setProposalStageSchedule(req, res) {
+  try {
+    const { proposalId, stageMasterId } = req.params;
+    const revisedById = req.user.userId;
+    
+    const result = await adminService.setProposalStageSchedule(proposalId, stageMasterId, {
+      ...req.body,
+      revisedById,
+    });
+    res.status(200).json({ message: 'Jadwal tahap proposal berhasil diatur', data: result });
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({ message: error.message });
+  }
+}
+
+// Mencatat realisasi (actualStart / actualEnd) tahap proposal
+async function updateProposalStageRealisasi(req, res) {
+  try {
+    const { proposalId, stageMasterId } = req.params;
+    const result = await adminService.updateProposalStageRealisasi(proposalId, stageMasterId, req.body);
+    res.status(200).json({ message: 'Realisasi tahap proposal berhasil diupdate', data: result });
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({ message: error.message });
+  }
+}
+
+// f. PENCAIRAN
 async function updatePencairan(req, res) {
   try {
     const { proposalId, tahap } = req.params;
@@ -106,7 +153,10 @@ module.exports = {
   uploadProposals,
   updateProgramStageRealisasi,
   reviseDeadline,
+  upsertProgramDocument,
   updateProposalStage,
   bulkUpdateProposalStage,
+  setProposalStageSchedule,
+  updateProposalStageRealisasi,
   updatePencairan
 };

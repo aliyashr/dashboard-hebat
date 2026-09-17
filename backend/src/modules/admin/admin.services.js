@@ -1,6 +1,6 @@
 // File: admin.service.js
 const XLSX = require('xlsx');
-const prisma = require('../../config/prisma');; // Sesuaikan path ini dengan letak file prisma.js kamu
+const prisma = require('../../config/prisma'); // Sesuaikan path ini dengan letak file prisma.js kamu
 
 function notFound(msg) {
   const err = new Error(msg);
@@ -13,7 +13,10 @@ function badRequest(msg) {
   return err;
 }
 
+// ----------------------------------------------------------------------------
 // a. BUAT PROGRAM BARU
+// ----------------------------------------------------------------------------
+
 async function createProgram({
   name,
   direktorat,
@@ -23,9 +26,15 @@ async function createProgram({
   startDate,
   stages,
 }) {
-  const stageMasters = await prisma.stageMaster.findMany({ orderBy: { order: 'asc' } });
+  // FIX: filter scope PROGRAM — order sekarang cuma unik per (scope, order),
+  // kalau tidak difilter bisa ke-mix sama tahap PROPOSAL yang order-nya
+  // tumpang tindih (15 & 16 dipakai di kedua scope).
+  const stageMasters = await prisma.stageMaster.findMany({
+    where: { scope: 'PROGRAM' },
+    orderBy: { order: 'asc' },
+  });
   if (stageMasters.length === 0) {
-    throw badRequest('Master 19 tahap belum di-seed. Jalankan prisma:seed terlebih dahulu.');
+    throw badRequest('Master tahap PROGRAM belum di-seed. Jalankan prisma:seed terlebih dahulu.');
   }
 
   const scheduleData = buildStageSchedules({ scheduleMode, startDate, stages, stageMasters });
@@ -52,7 +61,7 @@ function buildStageSchedules({ scheduleMode, startDate, stages, stageMasters }) 
   if (scheduleMode === 'MANUAL') {
     return stages.map((s) => {
       const sm = stageMasterByOrder.get(s.stageOrder);
-      if (!sm) throw badRequest(`Tahap dengan order ${s.stageOrder} tidak ditemukan.`);
+      if (!sm) throw badRequest(`Tahap PROGRAM dengan order ${s.stageOrder} tidak ditemukan.`);
       return {
         stageMasterId: sm.id,
         plannedStart: new Date(s.plannedStart),
@@ -68,10 +77,10 @@ function buildStageSchedules({ scheduleMode, startDate, stages, stageMasters }) 
       .sort((a, b) => a.stageOrder - b.stageOrder)
       .map((s) => {
         const sm = stageMasterByOrder.get(s.stageOrder);
-        if (!sm) throw badRequest(`Tahap dengan order ${s.stageOrder} tidak ditemukan.`);
+        if (!sm) throw badRequest(`Tahap PROGRAM dengan order ${s.stageOrder} tidak ditemukan.`);
         const plannedStart = new Date(cursor);
         const plannedEnd = addDays(plannedStart, s.durasiHari);
-        cursor = new Date(plannedEnd); 
+        cursor = new Date(plannedEnd);
         return { stageMasterId: sm.id, plannedStart, plannedEnd };
       });
   }
@@ -85,13 +94,30 @@ function addDays(date, days) {
   return d;
 }
 
+// ----------------------------------------------------------------------------
 // b. UPLOAD DAFTAR PROPOSAL (Excel)
-async function uploadProposals(programId, fileBuffer) {
+// ----------------------------------------------------------------------------
+
+/**
+ * REVISI: sekarang menerima { filename, uploadedById } supaya batch upload
+ * ini tercatat sebagai satu DataImport (bisa dilacak balik: program mana,
+ * siapa yang upload, berapa baris sukses/gagal). Setiap baris diproses satu
+ * per satu (bukan satu transaksi besar) supaya baris yang error tidak
+ * membatalkan baris lain yang valid — konsisten dengan field
+ * successRows/failedRows di DataImport.
+ */
+async function uploadProposals(programId, fileBuffer, { filename, uploadedById }) {
   const program = await prisma.program.findUnique({ where: { id: programId } });
   if (!program) throw notFound('Program tidak ditemukan.');
 
-  const firstStage = await prisma.stageMaster.findFirst({ orderBy: { order: 'asc' } });
-  if (!firstStage) throw badRequest('Master tahap belum di-seed.');
+  // FIX: proposal bergerak di tahap PROPOSAL, bukan PROGRAM.
+  // Tahap pertama proposal = order terkecil di scope PROPOSAL
+  // (sesuai seed: order 15 "Kontrak Pendanaan").
+  const firstStage = await prisma.stageMaster.findFirst({
+    where: { scope: 'PROPOSAL' },
+    orderBy: { order: 'asc' },
+  });
+  if (!firstStage) throw badRequest('Master tahap PROPOSAL belum di-seed.');
 
   const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
@@ -99,44 +125,89 @@ async function uploadProposals(programId, fileBuffer) {
 
   if (rows.length === 0) throw badRequest('File Excel kosong atau format tidak sesuai.');
 
-  const created = await prisma.$transaction(async (tx) => {
-    const results = [];
-    for (const row of rows) {
-      const ptName = String(row.nama_perguruan_tinggi || '').trim();
-      if (!ptName) continue;
-
-      const pt = await tx.perguruanTinggi.upsert({
-        where: { name: ptName },
-        update: {},
-        create: { name: ptName },
-      });
-
-      const proposal = await tx.proposal.create({
-        data: {
-          programId,
-          perguruanTinggiId: pt.id,
-          judulRiset: row.judul_riset,
-          namaPeneliti: row.nama_peneliti,
-          danaDiajukan: row.dana_diajukan ? Number(row.dana_diajukan) : null,
-          danaDisetujui: Number(row.dana_disetujui || 0),
-          abstrak: row.abstrak || null,
-          currentStageId: firstStage.id,
-        },
-      });
-
-      await tx.proposalStageHistory.create({
-        data: { proposalId: proposal.id, stageMasterId: firstStage.id },
-      });
-
-      results.push(proposal);
-    }
-    return results;
+  // BARU: catat batch upload ini sebagai DataImport
+  const dataImport = await prisma.dataImport.create({
+    data: {
+      filename,
+      status: 'PROCESSING',
+      totalRows: rows.length,
+      programId,
+      uploadedById,
+    },
   });
 
-  return { jumlahDiimpor: created.length, proposals: created };
+  const created = [];
+  const errors = [];
+
+  for (const [index, row] of rows.entries()) {
+    const rowNumber = index + 2; // baris 1 = header
+    try {
+      const ptName = String(row.nama_perguruan_tinggi || '').trim();
+      if (!ptName) throw new Error('kolom nama_perguruan_tinggi kosong');
+      if (!row.judul_riset) throw new Error('kolom judul_riset kosong');
+      if (!row.nama_peneliti) throw new Error('kolom nama_peneliti kosong');
+
+      const proposal = await prisma.$transaction(async (tx) => {
+        const pt = await tx.perguruanTinggi.upsert({
+          where: { name: ptName },
+          update: {},
+          create: { name: ptName },
+        });
+
+        const p = await tx.proposal.create({
+          data: {
+            programId,
+            perguruanTinggiId: pt.id,
+            judulRiset: row.judul_riset,
+            namaPeneliti: row.nama_peneliti,
+            // FIX: danaDiajukan dihapus dari schema — tidak ada proses pengajuan
+            danaDisetujui: Number(row.dana_disetujui || 0),
+            abstrak: row.abstrak || null,
+            // BARU: simpan seluruh kolom asli baris Excel apa adanya, supaya
+            // kolom tambahan (NIDN, fakultas, dll.) tidak hilang walau belum
+            // ada field khususnya di database.
+            sourceRowData: row,
+            importId: dataImport.id,
+            currentStageId: firstStage.id,
+          },
+        });
+
+        await tx.proposalStageHistory.create({
+          data: { proposalId: p.id, stageMasterId: firstStage.id },
+        });
+
+        return p;
+      });
+
+      created.push(proposal);
+    } catch (err) {
+      errors.push(`Baris ${rowNumber}: ${err.message}`);
+    }
+  }
+
+  await prisma.dataImport.update({
+    where: { id: dataImport.id },
+    data: {
+      successRows: created.length,
+      failedRows: errors.length,
+      errorLog: errors.length ? errors.join('\n') : null,
+      status: created.length > 0 ? 'SUCCESS' : 'FAILED',
+    },
+  });
+
+  return {
+    importId: dataImport.id,
+    jumlahDiimpor: created.length,
+    jumlahGagal: errors.length,
+    errors,
+    proposals: created,
+  };
 }
 
-// c. UPDATE BERKALA
+// ----------------------------------------------------------------------------
+// c. UPDATE BERKALA — PROGRAM
+// ----------------------------------------------------------------------------
+
 async function updateProgramStageRealisasi(programId, stageMasterId, { actualStart, actualEnd }) {
   const schedule = await prisma.programStageSchedule.findUnique({
     where: { programId_stageMasterId: { programId, stageMasterId: Number(stageMasterId) } },
@@ -173,10 +244,91 @@ async function reviseDeadline(programId, stageMasterId, { plannedStart, plannedE
   });
 }
 
+// ----------------------------------------------------------------------------
+// c. UPDATE BERKALA — PROPOSAL (BARU)
+// Konsepnya sama persis dengan jadwal program: plannedEnd = deadline tahap
+// ini untuk proposal, actualStart/actualEnd = realisasi. Kalau proposal
+// masih "mogok" di tahap ini setelah plannedEnd lewat -> dianggap telat
+// (dihitung di service dashboard/proposal, bukan disimpan manual di sini).
+// ----------------------------------------------------------------------------
+
+/**
+ * Set deadline tahap proposal. Kalau jadwal untuk (proposal, tahap) itu
+ * belum ada -> dibuat baru (wajib isi plannedEnd). Kalau sudah ada dan mau
+ * diubah -> wajib isi `reason` (analog NCE), sama seperti reviseDeadline
+ * di level program.
+ */
+async function setProposalStageSchedule(
+  proposalId,
+  stageMasterId,
+  { plannedStart, plannedEnd, reason, revisedById }
+) {
+  const existing = await prisma.proposalStageSchedule.findUnique({
+    where: { proposalId_stageMasterId: { proposalId, stageMasterId: Number(stageMasterId) } },
+  });
+
+  if (existing) {
+    if (!reason) {
+      throw badRequest('Alasan revisi wajib diisi untuk mengubah deadline yang sudah ada (NCE).');
+    }
+    return prisma.proposalStageSchedule.update({
+      where: { id: existing.id },
+      data: {
+        ...(plannedStart ? { plannedStart: new Date(plannedStart) } : {}),
+        ...(plannedEnd ? { plannedEnd: new Date(plannedEnd) } : {}),
+        isRevised: true,
+        revisionReason: reason,
+        revisedAt: new Date(),
+        revisedById,
+      },
+    });
+  }
+
+  if (!plannedEnd) {
+    throw badRequest('plannedEnd wajib diisi saat membuat jadwal tahap proposal baru.');
+  }
+
+  return prisma.proposalStageSchedule.create({
+    data: {
+      proposalId,
+      stageMasterId: Number(stageMasterId),
+      plannedStart: plannedStart ? new Date(plannedStart) : null,
+      plannedEnd: new Date(plannedEnd),
+    },
+  });
+}
+
+/** Catat realisasi actualStart/actualEnd tahap proposal (jadwalnya harus sudah ada). */
+async function updateProposalStageRealisasi(proposalId, stageMasterId, { actualStart, actualEnd }) {
+  const schedule = await prisma.proposalStageSchedule.findUnique({
+    where: { proposalId_stageMasterId: { proposalId, stageMasterId: Number(stageMasterId) } },
+  });
+  if (!schedule) {
+    throw notFound(
+      'Jadwal tahap belum ada untuk proposal ini. Set deadline dulu lewat setProposalStageSchedule.'
+    );
+  }
+
+  return prisma.proposalStageSchedule.update({
+    where: { id: schedule.id },
+    data: {
+      ...(actualStart ? { actualStart: new Date(actualStart) } : {}),
+      ...(actualEnd ? { actualEnd: new Date(actualEnd) } : {}),
+    },
+  });
+}
+
+// ----------------------------------------------------------------------------
+// PINDAH TAHAP PROPOSAL
+// ----------------------------------------------------------------------------
+
 async function updateProposalStage(proposalId, newStageMasterId, movedById) {
   return prisma.$transaction(async (tx) => {
     const proposal = await tx.proposal.findUnique({ where: { id: proposalId } });
     if (!proposal) throw notFound('Proposal tidak ditemukan.');
+
+    const oldStageId = proposal.currentStageId;
+    const newId = Number(newStageMasterId);
 
     await tx.proposalStageHistory.updateMany({
       where: { proposalId, exitedAt: null },
@@ -184,14 +336,59 @@ async function updateProposalStage(proposalId, newStageMasterId, movedById) {
     });
 
     await tx.proposalStageHistory.create({
-      data: { proposalId, stageMasterId: Number(newStageMasterId), movedById },
+      data: { proposalId, stageMasterId: newId, movedById },
     });
 
-    return tx.proposal.update({
-      where: { id: proposalId },
-      data: { currentStageId: Number(newStageMasterId), currentStageEnteredAt: new Date() },
+    // BARU: kalau ada ProposalStageSchedule untuk tahap lama/baru, ikut catat
+    // actualEnd/actualStart -- supaya updater tidak perlu input dua kali
+    // (pindah tahap + update realisasi terpisah).
+    await tx.proposalStageSchedule.updateMany({
+      where: { proposalId, stageMasterId: oldStageId, actualEnd: null },
+      data: { actualEnd: new Date() },
     });
+    await tx.proposalStageSchedule.updateMany({
+      where: { proposalId, stageMasterId: newId, actualStart: null },
+      data: { actualStart: new Date() },
+    });
+
+    const updated = await tx.proposal.update({
+      where: { id: proposalId },
+      data: { currentStageId: newId, currentStageEnteredAt: new Date() },
+    });
+
+    // BARU: aturan bisnis dari schema — program dianggap SELESAI kalau
+    // SEMUA proposalnya sudah sampai tahap proposal terakhir (Laporan Akhir).
+    await maybeMarkProgramSelesai(tx, proposal.programId, newId);
+
+    return updated;
   });
+}
+
+async function maybeMarkProgramSelesai(tx, programId, newStageMasterId) {
+  const lastProposalStage = await tx.stageMaster.findFirst({
+    where: { scope: 'PROPOSAL' },
+    orderBy: { order: 'desc' },
+  });
+  if (!lastProposalStage || lastProposalStage.id !== newStageMasterId) return;
+
+  const belumSelesai = await tx.proposal.count({
+    where: { programId, currentStageId: { not: lastProposalStage.id } },
+  });
+  if (belumSelesai > 0) return;
+
+  await tx.program.update({ where: { id: programId }, data: { fase: 'SELESAI' } });
+
+  // Ikut tutup tahap program "Selesai" (order tertinggi di scope PROGRAM)
+  const lastProgramStage = await tx.stageMaster.findFirst({
+    where: { scope: 'PROGRAM' },
+    orderBy: { order: 'desc' },
+  });
+  if (lastProgramStage) {
+    await tx.programStageSchedule.updateMany({
+      where: { programId, stageMasterId: lastProgramStage.id, actualEnd: null },
+      data: { actualEnd: new Date() },
+    });
+  }
 }
 
 async function bulkUpdateProposalStage(proposalIds, newStageMasterId, movedById) {
@@ -202,12 +399,16 @@ async function bulkUpdateProposalStage(proposalIds, newStageMasterId, movedById)
   return results;
 }
 
-async function updatePencairan(proposalId, tahap, { status, tanggalPengajuan, tanggalCair, catatan, updatedById }) {
+// ----------------------------------------------------------------------------
+// PENCAIRAN
+// ----------------------------------------------------------------------------
+
+/** FIX: tanggalPengajuan dihapus, default status jadi MENUNGGU_PENCAIRAN. */
+async function updatePencairan(proposalId, tahap, { status, tanggalCair, catatan, updatedById }) {
   return prisma.pencairan.upsert({
     where: { proposalId_tahap: { proposalId, tahap } },
     update: {
       status,
-      ...(tanggalPengajuan ? { tanggalPengajuan: new Date(tanggalPengajuan) } : {}),
       ...(tanggalCair ? { tanggalCair: new Date(tanggalCair) } : {}),
       catatan,
       updatedById,
@@ -215,9 +416,30 @@ async function updatePencairan(proposalId, tahap, { status, tanggalPengajuan, ta
     create: {
       proposalId,
       tahap,
-      status: status || 'MENUNGGU_PENGAJUAN',
-      jumlah: 0, 
+      status: status || 'MENUNGGU_PENCAIRAN',
+      jumlah: 0,
       updatedById,
+    },
+  });
+}
+
+// ----------------------------------------------------------------------------
+// DOKUMEN PROGRAM (RAB, JUKNIS, KAK) — BARU
+// ----------------------------------------------------------------------------
+
+/** Buat/update status dokumen program: DRAFTING -> REVIEWED -> ACCEPTED. */
+async function upsertProgramDocument(programId, type, { status, fileUrl }) {
+  return prisma.programDocument.upsert({
+    where: { programId_type: { programId, type } },
+    update: {
+      ...(status ? { status } : {}),
+      ...(fileUrl !== undefined ? { fileUrl } : {}),
+    },
+    create: {
+      programId,
+      type,
+      status: status || 'DRAFTING',
+      fileUrl: fileUrl || null,
     },
   });
 }
@@ -227,7 +449,10 @@ module.exports = {
   uploadProposals,
   updateProgramStageRealisasi,
   reviseDeadline,
+  setProposalStageSchedule,
+  updateProposalStageRealisasi,
   updateProposalStage,
   bulkUpdateProposalStage,
   updatePencairan,
+  upsertProgramDocument,
 };

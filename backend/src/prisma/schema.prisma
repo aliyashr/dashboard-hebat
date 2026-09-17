@@ -37,9 +37,10 @@ enum TahapPencairan {
   TAHAP_2 // 30%
 }
 
+// REVISI 1: tidak ada lagi proses "pengajuan" — proposal yang lolos didanai
+// tinggal menunggu jadwal pencairan, tanpa mengajukan permohonan dulu.
 enum StatusPencairan {
-  MENUNGGU_PENGAJUAN
-  DIAJUKAN
+  MENUNGGU_PENCAIRAN
   VERIFIKASI_PMO
   DIKEMBALIKAN_PMO
   VERIFIKASI_LPDP
@@ -52,6 +53,29 @@ enum ImportStatus {
   PROCESSING
   SUCCESS
   FAILED
+}
+
+// REVISI 1: pemisah tahap Program vs tahap Proposal — dua daftar tahap
+// yang urutannya beda, disimpan di tabel StageMaster yang sama tapi
+// dibedakan lewat field ini (lihat @@unique([scope, order]) di StageMaster).
+enum StageScope {
+  PROGRAM
+  PROPOSAL
+}
+
+// REVISI 4: jenis dokumen program (KAK, Juknis, RAB)
+enum DocumentType {
+  RAB
+  JUKNIS
+  KAK
+  LAINNYA
+}
+
+// REVISI 4: 3 tahapan dokumen yang bisa diupdate Admin Updater
+enum DocumentStatus {
+  DRAFTING
+  REVIEWED
+  ACCEPTED
 }
 
 // AUTH, USER & LOGGING
@@ -67,10 +91,11 @@ model User {
   updatedAt    DateTime @updatedAt
 
   // Relasi jejak audit
-  dataImports       DataImport[]           @relation("UploadedBy")
-  scheduleRevisions ProgramStageSchedule[] @relation("RevisedBy")
-  proposalStageLogs ProposalStageHistory[] @relation("MovedBy")
-  pencairanLogs     Pencairan[]            @relation("UpdatedBy")
+  dataImports               DataImport[]            @relation("UploadedBy")
+  scheduleRevisions         ProgramStageSchedule[]  @relation("RevisedBy")
+  proposalScheduleRevisions ProposalStageSchedule[] @relation("ProposalScheduleRevisedBy") // REVISI 3
+  proposalStageLogs         ProposalStageHistory[]  @relation("MovedBy")
+  pencairanLogs             Pencairan[]             @relation("UpdatedBy")
 
   @@map("users")
 }
@@ -81,8 +106,19 @@ model DataImport {
   fileUrl      String?      
   status       ImportStatus @default(PROCESSING)
   
-  totalRows    Int          @default(0) 
+  totalRows    Int          @default(0)
+  // REVISI 5: counter hasil per baris, supaya updater langsung tahu berapa
+  // proposal yang berhasil masuk vs gagal (mis. kolom wajib kosong), tanpa
+  // harus buka errorLog satu-satu.
+  successRows  Int          @default(0)
+  failedRows   Int          @default(0)
   errorLog     String?      @db.Text    
+
+  // REVISI 5: import selalu untuk satu program tertentu, dan proposal-proposal
+  // yang dihasilkan dari batch ini bisa ditelusuri balik lewat relasi `proposals`.
+  programId    String?
+  program      Program?     @relation(fields: [programId], references: [id], onDelete: SetNull)
+  proposals    Proposal[]
   
   uploadedById String
   uploadedBy   User         @relation("UploadedBy", fields: [uploadedById], references: [id])
@@ -90,21 +126,33 @@ model DataImport {
   createdAt    DateTime     @default(now())
 
   @@index([status])
+  @@index([programId])
   @@map("data_imports")
 }
 
 // MASTER DATA
 
+// REVISI 1: order sekarang unik PER SCOPE, bukan unik global (lihat
+// @@unique di bawah). Stage master PROGRAM pakai order 2-14, ditambah
+// order 15 "Pelaksanaan" dan order 16 "Selesai". Stage master PROPOSAL
+// pakai order 15-19 (diakhiri "Laporan Akhir" di order 19). Angka 15 & 16
+// boleh muncul di kedua scope karena maknanya beda — program dianggap
+// benar-benar SELESAI hanya kalau proposal-proposalnya sudah mencapai
+// tahap proposal terakhir (Laporan Akhir), bukan sekadar tahap program
+// "Selesai" tercapai sendiri.
 model StageMaster {
-  id        Int    @id @default(autoincrement())
-  order     Int    @unique // Urutan 1-19
-  name      String
-  category  String? 
+  id       Int        @id @default(autoincrement())
+  order    Int
+  name     String
+  category String?
+  scope    StageScope // wajib diisi eksplisit, tidak ada default
 
-  schedules        ProgramStageSchedule[]
-  proposalHistory  ProposalStageHistory[]
-  proposalsAtStage Proposal[] @relation("CurrentStage")
+  programSchedules  ProgramStageSchedule[]
+  proposalSchedules ProposalStageSchedule[]
+  proposalHistory   ProposalStageHistory[]
+  proposalsAtStage  Proposal[]              @relation("CurrentStage")
 
+  @@unique([scope, order])
   @@map("stage_masters")
 }
 
@@ -139,17 +187,40 @@ model Program {
   direktorat     String
   sumberDana     SumberDana
   tahunAnggaran  Int
+  // REVISI 1: fase = SELESAI baru boleh di-set service SETELAH seluruh
+  // proposal program ini mencapai tahap proposal terakhir (order 19,
+  // "Laporan Akhir") — bukan sekadar tahap program "Selesai" (order 16)
+  // tercapai sendiri.
   fase           ProgramFase @default(PERUMUSAN)
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
+  documents      ProgramDocument[] // REVISI 4
   stageSchedules ProgramStageSchedule[]
   proposals      Proposal[]
+  dataImports    DataImport[] // REVISI 5
 
   @@index([sumberDana])
   @@index([fase])
   @@index([tahunAnggaran])
   @@map("programs")
+}
+
+// REVISI 4: pelacakan dokumen RAB, Juknis, KAK per program, dengan status
+// drafting -> reviewed -> accepted yang diupdate Admin Updater.
+model ProgramDocument {
+  id        String         @id @default(uuid())
+  programId String
+  program   Program        @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  type      DocumentType
+  status    DocumentStatus @default(DRAFTING)
+  fileUrl   String?
+
+  updatedAt DateTime       @updatedAt
+
+  @@unique([programId, type]) // satu program hanya 1 dokumen aktif per jenis
+  @@map("program_documents")
 }
 
 model ProgramStageSchedule {
@@ -189,9 +260,18 @@ model Proposal {
 
   judulRiset      String
   namaPeneliti    String
-  danaDiajukan    Decimal? @db.Decimal(18, 2)
+  // REVISI 2: danaDiajukan dihapus — tidak ada proses pengajuan dana
   danaDisetujui   Decimal  @db.Decimal(18, 2)
   abstrak         String?  @db.Text
+
+  // REVISI 5: field terstruktur di atas tetap dipakai untuk pencarian/filter/
+  // peta. sourceRowData menyimpan SELURUH kolom asli baris Excel apa adanya
+  // (termasuk kolom yang belum punya field khusus, mis. NIDN, fakultas),
+  // supaya halaman proposal bisa langsung tampilkan semua kolom yang ada di
+  // file tanpa updater input ulang satu-satu.
+  sourceRowData   Json?
+  importId        String?
+  import          DataImport? @relation(fields: [importId], references: [id], onDelete: SetNull)
 
   currentStageId  Int
   currentStage    StageMaster @relation("CurrentStage", fields: [currentStageId], references: [id])
@@ -200,14 +280,47 @@ model Proposal {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  outputs       ProposalOutput[]
-  tags          ProposalTag[]
-  stageHistory  ProposalStageHistory[]
-  pencairans    Pencairan[]
+  outputs        ProposalOutput[]
+  tags           ProposalTag[]
+  stageHistory   ProposalStageHistory[]
+  stageSchedules ProposalStageSchedule[] // REVISI 3: jadwal deadline per tahap proposal
+  pencairans     Pencairan[]
 
   @@index([programId])
   @@index([currentStageId])
+  @@index([importId])
   @@map("proposals")
+}
+
+// REVISI 3: jadwal deadline per tahap PROPOSAL — konsepnya sama persis
+// dengan ProgramStageSchedule: updater set plannedEnd waktu proposal
+// "masuk" ke suatu tahap, lalu isi actualStart/actualEnd saat proposal
+// benar-benar pindah tahap. Kalau masih di bawah plannedEnd -> aman/on
+// track. Kalau proposal masih "mogok" di tahap itu setelah plannedEnd
+// lewat -> telat. Revisi deadline (analog NCE) wajib ada alasan.
+model ProposalStageSchedule {
+  id            String      @id @default(uuid())
+  proposalId    String
+  proposal      Proposal    @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  stageMasterId Int
+  stageMaster   StageMaster @relation(fields: [stageMasterId], references: [id])
+
+  plannedStart  DateTime?
+  plannedEnd    DateTime // batas akhir tahap ini untuk proposal
+  actualStart   DateTime?
+  actualEnd     DateTime?
+
+  isRevised      Boolean   @default(false)
+  revisionReason String?
+  revisedAt      DateTime?
+  revisedById    String?
+  revisedBy      User?     @relation("ProposalScheduleRevisedBy", fields: [revisedById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([proposalId, stageMasterId])
+  @@map("proposal_stage_schedules")
 }
 
 model ProposalOutput {
@@ -254,9 +367,9 @@ model Pencairan {
 
   tahap      TahapPencairan
   jumlah     Decimal         @db.Decimal(18, 2)
-  status     StatusPencairan @default(MENUNGGU_PENGAJUAN)
+  status     StatusPencairan @default(MENUNGGU_PENCAIRAN)
 
-  tanggalPengajuan DateTime?
+  // REVISI 2: tanggalPengajuan dihapus — tidak ada proses pengajuan
   tanggalCair      DateTime?
   catatan          String?
 
