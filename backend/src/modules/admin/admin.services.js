@@ -364,33 +364,6 @@ async function updateProposalStage(proposalId, newStageMasterId, movedById) {
   });
 }
 
-async function maybeMarkProgramSelesai(tx, programId, newStageMasterId) {
-  const lastProposalStage = await tx.stageMaster.findFirst({
-    where: { scope: 'PROPOSAL' },
-    orderBy: { order: 'desc' },
-  });
-  if (!lastProposalStage || lastProposalStage.id !== newStageMasterId) return;
-
-  const belumSelesai = await tx.proposal.count({
-    where: { programId, currentStageId: { not: lastProposalStage.id } },
-  });
-  if (belumSelesai > 0) return;
-
-  await tx.program.update({ where: { id: programId }, data: { fase: 'SELESAI' } });
-
-  // Ikut tutup tahap program "Selesai" (order tertinggi di scope PROGRAM)
-  const lastProgramStage = await tx.stageMaster.findFirst({
-    where: { scope: 'PROGRAM' },
-    orderBy: { order: 'desc' },
-  });
-  if (lastProgramStage) {
-    await tx.programStageSchedule.updateMany({
-      where: { programId, stageMasterId: lastProgramStage.id, actualEnd: null },
-      data: { actualEnd: new Date() },
-    });
-  }
-}
-
 async function bulkUpdateProposalStage(proposalIds, newStageMasterId, movedById) {
   const results = [];
   for (const id of proposalIds) {
@@ -444,9 +417,231 @@ async function upsertProgramDocument(programId, type, { status, fileUrl }) {
   });
 }
 
+async function updateProgramStage(
+  programId,
+  newStageMasterId,
+  movedById,
+  enteredAt = new Date()
+) {
+  return prisma.$transaction(async (tx) => {
+    const program = await tx.program.findUnique({
+      where: { id: programId },
+    });
+
+    if (!program) {
+      throw notFound('Program tidak ditemukan.');
+    }
+
+    const newStage = await tx.stageMaster.findUnique({
+      where: {
+        id: Number(newStageMasterId),
+      },
+    });
+
+    if (!newStage || newStage.scope !== 'PROGRAM') {
+      throw badRequest('Stage yang dipilih bukan stage PROGRAM.');
+    }
+
+    const oldStageId = program.currentStageId;
+
+    // Stage "SELESAI" tidak boleh dipilih sembarangan.
+    if (newStage.order === 15) {
+      const lastProposalStage = await tx.stageMaster.findFirst({
+        where: { scope: 'PROPOSAL' },
+        orderBy: { order: 'desc' },
+      });
+
+      const unfinished = await tx.proposal.count({
+        where: {
+          programId,
+          currentStageId: {
+            not: lastProposalStage.id,
+          },
+        },
+      });
+
+      if (unfinished > 0) {
+        throw badRequest(
+          'Program belum dapat ditandai selesai karena masih ada proposal yang belum mencapai Laporan Akhir.'
+        );
+      }
+    }
+
+    const enteredDate = new Date(enteredAt);
+
+    // Tutup stage sebelumnya
+    if (oldStageId) {
+      await tx.programStageSchedule.updateMany({
+        where: {
+          programId,
+          stageMasterId: oldStageId,
+          actualEnd: null,
+        },
+        data: {
+          actualEnd: enteredDate,
+        },
+      });
+
+      await tx.programStageHistory.updateMany({
+        where: {
+          programId,
+          exitedAt: null,
+        },
+        data: {
+          exitedAt: enteredDate,
+        },
+      });
+    }
+
+    // Buka stage baru
+    await tx.programStageSchedule.updateMany({
+      where: {
+        programId,
+        stageMasterId: newStage.id,
+        actualStart: null,
+      },
+      data: {
+        actualStart: enteredDate,
+      },
+    });
+
+    // Simpan histori perpindahan
+    await tx.programStageHistory.create({
+      data: {
+        programId,
+        stageMasterId: newStage.id,
+        enteredAt: enteredDate,
+        movedById,
+      },
+    });
+
+    // Tentukan fase program
+    let fase = 'PERUMUSAN';
+
+    if (newStage.order === 14) {
+      fase = 'BERJALAN';
+    }
+
+    if (newStage.order === 15) {
+      fase = 'SELESAI';
+    }
+
+    return tx.program.update({
+      where: { id: programId },
+      data: {
+        currentStageId: newStage.id,
+        currentStageEnteredAt: enteredDate,
+        fase,
+      },
+    });
+  });
+}
+
+async function maybeMarkProgramSelesai(tx, programId, newProposalStageId) {
+  const lastProposalStage = await tx.stageMaster.findFirst({
+    where: { scope: 'PROPOSAL' },
+    orderBy: { order: 'desc' },
+  });
+
+  if (!lastProposalStage) {
+    return;
+  }
+
+  if (lastProposalStage.id !== newProposalStageId) {
+    return;
+  }
+
+  const unfinished = await tx.proposal.count({
+    where: {
+      programId,
+      currentStageId: {
+        not: lastProposalStage.id,
+      },
+    },
+  });
+
+  if (unfinished > 0) {
+    return;
+  }
+
+  const selesaiStage = await tx.stageMaster.findFirst({
+    where: {
+      scope: 'PROGRAM',
+      order: 15,
+    },
+  });
+
+  if (!selesaiStage) {
+    throw badRequest('Stage PROGRAM order 16 tidak ditemukan.');
+  }
+
+  const now = new Date();
+
+  // Tutup stage Pelaksanaan PROGRAM 15
+  const pelaksanaanStage = await tx.stageMaster.findFirst({
+    where: {
+      scope: 'PROGRAM',
+      order: 14,
+    },
+  });
+
+  if (pelaksanaanStage) {
+    await tx.programStageSchedule.updateMany({
+      where: {
+        programId,
+        stageMasterId: pelaksanaanStage.id,
+        actualEnd: null,
+      },
+      data: {
+        actualEnd: now,
+      },
+    });
+  }
+
+  // Buka dan langsung selesaikan stage 16
+  await tx.programStageSchedule.updateMany({
+    where: {
+      programId,
+      stageMasterId: selesaiStage.id,
+    },
+    data: {
+      actualStart: now,
+      actualEnd: now,
+    },
+  });
+
+  await tx.programStageHistory.updateMany({
+    where: {
+      programId,
+      exitedAt: null,
+    },
+    data: {
+      exitedAt: now,
+    },
+  });
+
+  await tx.programStageHistory.create({
+    data: {
+      programId,
+      stageMasterId: selesaiStage.id,
+      enteredAt: now,
+    },
+  });
+
+  await tx.program.update({
+    where: { id: programId },
+    data: {
+      fase: 'SELESAI',
+      currentStageId: selesaiStage.id,
+      currentStageEnteredAt: now,
+    },
+  });
+}
+
 module.exports = {
   createProgram,
   uploadProposals,
+  updateProgramStage, // <-- tambahkan
   updateProgramStageRealisasi,
   reviseDeadline,
   setProposalStageSchedule,

@@ -21,6 +21,7 @@ router.post('/programs', adminController.createProgram);
 router.post('/programs/:programId/proposals/upload', upload.single('file'), adminController.uploadProposals);
 router.put('/programs/:programId/stages/:stageMasterId/realisasi', adminController.updateProgramStageRealisasi);
 router.put('/programs/:programId/stages/:stageMasterId/revise', adminController.reviseDeadline);
+router.put('/programs/:programId/stage',adminController.updateProgramStage);
 
 // ROUTES: DOKUMEN PROGRAM
 // Asumsi 'type' adalah string sesuai enum seperti 'RAB', 'JUKNIS', 'KAK'

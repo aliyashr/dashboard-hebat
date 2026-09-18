@@ -2,7 +2,7 @@ require('dotenv').config();
 const { PrismaClient } = require('@prisma/client');
 const { Pool } = require('pg');
 const { PrismaPg } = require('@prisma/adapter-pg');
-const bcrypt = require('bcrypt'); // Tetap pakai bcrypt agar tidak perlu install baru
+const bcrypt = require('bcrypt'); 
 
 // 1. Setup koneksi database dengan Adapter PG
 const connectionString = process.env.DATABASE_URL;
@@ -15,7 +15,7 @@ const prisma = new PrismaClient({ adapter });
 //    detail proses eksekusi & pencairan sekarang dilacak di level
 //    PROPOSAL, bukan lagi di tahap program).
 const PROGRAM_STAGES = [
-  // { order: 1, name: 'Penetapan Anggaran', category: 'Penyiapan Dokumen' },
+  
   { order: 1, name: 'Pengusulan RAB Program', category: 'Penyiapan Dokumen' },
   { order: 2, name: 'Penyusunan Dokumen Program (KAK, RAB, Juknis)', category: 'Penyiapan Dokumen' },
   { order: 3, name: 'Review APIP (Itjen)', category: 'Review' },
@@ -29,20 +29,10 @@ const PROGRAM_STAGES = [
   { order: 11, name: 'Penetapan Penerima', category: 'Penetapan' },
   { order: 12, name: 'Review LPDP & No Objection Letter Penerima', category: 'Review' },
   { order: 13, name: 'SK Penerima (PMO)', category: 'Penetapan' },
-  // BARU — menggantikan detail "Kontrak Pendanaan s.d. Laporan Akhir" yang
-  // dulu ada di order 15-19. Sekarang program cukup punya 2 penanda ringkas:
-  // "sedang berjalan" dan "selesai". Detail per-proposal ada di tahap
-  // PROPOSAL (lihat PROPOSAL_STAGES di bawah).
   { order: 14, name: 'Pelaksanaan Program', category: 'Pelaksanaan' },
-  // Catatan bisnis (lihat schema.prisma): actualEnd tahap ini idealnya baru
-  // diisi service SETELAH seluruh proposal program ini mencapai tahap
-  // proposal terakhir (order 19, "Laporan Akhir"), bukan diisi manual bebas.
   { order: 15, name: 'Selesai', category: 'Selesai' },
 ];
 
-// 3. Daftar tahap PROPOSAL (order 15-19) — ini detail proses pasca-kontrak
-//    yang dulu ada di tahap program, sekarang dipindah ke level proposal
-//    karena progresnya memang beda-beda per proposal, bukan per program.
 const PROPOSAL_STAGES = [
   { order: 16, name: 'Kontrak Pendanaan', category: 'Penetapan' },
   { order: 17, name: 'Pencairan Tahap I (70%)', category: 'Pelaksanaan' },
@@ -54,8 +44,6 @@ const PROPOSAL_STAGES = [
 async function seedStages(stages, scope) {
   for (const stage of stages) {
     await prisma.stageMaster.upsert({
-      // "scope_order" adalah nama compound unique key yang otomatis dibuat
-      // Prisma dari @@unique([scope, order]) di schema.prisma
       where: { scope_order: { scope, order: stage.order } },
       update: { name: stage.name, category: stage.category },
       create: { ...stage, scope },
@@ -64,10 +52,10 @@ async function seedStages(stages, scope) {
 }
 
 async function main() {
-  console.log('Seeding tahap master PROGRAM (order 2-16)...');
+  console.log('Seeding tahap master PROGRAM (order 1-15)...');
   await seedStages(PROGRAM_STAGES, 'PROGRAM');
 
-  console.log('Seeding tahap master PROPOSAL (order 15-19)...');
+  console.log('Seeding tahap master PROPOSAL (order 16-20)...');
   await seedStages(PROPOSAL_STAGES, 'PROPOSAL');
 
   console.log('Seeding user default...');

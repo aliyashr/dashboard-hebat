@@ -10,7 +10,9 @@
   "license": "ISC",
   "description": "",
   "devDependencies": {
+    "@types/jest": "^30.0.0",
     "@types/node": "^22.20.3",
+    "jest": "^30.5.1",
     "prisma": "^7.10.0"
   },
   "dependencies": {
@@ -25,5 +27,8 @@
     "multer": "^2.4.0",
     "pg": "^8.23.0",
     "xlsx": "^0.18.5"
+  },
+  "scripts": {
+    "test": "jest"
   }
 }

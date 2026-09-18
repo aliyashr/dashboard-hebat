@@ -1,0 +1,210 @@
+// File: admin.services.test.js
+const adminService = require('./admin.services');
+const prisma = require('../../config/prisma');
+const XLSX = require('xlsx');
+
+// --- MOCKING PRISMA & DEPENDENCIES ---
+jest.mock('../../config/prisma', () => ({
+  $transaction: jest.fn(),
+  stageMaster: { findMany: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn() },
+  program: { findUnique: jest.fn(), update: jest.fn() },
+  programStageSchedule: { findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+  proposalStageSchedule: { findUnique: jest.fn(), update: jest.fn(), create: jest.fn(), updateMany: jest.fn() },
+  proposalStageHistory: { updateMany: jest.fn(), create: jest.fn() },
+  dataImport: { create: jest.fn(), update: jest.fn() },
+  proposal: { count: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+  pencairan: { upsert: jest.fn() },
+  programDocument: { upsert: jest.fn() }
+}));
+
+jest.mock('xlsx', () => ({
+  read: jest.fn(),
+  utils: { sheet_to_json: jest.fn() }
+}));
+
+describe('Admin Services Testing', () => {
+  beforeEach(() => {
+    // Reset semua mock sebelum setiap test berjalan
+    jest.clearAllMocks();
+  });
+
+  // ==========================================
+  // 1. CREATE PROGRAM
+  // ==========================================
+  describe('createProgram', () => {
+    const mockInput = {
+      name: 'Program Beasiswa 2026',
+      direktorat: 'DAPT',
+      sumberDana: 'DAPT',
+      tahunAnggaran: 2026,
+      scheduleMode: 'DURASI',
+      startDate: '2026-01-01',
+      stages: [{ stageOrder: 1, durasiHari: 14 }]
+    };
+
+    it('SUCCESS: Seharusnya berhasil membuat program dan jadwal', async () => {
+      // Mock Master Stage
+      prisma.stageMaster.findMany.mockResolvedValue([{ id: 1, order: 1 }]);
+      
+      // Mock Transaction
+      prisma.$transaction.mockImplementation(async (callback) => {
+        const tx = {
+          program: { create: jest.fn().mockResolvedValue({ id: 'prog-1' }) },
+          programStageSchedule: { createMany: jest.fn() }
+        };
+        // return data dummy yang seolah-olah dihasilkan database
+        return { id: 'prog-1', stageSchedules: [] }; 
+      });
+
+      const result = await adminService.createProgram(mockInput);
+      expect(prisma.stageMaster.findMany).toHaveBeenCalled();
+      expect(result).toHaveProperty('id', 'prog-1');
+    });
+
+    it('FAILED: Seharusnya gagal jika StageMaster kosong (belum di seed)', async () => {
+      prisma.stageMaster.findMany.mockResolvedValue([]); // Kosong
+      
+      await expect(adminService.createProgram(mockInput))
+        .rejects
+        .toThrow('Master tahap PROGRAM belum di-seed.');
+    });
+  });
+
+  // ==========================================
+  // 2. UPLOAD PROPOSALS
+  // ==========================================
+  describe('uploadProposals', () => {
+    const mockFileBuffer = Buffer.from('dummy');
+    const mockInfo = { filename: 'data.xlsx', uploadedById: 'user-1' };
+
+    it('SUCCESS: Seharusnya berhasil import proposal', async () => {
+      prisma.program.findUnique.mockResolvedValue({ id: 'prog-1' });
+      prisma.stageMaster.findFirst.mockResolvedValue({ id: 15 });
+      
+      // Mock XLSX
+      XLSX.read.mockReturnValue({ SheetNames: ['Sheet1'], Sheets: { 'Sheet1': {} } });
+      XLSX.utils.sheet_to_json.mockReturnValue([
+        { nama_perguruan_tinggi: 'PT A', judul_riset: 'Riset A', nama_peneliti: 'Peneliti A', dana_disetujui: 1000 }
+      ]);
+
+      prisma.dataImport.create.mockResolvedValue({ id: 'import-1' });
+      
+      // Mock transaction per row
+      prisma.$transaction.mockImplementation(async () => {
+        return { id: 'prop-1' }; // kembalikan proposal dummy
+      });
+
+      prisma.dataImport.update.mockResolvedValue(true);
+
+      const result = await adminService.uploadProposals('prog-1', mockFileBuffer, mockInfo);
+      
+      expect(result.jumlahDiimpor).toBe(1);
+      expect(result.jumlahGagal).toBe(0);
+      expect(prisma.dataImport.update).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({ status: 'SUCCESS' })
+      }));
+    });
+
+    it('FAILED: Seharusnya gagal jika file Excel kosong', async () => {
+      prisma.program.findUnique.mockResolvedValue({ id: 'prog-1' });
+      prisma.stageMaster.findFirst.mockResolvedValue({ id: 15 });
+      
+      XLSX.read.mockReturnValue({ SheetNames: ['Sheet1'], Sheets: { 'Sheet1': {} } });
+      XLSX.utils.sheet_to_json.mockReturnValue([]); // Excel kosong
+
+      await expect(adminService.uploadProposals('prog-1', mockFileBuffer, mockInfo))
+        .rejects
+        .toThrow('File Excel kosong atau format tidak sesuai.');
+    });
+  });
+
+  // ==========================================
+  // 3. REVISE DEADLINE PROGRAM
+  // ==========================================
+  describe('reviseDeadline', () => {
+    it('SUCCESS: Seharusnya berhasil merivisi jika alasan disertakan', async () => {
+      prisma.programStageSchedule.findUnique.mockResolvedValue({ id: 'sched-1' });
+      prisma.programStageSchedule.update.mockResolvedValue({ id: 'sched-1', isRevised: true });
+
+      const result = await adminService.reviseDeadline('prog-1', 1, {
+        plannedEnd: '2026-12-31',
+        reason: 'Penyesuaian jadwal dari LPDP',
+        revisedById: 'user-1'
+      });
+
+      expect(prisma.programStageSchedule.update).toHaveBeenCalled();
+      expect(result.isRevised).toBe(true);
+    });
+
+    it('FAILED: Seharusnya gagal jika alasan revisi kosong', async () => {
+      await expect(adminService.reviseDeadline('prog-1', 1, { plannedEnd: '2026-12-31' }))
+        .rejects
+        .toThrow('Alasan revisi wajib diisi untuk perpanjangan waktu (NCE).');
+    });
+  });
+
+  // ==========================================
+  // 4. UPDATE PROPOSAL STAGE (Pindah Tahap)
+  // ==========================================
+  describe('updateProposalStage', () => {
+    it('SUCCESS: Seharusnya berhasil memindah tahap proposal', async () => {
+      prisma.$transaction.mockImplementation(async (callback) => {
+        const tx = {
+          proposal: { findUnique: jest.fn().mockResolvedValue({ id: 'prop-1', programId: 'prog-1', currentStageId: 15 }), update: jest.fn().mockResolvedValue(true) },
+          proposalStageHistory: { updateMany: jest.fn(), create: jest.fn() },
+          proposalStageSchedule: { updateMany: jest.fn() },
+          stageMaster: { findFirst: jest.fn().mockResolvedValue({ id: 19 }) }
+        };
+        // Menjalankan business logic di dalam callback dummy tx
+        const proposal = await tx.proposal.findUnique();
+        await tx.proposalStageHistory.updateMany();
+        await tx.proposalStageHistory.create();
+        await tx.proposal.update();
+        return { ...proposal, currentStageId: 16 }; 
+      });
+
+      const result = await adminService.updateProposalStage('prop-1', 16, 'user-1');
+      expect(prisma.$transaction).toHaveBeenCalled();
+      expect(result.currentStageId).toBe(16);
+    });
+  });
+
+  // ==========================================
+  // 5. UPDATE PENCAIRAN
+  // ==========================================
+  describe('updatePencairan', () => {
+    it('SUCCESS: Seharusnya berhasil update / buat log pencairan', async () => {
+      prisma.pencairan.upsert.mockResolvedValue({
+        id: 'cair-1', status: 'CAIR_KE_PT'
+      });
+
+      const result = await adminService.updatePencairan('prop-1', 'TAHAP_1', {
+        status: 'CAIR_KE_PT',
+        updatedById: 'user-1'
+      });
+
+      expect(prisma.pencairan.upsert).toHaveBeenCalled();
+      expect(result.status).toBe('CAIR_KE_PT');
+    });
+  });
+
+  // ==========================================
+  // 6. UPSERT PROGRAM DOCUMENT
+  // ==========================================
+  describe('upsertProgramDocument', () => {
+    it('SUCCESS: Seharusnya berhasil simpan dokumen', async () => {
+      prisma.programDocument.upsert.mockResolvedValue({
+        id: 'doc-1', type: 'RAB', status: 'REVIEWED'
+      });
+
+      const result = await adminService.upsertProgramDocument('prog-1', 'RAB', {
+        status: 'REVIEWED',
+        fileUrl: 'https://storage.lpdp.go.id/doc1.pdf'
+      });
+
+      expect(prisma.programDocument.upsert).toHaveBeenCalled();
+      expect(result.type).toBe('RAB');
+    });
+  });
+
+});

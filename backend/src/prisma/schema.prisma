@@ -96,7 +96,7 @@ model User {
   proposalScheduleRevisions ProposalStageSchedule[] @relation("ProposalScheduleRevisedBy") // REVISI 3
   proposalStageLogs         ProposalStageHistory[]  @relation("MovedBy")
   pencairanLogs             Pencairan[]             @relation("UpdatedBy")
-
+  programStageLogs          ProgramStageHistory[]   @relation("ProgramStageMovedBy")
   @@map("users")
 }
 
@@ -145,15 +145,37 @@ model StageMaster {
   order    Int
   name     String
   category String?
-  scope    StageScope // wajib diisi eksplisit, tidak ada default
+  scope    StageScope
 
   programSchedules  ProgramStageSchedule[]
   proposalSchedules ProposalStageSchedule[]
-  proposalHistory   ProposalStageHistory[]
-  proposalsAtStage  Proposal[]              @relation("CurrentStage")
+
+  proposalsAtStage Proposal[] @relation("CurrentStage")
+
+  programCurrentStage  Program[] @relation("CurrentProgramStage")
+  programStageHistory  ProgramStageHistory[]
+  proposalHistory      ProposalStageHistory[]
 
   @@unique([scope, order])
   @@map("stage_masters")
+}
+
+model ProgramStageHistory {
+  id            String      @id @default(uuid())
+  programId     String
+  program       Program     @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  stageMasterId Int
+  stageMaster   StageMaster @relation(fields: [stageMasterId], references: [id])
+
+  enteredAt DateTime @default(now())
+  exitedAt  DateTime?
+
+  movedById String?
+  movedBy   User? @relation("ProgramStageMovedBy", fields: [movedById], references: [id])
+
+  @@index([programId])
+  @@map("program_stage_histories")
 }
 
 model PerguruanTinggi {
@@ -187,22 +209,25 @@ model Program {
   direktorat     String
   sumberDana     SumberDana
   tahunAnggaran  Int
-  // REVISI 1: fase = SELESAI baru boleh di-set service SETELAH seluruh
-  // proposal program ini mencapai tahap proposal terakhir (order 19,
-  // "Laporan Akhir") — bukan sekadar tahap program "Selesai" (order 16)
-  // tercapai sendiri.
   fase           ProgramFase @default(PERUMUSAN)
+
+  currentStageId         Int?
+  currentStage           StageMaster? @relation("CurrentProgramStage", fields: [currentStageId], references: [id])
+  currentStageEnteredAt  DateTime?
+
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
-  documents      ProgramDocument[] // REVISI 4
+  documents      ProgramDocument[]
   stageSchedules ProgramStageSchedule[]
+  stageHistory   ProgramStageHistory[]
   proposals      Proposal[]
-  dataImports    DataImport[] // REVISI 5
+  dataImports    DataImport[]
 
   @@index([sumberDana])
   @@index([fase])
   @@index([tahunAnggaran])
+  @@index([currentStageId])
   @@map("programs")
 }
 

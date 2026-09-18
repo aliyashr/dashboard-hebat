@@ -148,9 +148,42 @@ async function updatePencairan(req, res) {
   }
 }
 
+async function updateProgramStage(req, res) {
+  try {
+    const { programId } = req.params;
+    const { stageMasterId, enteredAt } = req.body;
+    const movedById = req.user.userId;
+
+    if (!stageMasterId) {
+      return res.status(400).json({
+        message: 'stageMasterId wajib diisi',
+      });
+    }
+
+    const result = await adminService.updateProgramStage(
+      programId,
+      stageMasterId,
+      movedById,
+      enteredAt
+    );
+
+    res.status(200).json({
+      message: 'Tahap program berhasil diupdate',
+      data: result,
+    });
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+
+    res.status(statusCode).json({
+      message: error.message || 'Terjadi kesalahan internal',
+    });
+  }
+}
+
 module.exports = {
   createProgram,
   uploadProposals,
+  updateProgramStage, // <-- tambahkan
   updateProgramStageRealisasi,
   reviseDeadline,
   upsertProgramDocument,
