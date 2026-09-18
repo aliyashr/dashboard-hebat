@@ -266,11 +266,25 @@ model ProgramStageSchedule {
   revisedById     String?
   revisedBy       User?     @relation("RevisedBy", fields: [revisedById], references: [id])
 
+  attachedDocument StageDocument?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([programId, stageMasterId])
   @@map("program_stage_schedules")
+}
+
+model StageDocument {
+  id              String               @id @default(uuid())
+  stageScheduleId String               @unique
+  stageSchedule   ProgramStageSchedule @relation(fields: [stageScheduleId], references: [id], onDelete: Cascade)
+  fileName        String
+  fileUrl         String
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@map("stage_documents")
 }
 
 // PROPOSAL & PENDANAAN

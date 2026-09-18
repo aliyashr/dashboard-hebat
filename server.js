@@ -48,8 +48,11 @@ app.post('/api/login', async (req, res) => {
 const adminRoutes = require('./backend/src/modules/admin/admin.route'); 
 app.use('/api/admin', adminRoutes);
 
-const programRoutes = require('./backend/src/routes/program.route');
+const programRoutes = require('./backend/src/modules/program/program.route');
 app.use('/api/programs', programRoutes);
+
+const proposalRoutes = require('./backend/src/modules/proposal/proposal.route');
+app.use('/api/proposals', proposalRoutes);
 
 const PORT = 5000;
 app.listen(PORT, () => {
