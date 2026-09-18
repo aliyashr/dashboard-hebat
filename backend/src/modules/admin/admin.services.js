@@ -451,6 +451,10 @@ async function updateProgramStage(
         orderBy: { order: 'desc' },
       });
 
+      if (!lastProposalStage) {
+        throw badRequest('Master tahap PROPOSAL belum di-seed atau tidak ditemukan.');
+      }
+
       const unfinished = await tx.proposal.count({
         where: {
           programId,
@@ -572,7 +576,7 @@ async function maybeMarkProgramSelesai(tx, programId, newProposalStageId) {
   });
 
   if (!selesaiStage) {
-    throw badRequest('Stage PROGRAM order 16 tidak ditemukan.');
+    throw badRequest('Tahap PROGRAM terakhir (order 15) tidak ditemukan.');
   }
 
   const now = new Date();

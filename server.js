@@ -54,6 +54,9 @@ app.use('/api/programs', programRoutes);
 const proposalRoutes = require('./backend/src/modules/proposal/proposal.route');
 app.use('/api/proposals', proposalRoutes);
 
+const knowledgeRoutes = require('./backend/src/modules/knowledge/knowledge.route');
+app.use('/api/knowledge', knowledgeRoutes);
+
 const PORT = 5000;
 app.listen(PORT, () => {
   console.log(`Server Backend berjalan di http://localhost:${PORT}`);

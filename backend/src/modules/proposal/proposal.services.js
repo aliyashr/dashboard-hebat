@@ -53,11 +53,14 @@ function buildProposalWhere(filters = {}) {
   // Filter: sumber_dana (relasi ke model program enum DAPT / DAPL)
   const dana = sumber_dana || sumberDana;
   if (dana && dana.trim()) {
-    andConditions.push({
-      program: {
-        sumberDana: dana.trim().toUpperCase(),
-      },
-    });
+    const upperDana = dana.trim().toUpperCase();
+    if (['DAPT', 'DAPL'].includes(upperDana)) {
+      andConditions.push({
+        program: {
+          sumberDana: upperDana,
+        },
+      });
+    }
   }
 
   // Filter: status (Aktif / Selesai)

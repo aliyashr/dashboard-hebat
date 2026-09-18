@@ -19,6 +19,7 @@ function badRequest(msg) {
 function formatDate(date) {
   if (!date) return null;
   const d = new Date(date);
+  if (isNaN(d.getTime())) return null;
   return d.toISOString().split('T')[0];
 }
 
@@ -193,7 +194,10 @@ async function getProgramsList(filter = {}) {
 
   const dana = sumber_dana || sumberDana;
   if (dana) {
-    where.sumberDana = String(dana).toUpperCase();
+    const upperDana = String(dana).trim().toUpperCase();
+    if (['DAPT', 'DAPL'].includes(upperDana)) {
+      where.sumberDana = upperDana;
+    }
   }
 
   if (tahunAnggaran) {
