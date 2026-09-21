@@ -36,6 +36,10 @@ const knowledgeRoutes = require('./backend/src/modules/knowledge/knowledge.route
 app.use('/api/knowledge', knowledgeRoutes);
 
 const PORT = 5000;
-app.listen(PORT, () => {
-  console.log(`Server Backend berjalan di http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server Backend berjalan di http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;

@@ -27,6 +27,7 @@
   },
   "scripts": {
     "start": "node server.js",
+    "test:api": "node tests/api.smoke.js",
     "test": "jest"
   }
 }
