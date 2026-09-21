@@ -3,9 +3,7 @@ const express = require('express');
 const router = express.Router();
 const programController = require('./program.controller');
 
-// ==========================================
 // ROUTES: PROGRAM DASHBOARD (MODUL 1)
-// ==========================================
 
 // 1. GET /api/programs/summary - Ringkasan metrik dashboard, grafik direktorat & realisasi
 router.get('/summary', programController.getSummary);
