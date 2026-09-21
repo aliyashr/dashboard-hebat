@@ -370,6 +370,11 @@ export const KnowledgePage: React.FC = () => {
                     {r.judul}
                   </h4>
 
+                  {/* Ringkasan Riset Preview */}
+                  <p className="text-slate-500 text-[11px] line-clamp-2 leading-relaxed">
+                    {r.ringkasan}
+                  </p>
+
                   <div className="space-y-1 text-[11px] text-slate-500 pt-1">
                     <div className="flex items-center gap-1.5">
                       <User className="w-3 h-3 text-slate-400 shrink-0" />
@@ -401,10 +406,10 @@ export const KnowledgePage: React.FC = () => {
             <div className="p-6 border-b border-slate-100 flex items-start justify-between bg-slate-50/70">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">
                     {selectedResearch.tag}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-bold">
                     {selectedResearch.output}
                   </span>
                 </div>
@@ -414,13 +419,28 @@ export const KnowledgePage: React.FC = () => {
               </div>
               <button
                 onClick={() => setSelectedResearch(null)}
-                className="w-9 h-9 rounded-full bg-slate-200/70 hover:bg-slate-300 text-slate-700 flex items-center justify-center transition"
+                className="w-9 h-9 rounded-full bg-slate-200/70 hover:bg-slate-300 text-slate-700 flex items-center justify-center transition shrink-0 ml-3"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4 text-xs">
+            <div className="p-6 space-y-4 text-xs overflow-y-auto max-h-[70vh]">
+              {/* Ringkasan Riset */}
+              <div className="p-3.5 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-1.5">
+                <strong className="text-blue-900 font-extrabold text-xs block">
+                  Ringkasan & Abstrak Inovasi:
+                </strong>
+                <p className="text-slate-700 leading-relaxed">
+                  {selectedResearch.ringkasan}
+                </p>
+                {selectedResearch.target_luaran_detail && (
+                  <div className="mt-2 pt-2 border-t border-blue-200/70 text-[11px] text-blue-900">
+                    <strong>Target Spesifikasi:</strong> {selectedResearch.target_luaran_detail}
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-2 bg-slate-50 p-4 rounded-2xl border border-slate-200">
                 <div>
                   <span className="text-slate-400 font-bold block text-[10px]">PENELITI UTAMA</span>
@@ -434,6 +454,12 @@ export const KnowledgePage: React.FC = () => {
                   <span className="text-slate-400 font-bold block text-[10px]">PROGRAM STRATEGIS</span>
                   <span className="font-extrabold text-slate-800">{selectedResearch.program_name}</span>
                 </div>
+                {selectedResearch.mitra_industri && (
+                  <div>
+                    <span className="text-slate-400 font-bold block text-[10px]">MITRA INDUSTRI</span>
+                    <span className="font-bold text-blue-900">{selectedResearch.mitra_industri}</span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -451,3 +477,4 @@ export const KnowledgePage: React.FC = () => {
     </DashboardLayout>
   );
 };
+

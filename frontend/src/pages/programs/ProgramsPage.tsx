@@ -606,31 +606,47 @@ export const ProgramsPage: React.FC = () => {
                       return (
                         <div
                           key={idx}
-                          className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                          className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col gap-2.5"
                         >
-                          <div className="space-y-1">
+                          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center">
+                              <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center shrink-0">
                                 {prop.no || idx + 1}
                               </span>
                               <h4 className="font-bold text-xs text-slate-900">{prop.judul}</h4>
                             </div>
-                            <div className="text-[11px] text-slate-500 flex flex-wrap gap-2 pl-8">
-                              <span>Ketua: <strong className="text-slate-700">{prop.peneliti}</strong></span>
-                              <span>•</span>
-                              <span>PT: <strong className="text-slate-700">{prop.pt}</strong></span>
-                              <span>•</span>
-                              <span className="text-blue-700 font-bold">{prop.tag}</span>
+                            <div className="flex items-center gap-2 pl-8 sm:pl-0">
+                              <span className="font-extrabold text-xs text-slate-900">
+                                {formatRupiah(prop.dana)}
+                              </span>
+                              <span className="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                                {prop.status}
+                              </span>
                             </div>
                           </div>
 
-                          <div className="text-right sm:shrink-0 pl-8 sm:pl-0">
-                            <div className="font-extrabold text-xs text-slate-900">
-                              {formatRupiah(prop.dana)}
-                            </div>
-                            <span className="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px] mt-1">
-                              {prop.status}
+                          {/* Ringkasan Proposal */}
+                          <div className="pl-8 text-slate-600 text-xs leading-relaxed bg-white/70 p-2.5 rounded-xl border border-slate-200/60">
+                            <strong className="text-slate-800 text-[11px] block mb-0.5">Ringkasan Penelitian:</strong>
+                            {prop.ringkasan}
+                          </div>
+
+                          <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-2 pl-8">
+                            <span>Ketua: <strong className="text-slate-700">{prop.peneliti}</strong></span>
+                            <span>•</span>
+                            <span>PT: <strong className="text-slate-700">{prop.pt}</strong></span>
+                            <span>•</span>
+                            <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-[10px] border border-blue-200">
+                              {prop.tag}
                             </span>
+                            <span className="px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-bold text-[10px] border border-purple-200">
+                              {prop.output}
+                            </span>
+                            {prop.target_luaran_detail && (
+                              <span className="text-[10px] text-slate-600 italic">
+                                ({prop.target_luaran_detail})
+                              </span>
+                            )}
                           </div>
                         </div>
                       );
