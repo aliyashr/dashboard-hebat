@@ -1,17 +1,20 @@
 const jwt = require('jsonwebtoken');
-const JWT_SECRET = process.env.JWT_SECRET || 'RAHASIA_NEGARA_123';
+const { getJwtSecret, getJwtVerifyOptions } = require('../config/auth');
 
 const verifyToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  const authHeader = req.get('authorization');
+  const [scheme, token] = authHeader ? authHeader.split(' ') : [];
 
-  if (!token) {
+  if (scheme !== 'Bearer' || !token) {
     return res.status(401).json({ message: 'Akses ditolak! Token tidak ditemukan.' });
   }
 
-  jwt.verify(token, JWT_SECRET, (err, decoded) => {
+  jwt.verify(token, getJwtSecret(), getJwtVerifyOptions(), (err, decoded) => {
     if (err) {
       return res.status(403).json({ message: 'Token tidak valid atau sudah kedaluwarsa!' });
+    }
+    if (!decoded?.userId || !decoded?.role) {
+      return res.status(403).json({ message: 'Token tidak memiliki data pengguna yang valid.' });
     }
     req.user = decoded; 
     next(); 
