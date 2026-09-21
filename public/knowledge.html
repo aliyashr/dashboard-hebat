@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peta & Knowledge Base Penelitian | Ditjen Risbang × LPDP</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Leaflet.js CSS & JS CDN -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    #knowledgeMap {
+      height: 380px;
+      width: 100%;
+      border-radius: 1rem;
+      z-index: 10;
+    }
+    .leaflet-popup-content-wrapper {
+      border-radius: 1rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+  </style>
+</head>
+<body class="bg-slate-100/90 text-slate-800 antialiased font-sans min-h-screen">
+
+  <div class="flex min-h-screen">
+    
+    <!-- ========================================================================= -->
+    <!-- 1. SIDEBAR NAVIGASI (Aktif di Menu Research Knowledge) -->
+    <!-- ========================================================================= -->
+    <aside class="w-72 bg-white border-r border-slate-200 flex flex-col justify-between shrink-0 shadow-sm z-20">
+      
+      <!-- Bagian Atas: Logo & Menu -->
+      <div class="p-5">
+        <!-- Logo & Branding Header -->
+        <div class="flex items-center gap-3 mb-8">
+          <div class="flex items-center">
+            <!-- Grid Icon Logo Kemdiktisaintek -->
+            <div class="grid grid-cols-3 gap-0.5 w-7 h-7 mr-2">
+              <span class="w-1.5 h-1.5 bg-blue-600 rounded-sm"></span>
+              <span class="w-1.5 h-1.5 bg-blue-600 rounded-sm"></span>
+              <span class="w-1.5 h-1.5 bg-amber-400 rounded-sm"></span>
+              <span class="w-1.5 h-1.5 bg-blue-600 rounded-sm"></span>
+              <span class="w-1.5 h-1.5 bg-amber-400 rounded-sm"></span>
+              <span class="w-1.5 h-1.5 bg-blue-600 rounded-sm"></span>
+              <span class="w-1.5 h-1.5 bg-amber-400 rounded-sm"></span>
+              <span class="w-1.5 h-1.5 bg-blue-600 rounded-sm"></span>
+              <span class="w-1.5 h-1.5 bg-blue-600 rounded-sm"></span>
+            </div>
+            <div>
+              <div class="text-blue-900 font-extrabold text-sm leading-tight tracking-tight">Ditjen</div>
+              <div class="text-blue-900 font-extrabold text-sm leading-tight tracking-tight">Risbang</div>
+            </div>
+          </div>
+          <div class="border-l-2 border-slate-300 pl-3">
+            <div class="text-blue-900 font-bold text-sm leading-tight">Dashboard</div>
+            <div class="text-blue-900 font-bold text-sm leading-tight">Penelitian</div>
+          </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="space-y-2">
+          <!-- Inactive Menu: Program -->
+          <a href="index.html" class="nav-item-inactive flex items-start gap-3 px-4 py-3 rounded-2xl text-slate-500 hover:text-slate-900 transition-all cursor-pointer">
+            <svg class="w-5 h-5 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <div>
+              <div class="font-semibold text-sm">Program</div>
+              <div class="text-[11px] text-slate-400">Dashboard & Direktori</div>
+            </div>
+          </a>
+
+          <!-- Inactive Menu: Proposal -->
+          <a href="proposals.html" class="nav-item-inactive flex items-start gap-3 px-4 py-3 rounded-2xl text-slate-500 hover:text-slate-900 transition-all cursor-pointer">
+            <svg class="w-5 h-5 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+            </svg>
+            <div>
+              <div class="font-semibold text-sm">Proposal</div>
+              <div class="text-[11px] text-slate-400">Dashboard & Direktori</div>
+            </div>
+          </a>
+
+          <!-- Active Menu: Research Knowledge -->
+          <a href="knowledge.html" class="nav-item-active flex items-start gap-3 px-4 py-3 rounded-2xl transition-all cursor-pointer">
+            <svg class="w-5 h-5 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+            </svg>
+            <div>
+              <div class="font-bold text-sm">Research Knowledge</div>
+              <div class="text-[11px] text-blue-100">Peta & Distribusi Riset</div>
+            </div>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bagian Bawah: Pengaturan, Profil User & Lembaga -->
+      <div class="p-5 space-y-4">
+        <!-- Pengaturan & Keluar -->
+        <div class="space-y-2">
+          <button class="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Pengaturan
+          </button>
+          <button class="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            Keluar
+          </button>
+        </div>
+
+        <!-- User Profile Card -->
+        <div class="flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-2xl">
+          <div class="w-10 h-10 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center shrink-0">
+            US
+          </div>
+          <div>
+            <div class="font-extrabold text-sm text-slate-900 leading-tight">USER</div>
+            <div class="text-xs text-slate-500 font-medium">Supervisor</div>
+          </div>
+        </div>
+
+        <!-- Official Institutional Footer -->
+        <div class="pt-2 text-[10px] text-slate-400 space-y-1">
+          <p class="font-bold text-slate-600">Direktorat Jenderal Riset dan Pengembangan</p>
+          <p class="font-extrabold text-blue-900 text-[11px] leading-tight">Kementerian Pendidikan Tinggi, Riset dan Teknologi</p>
+          <p class="text-[9px] text-slate-400 leading-tight">Jl. Pintu Satu Senayan, Gelora, Kecamatan Tanah Abang, Jakarta Pusat, Gedung D, Lantai 3</p>
+          
+          <div class="pt-2 flex items-center gap-2">
+            <div class="text-[10px] font-bold text-blue-900">Ditjen Risbang</div>
+            <span class="text-[8px] text-slate-400">In collaboration with</span>
+            <span class="font-black text-xs text-amber-500 tracking-wider">lpdp</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ========================================================================= -->
+    <!-- 2. KONTEN UTAMA: PETA SEBARAN & EXPLORER KNOWLEDGE -->
+    <!-- ========================================================================= -->
+    <main class="flex-1 p-8 overflow-y-auto max-w-7xl">
+      
+      <!-- Header Halaman -->
+      <div class="mb-6">
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Peta & Knowledge Base Penelitian</h1>
+        <p class="text-xs text-slate-500 mt-1">Pemetaan Geografis Distribusi Riset Strategis & Dampak Inovasi Perguruan Tinggi Nasional</p>
+      </div>
+
+      <!-- SECTION: PETA SEBARAN NUSANTARA & TOP INSTITUSI -->
+      <section class="space-y-6">
+        
+        <!-- Global Search & Filter Bar -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          
+          <!-- Search input -->
+          <div class="relative min-w-[280px] flex-1 max-w-md">
+            <input 
+              type="text" 
+              id="search-knowledge-input" 
+              placeholder="Cari topik, judul riset, peneliti, atau PT..." 
+              class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl pl-9 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+            />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+
+          <!-- Dropdown Filters -->
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Filter: Topik / Bidang -->
+            <div class="relative">
+              <button id="btn-filter-know-topik" class="filter-dropdown-btn shadow-sm">
+                <span id="label-filter-know-topik">Bidang Riset</span>
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <div id="menu-filter-know-topik" class="filter-dropdown-menu">
+                <button class="filter-dropdown-item active" data-value="Semua">Semua Bidang Riset</button>
+                <button class="filter-dropdown-item" data-value="Pangan">Pangan & Pertanian</button>
+                <button class="filter-dropdown-item" data-value="AI">Kecerdasan Buatan (AI)</button>
+                <button class="filter-dropdown-item" data-value="Energi">Energi Terbarukan</button>
+                <button class="filter-dropdown-item" data-value="Kesehatan">Kesehatan & Farmasi</button>
+                <button class="filter-dropdown-item" data-value="Maritim">Maritim & Kelautan</button>
+                <button class="filter-dropdown-item" data-value="Material">Rekayasa Material</button>
+                <button class="filter-dropdown-item" data-value="Bioteknologi">Bioteknologi</button>
+              </div>
+            </div>
+
+            <!-- Filter: Sumber Dana -->
+            <div class="relative">
+              <button id="btn-filter-know-dana" class="filter-dropdown-btn shadow-sm">
+                <span id="label-filter-know-dana">Sumber Dana</span>
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <div id="menu-filter-know-dana" class="filter-dropdown-menu">
+                <button class="filter-dropdown-item active" data-value="Semua">Semua Sumber Dana</button>
+                <button class="filter-dropdown-item" data-value="DAPT">DAPT (Perguruan Tinggi)</button>
+                <button class="filter-dropdown-item" data-value="DAPL">DAPL (Peneliti)</button>
+              </div>
+            </div>
+
+            <!-- Filter: Wilayah -->
+            <div class="relative">
+              <button id="btn-filter-know-wilayah" class="filter-dropdown-btn shadow-sm">
+                <span id="label-filter-know-wilayah">Wilayah</span>
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <div id="menu-filter-know-wilayah" class="filter-dropdown-menu">
+                <button class="filter-dropdown-item active" data-value="Semua">Semua Wilayah</button>
+                <button class="filter-dropdown-item" data-value="Jawa Barat">Jawa Barat</button>
+                <button class="filter-dropdown-item" data-value="DKI Jakarta">DKI Jakarta</button>
+                <button class="filter-dropdown-item" data-value="DI Yogyakarta">DI Yogyakarta</button>
+                <button class="filter-dropdown-item" data-value="Jawa Timur">Jawa Timur</button>
+                <button class="filter-dropdown-item" data-value="Jawa Tengah">Jawa Tengah</button>
+                <button class="filter-dropdown-item" data-value="Sulawesi Selatan">Sulawesi Selatan</button>
+                <button class="filter-dropdown-item" data-value="Sumatera Utara">Sumatera Utara</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Grid: Peta Interaktif & Sidebar Top 5 Ranking -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          
+          <!-- Peta Sebaran Leaflet (2 Kolom) -->
+          <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="font-extrabold text-slate-900 text-sm">Peta Sebaran Riset Nusantara</h3>
+                <span class="text-[11px] text-slate-400">Distribusi perguruan tinggi penerima pendanaan strategis</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700">Peta Interaktif</span>
+            </div>
+
+            <!-- Leaflet Container -->
+            <div id="knowledgeMap" class="shadow-inner border border-slate-200"></div>
+
+            <!-- Metric Stats Footer di Bawah Peta -->
+            <div class="grid grid-cols-3 gap-3 pt-4 border-t border-slate-100 mt-4 text-center">
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Institusi Tersebar</span>
+                <span id="geo-total-pt" class="text-base font-extrabold text-blue-700 mt-0.5 block">10 PT</span>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Total Riset Aktif</span>
+                <span id="geo-total-riset" class="text-base font-extrabold text-slate-900 mt-0.5 block">50 Riset</span>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Dana Tersalurkan</span>
+                <span id="geo-total-dana" class="text-base font-extrabold text-emerald-600 mt-0.5 block">Rp 39.8 M</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top 5 Institusi Terbanyak (1 Kolom) -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-extrabold text-slate-900 text-sm">Top 5 Institusi Riset</h3>
+                <span class="text-[11px] text-slate-400">Frekuensi Riset</span>
+              </div>
+              <p class="text-xs text-slate-500 mb-4">Perguruan tinggi dengan jumlah proposal terbanyak yang lolos pendanaan.</p>
+
+              <!-- Ranking List -->
+              <div id="top-institutions-container" class="space-y-1">
+                <!-- Injected via knowledge.js -->
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 mt-4 text-[11px] text-slate-400">
+              *Klik nama universitas untuk memfilter kartu riset di bawah.
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- 3. SECTION: EXPLORER KNOWLEDGE BASE CARDS -->
+      <!-- ========================================================================= -->
+      <section id="knowledge-explorer-section" class="mt-8 bg-slate-200/60 p-6 rounded-3xl border border-slate-200">
+        
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <div class="text-xs font-bold text-slate-500 tracking-wider uppercase">RESEARCH EXPLORER & KNOWLEDGE BASE</div>
+            <h2 class="text-lg font-extrabold text-slate-900 mt-0.5">Daftar Inovasi & Luaran Penelitian</h2>
+          </div>
+
+          <div id="knowledge-count-display" class="text-xs font-bold text-slate-600 bg-white px-3.5 py-1.5 rounded-full border border-slate-200 shadow-sm">
+            Menampilkan 50 Riset Strategis
+          </div>
+        </div>
+
+        <!-- Grid Kartu Riset -->
+        <div id="knowledge-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- Dynamically populated in knowledge.js -->
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- 4. MODAL: DRILL-DOWN DETAIL RISET KNOWLEDGE -->
+  <!-- ========================================================================= -->
+  <div id="knowledgeDetailModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-slate-100">
+      
+      <!-- Close Button -->
+      <button id="closeKnowledgeModalBtn" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center z-10 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+
+      <!-- Modal Body -->
+      <div id="knowledge-modal-inner-content">
+        <!-- Injected dynamically via knowledge.js -->
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Application Scripts -->
+  <script src="js/api.js"></script>
+  <script src="js/knowledge.js"></script>
+</body>
+</html>
+

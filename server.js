@@ -14,9 +14,12 @@ const pool = new Pool({ connectionString });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
+const path = require('path');
+
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
 
 const JWT_SECRET = process.env.JWT_SECRET || 'RAHASIA_NEGARA_123';
 
@@ -57,7 +60,15 @@ app.use('/api/proposals', proposalRoutes);
 const knowledgeRoutes = require('./backend/src/modules/knowledge/knowledge.route');
 app.use('/api/knowledge', knowledgeRoutes);
 
-const PORT = 5000;
+// Fallback route for SPA
+app.use((req, res) => {
+  if (req.path.startsWith('/api')) {
+    return res.status(404).json({ message: 'Endpoint tidak ditemukan' });
+  }
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Server Backend berjalan di http://localhost:${PORT}`);
 });

@@ -1,0 +1,215 @@
+/* Custom Styles for Dashboard Ditjen Risbang x LPDP */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --primary-blue: #1D4ED8;
+  --primary-blue-hover: #1E40AF;
+  --bg-sidebar: #0B132B;
+  --bg-main: #F1F5F9;
+  --card-bg: #FFFFFF;
+  --border-color: #E2E8F0;
+  --text-dark: #0F172A;
+  --text-muted: #64748B;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  background-color: #F8FAFC;
+  color: #1E293B;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Sidebar Active & Hover transitions */
+.nav-item-active {
+  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+}
+
+.nav-item-inactive:hover {
+  background-color: #F1F5F9;
+  color: #1E293B;
+}
+
+/* Metric Cards */
+.metric-card-total {
+  background: #1D4ED8;
+  color: #FFFFFF;
+}
+.metric-card-perumusan {
+  background: #DC2626;
+  color: #FFFFFF;
+}
+.metric-card-pelaksanaan {
+  background: #EAB308;
+  color: #FFFFFF;
+}
+.metric-card-selesai {
+  background: #059669;
+  color: #FFFFFF;
+}
+
+/* Progress bar segments */
+.progress-segment {
+  height: 10px;
+  border-radius: 9999px;
+  transition: width 0.4s ease;
+}
+
+/* Table Hover & Status Pills */
+.status-pill-pelaksanaan {
+  background-color: #FEF08A;
+  color: #854D0E;
+}
+.status-pill-perumusan {
+  background-color: #FEE2E2;
+  color: #991B1B;
+}
+.status-pill-selesai {
+  background-color: #DCFCE7;
+  color: #166534;
+}
+.status-pill-terhambat {
+  background-color: #FFEDD5;
+  color: #9A3412;
+  border: 1px solid #FDBA74;
+}
+
+.direktorat-pill {
+  background-color: #2563EB;
+  color: #FFFFFF;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sumber-dana-tag {
+  color: #7C3AED;
+  font-weight: 700;
+  font-size: 0.8125rem;
+}
+
+/* Timeline Components in Modal */
+.timeline-step {
+  position: relative;
+}
+
+.timeline-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 32px;
+  left: 15px;
+  bottom: -16px;
+  width: 2px;
+  background-color: #E2E8F0;
+}
+
+.timeline-step.completed:not(:last-child)::after {
+  background-color: #10B981;
+}
+
+.timeline-step.in-progress:not(:last-child)::after {
+  background: repeating-linear-gradient(
+    to bottom,
+    #3B82F6,
+    #3B82F6 4px,
+    #E2E8F0 4px,
+    #E2E8F0 8px
+  );
+}
+
+/* Modal Animations */
+.modal-enter {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.modal-enter-active {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+}
+.modal-exit {
+  opacity: 1;
+  transform: scale(1);
+}
+.modal-exit-active {
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 0.15s ease-in, transform 0.15s ease-in;
+}
+
+/* Custom Checkbox / Dropdown Styling */
+.filter-dropdown-btn {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  color: #334155;
+  font-weight: 500;
+  font-size: 0.875rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.filter-dropdown-btn:hover {
+  background-color: #F8FAFC;
+  border-color: #CBD5E1;
+}
+
+.filter-dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 0.25rem;
+  background: white;
+  border: 1px solid #E2E8F0;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  min-width: 180px;
+  z-index: 50;
+  padding: 0.375rem 0;
+}
+
+.filter-dropdown-menu.show {
+  display: block;
+}
+
+.filter-dropdown-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  color: #334155;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.filter-dropdown-item:hover, .filter-dropdown-item.active {
+  background-color: #EFF6FF;
+  color: #1D4ED8;
+  font-weight: 600;
+}
