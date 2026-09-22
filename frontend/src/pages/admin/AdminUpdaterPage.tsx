@@ -537,7 +537,6 @@ export const AdminUpdaterPage: React.FC = () => {
                 >
                   <option value="DAPT">DAPT (Dana Abadi Perguruan Tinggi)</option>
                   <option value="DAPL">DAPL (Dana Abadi Penelitian)</option>
-                  <option value="DA">DA (Dana Abadi Pendidikan)</option>
                 </select>
               </div>
 

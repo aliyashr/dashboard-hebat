@@ -468,7 +468,6 @@ export const ProgramsPage: React.FC = () => {
               <option value="ALL">Semua Sumber Dana</option>
               <option value="DAPT">DAPT</option>
               <option value="DAPL">DAPL</option>
-              <option value="DA">DA</option>
             </select>
 
             {/* Filter Status */}

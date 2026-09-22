@@ -775,7 +775,7 @@ export const MOCK_PROGRAMS: ProgramItem[] = [
     id: "prog-005",
     nama_program: "Riset Unggulan Strategis AI & Semikonduktor Nasional",
     direktorat: "DPPM",
-    sumber_dana: "DA",
+    sumber_dana: "DAPT",
     status: "Selesai",
     progress_percentage: 100.0,
     is_overdue: false,
