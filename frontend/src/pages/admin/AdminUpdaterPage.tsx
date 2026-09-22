@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import * as XLSX from 'xlsx';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { MOCK_PROGRAMS, ProgramItem, ProposalItem, MASTER_PROGRAM_STAGES } from '../../data/mockData';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import {
   PlusCircle,
   FileSpreadsheet,
@@ -15,6 +17,7 @@ import {
   Building2,
   User,
   ShieldCheck,
+  ShieldAlert,
   Save,
   Check,
   ArrowRight,
@@ -26,6 +29,9 @@ import {
 } from 'lucide-react';
 
 export const AdminUpdaterPage: React.FC = () => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'UPDATER' || (user?.role as string) === 'ADMIN';
+
   const [activeTab, setActiveTab] = useState<'create-program' | 'update-program' | 'upload-proposals' | 'update-proposals'>('create-program');
   const [programsList, setProgramsList] = useState<ProgramItem[]>(MOCK_PROGRAMS);
 
@@ -38,6 +44,31 @@ export const AdminUpdaterPage: React.FC = () => {
       setNotification(null);
     }, 5000);
   };
+
+  if (!isAdmin) {
+    return (
+      <DashboardLayout>
+        <div className="p-8 max-w-2xl mx-auto text-center bg-white rounded-3xl border border-slate-200 shadow-sm space-y-4 my-12">
+          <div className="w-14 h-14 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto">
+            <ShieldAlert className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-black text-slate-900">Akses Terbatas (Khusus Admin / Updater)</h2>
+          <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+            Akun Anda saat ini masuk dengan hak akses <strong className="text-slate-800">{user?.role || 'SUPERVISOR'}</strong> ({user?.email}). 
+            Panel pengelolaan dan pembaruan data program/proposal ini hanya dapat diakses oleh akun dengan role <strong className="text-blue-700">UPDATER</strong> atau <strong className="text-blue-700">ADMIN</strong>.
+          </p>
+          <div className="pt-2">
+            <Link
+              to="/programs"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-md hover:bg-blue-700 transition"
+            >
+              Kembali ke Dashboard Program
+            </Link>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   // =========================================================================
   // TAB 1: FORM BUAT PROGRAM BARU
@@ -1018,3 +1049,4 @@ export const AdminUpdaterPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
