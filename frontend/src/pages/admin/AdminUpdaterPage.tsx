@@ -1,7 +1,16 @@
 import React, { useState } from 'react';
 import * as XLSX from 'xlsx';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
-import { MOCK_PROGRAMS, ProgramItem, ProposalItem, MASTER_PROGRAM_STAGES } from '../../data/mockData';
+import {
+  MOCK_PROGRAMS,
+  ProgramItem,
+  ProposalItem,
+  ProgramStage,
+  MASTER_PROGRAM_STAGES,
+  formatIndoDate,
+  generateProgramStages,
+  recalculateProgramState,
+} from '../../data/mockData';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -25,7 +34,12 @@ import {
   Sparkles,
   FileUp,
   FolderPlus,
-  RefreshCw
+  RefreshCw,
+  Calendar,
+  CalendarCheck,
+  CalendarX,
+  AlertCircle,
+  CheckCircle,
 } from 'lucide-react';
 
 export const AdminUpdaterPage: React.FC = () => {
@@ -45,33 +59,16 @@ export const AdminUpdaterPage: React.FC = () => {
     }, 5000);
   };
 
-  if (!isAdmin) {
-    return (
-      <DashboardLayout>
-        <div className="p-8 max-w-2xl mx-auto text-center bg-white rounded-3xl border border-slate-200 shadow-sm space-y-4 my-12">
-          <div className="w-14 h-14 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto">
-            <ShieldAlert className="w-8 h-8" />
-          </div>
-          <h2 className="text-xl font-black text-slate-900">Akses Terbatas (Khusus Admin / Updater)</h2>
-          <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-            Akun Anda saat ini masuk dengan hak akses <strong className="text-slate-800">{user?.role || 'SUPERVISOR'}</strong> ({user?.email}). 
-            Panel pengelolaan dan pembaruan data program/proposal ini hanya dapat diakses oleh akun dengan role <strong className="text-blue-700">UPDATER</strong> atau <strong className="text-blue-700">ADMIN</strong>.
-          </p>
-          <div className="pt-2">
-            <Link
-              to="/programs"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-md hover:bg-blue-700 transition"
-            >
-              Kembali ke Dashboard Program
-            </Link>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
-  }
+  const getDefaultTimelineMap = (year: number) => {
+    const map: { [order: number]: string } = {};
+    MASTER_PROGRAM_STAGES.forEach((s) => {
+      map[s.order] = s.targetDate.replace('2026', String(year));
+    });
+    return map;
+  };
 
   // =========================================================================
-  // TAB 1: FORM BUAT PROGRAM BARU
+  // TAB 1: FORM BUAT PROGRAM BARU + 1-BY-1 TIMELINE INPUTS
   // =========================================================================
   const [newProgram, setNewProgram] = useState({
     nama_program: '',
@@ -82,6 +79,22 @@ export const AdminUpdaterPage: React.FC = () => {
     deskripsi: '',
   });
 
+  const [stageTimelines, setStageTimelines] = useState<{ [order: number]: string }>(
+    getDefaultTimelineMap(2026)
+  );
+
+  const handleYearChange = (year: number) => {
+    setNewProgram((prev) => ({ ...prev, tahun_pelaksanaan: year }));
+    setStageTimelines((prev) => {
+      const updated: { [order: number]: string } = {};
+      MASTER_PROGRAM_STAGES.forEach((s) => {
+        const oldVal = prev[s.order] || s.targetDate;
+        updated[s.order] = oldVal.replace(/^\d{4}/, String(year));
+      });
+      return updated;
+    });
+  };
+
   const handleCreateProgram = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProgram.nama_program.trim()) {
@@ -89,24 +102,36 @@ export const AdminUpdaterPage: React.FC = () => {
       return;
     }
 
+    // Validasi: seluruh 15 tahapan wajib memiliki tanggal target yang diisi 1 per 1
+    for (const stage of MASTER_PROGRAM_STAGES) {
+      if (!stageTimelines[stage.order] || stageTimelines[stage.order].trim() === '') {
+        showNotification('error', `Timeline target untuk Tahap ${stage.order} (${stage.name}) wajib ditentukan!`);
+        return;
+      }
+    }
+
+    const initialStages = generateProgramStages(newProgram.tahun_pelaksanaan, stageTimelines);
+    const evaluated = recalculateProgramState(initialStages);
+
     const created: ProgramItem = {
       id: `prog-${Date.now()}`,
       nama_program: newProgram.nama_program,
       direktorat: newProgram.direktorat,
       sumber_dana: newProgram.sumber_dana,
-      status: 'Perumusan',
-      progress_percentage: 10.0,
-      is_overdue: false,
+      status: evaluated.status,
+      progress_percentage: evaluated.progress_percentage,
+      is_overdue: evaluated.is_overdue,
       tahun_pelaksanaan: Number(newProgram.tahun_pelaksanaan),
       total_anggaran: Number(newProgram.total_anggaran),
       total_proposal_count: 0,
-      current_stage_order: 1,
+      current_stage_order: evaluated.current_stage_order,
       deskripsi: newProgram.deskripsi || 'Program riset strategis baru yang terdaftar di Ditjen Risbang × LPDP.',
       proposals: [],
+      stages: evaluated.stages,
     };
 
     setProgramsList([created, ...programsList]);
-    showNotification('success', `Program "${created.nama_program}" berhasil dibuat dan ditambahkan ke direktori!`);
+    showNotification('success', `Program "${created.nama_program}" berhasil dibuat lengkap dengan timeline 15 tahapan!`);
     setNewProgram({
       nama_program: '',
       direktorat: 'DPPM',
@@ -115,36 +140,137 @@ export const AdminUpdaterPage: React.FC = () => {
       total_anggaran: 5000000000,
       deskripsi: '',
     });
+    setStageTimelines(getDefaultTimelineMap(2026));
   };
 
   // =========================================================================
-  // TAB 2: UPDATE PROGRES PROGRAM (19 TAHAPAN)
+  // TAB 2: UPDATE PROGRES PROGRAM & REALISASI TIMELINE (AUTOMATED OVERDUE)
   // =========================================================================
   const [selectedProgramId, setSelectedProgramId] = useState<string>(programsList[0]?.id || '');
   const activeProgramForUpdate = programsList.find((p) => p.id === selectedProgramId) || programsList[0];
 
-  const handleUpdateProgramStage = (newOrder: number, isOverdue: boolean) => {
+  const handleUpdateStageActualDate = (stageOrder: number, newActualDate: string | null) => {
     if (!activeProgramForUpdate) return;
-    const progress = Math.min(100, Math.round((newOrder / 15) * 100));
-    let status: 'Perumusan' | 'Pelaksanaan' | 'Selesai' = 'Pelaksanaan';
-    if (newOrder <= 7) status = 'Perumusan';
-    else if (newOrder >= 15) status = 'Selesai';
+    const currentStages = activeProgramForUpdate.stages || generateProgramStages(activeProgramForUpdate.tahun_pelaksanaan);
+    
+    const updatedStages = currentStages.map((s) => {
+      if (s.order === stageOrder) {
+        return {
+          ...s,
+          actualDate: newActualDate && newActualDate.trim() !== '' ? newActualDate : null,
+        };
+      }
+      return s;
+    });
 
-    const updated = programsList.map((p) => {
+    const evaluated = recalculateProgramState(updatedStages);
+
+    const updatedList = programsList.map((p) => {
       if (p.id === activeProgramForUpdate.id) {
         return {
           ...p,
-          current_stage_order: newOrder,
-          progress_percentage: progress,
-          status,
-          is_overdue: isOverdue,
+          stages: evaluated.stages,
+          is_overdue: evaluated.is_overdue,
+          current_stage_order: evaluated.current_stage_order,
+          progress_percentage: evaluated.progress_percentage,
+          status: evaluated.status,
         };
       }
       return p;
     });
 
-    setProgramsList(updated);
-    showNotification('success', `Progres Program "${activeProgramForUpdate.nama_program}" berhasil diperbarui ke Tahap ${newOrder} (${progress}%)!`);
+    setProgramsList(updatedList);
+    
+    const targetStage = updatedStages.find((s) => s.order === stageOrder);
+    if (newActualDate) {
+      if (targetStage && newActualDate <= targetStage.targetDate) {
+        showNotification('success', `Tahap ${stageOrder} diselesaikan pada ${formatIndoDate(newActualDate)} (Status: AMAN / Tepat Waktu)!`);
+      } else {
+        showNotification('success', `Tahap ${stageOrder} diselesaikan pada ${formatIndoDate(newActualDate)} (Melewati target rancangan).`);
+      }
+    } else {
+      showNotification('success', `Realisasi Tahap ${stageOrder} berhasil dihapus/direset.`);
+    }
+  };
+
+  const handleUpdateStageTargetDate = (stageOrder: number, newTargetDate: string) => {
+    if (!activeProgramForUpdate || !newTargetDate) return;
+    const currentStages = activeProgramForUpdate.stages || generateProgramStages(activeProgramForUpdate.tahun_pelaksanaan);
+    
+    const updatedStages = currentStages.map((s) => {
+      if (s.order === stageOrder) {
+        return {
+          ...s,
+          targetDate: newTargetDate,
+        };
+      }
+      return s;
+    });
+
+    const evaluated = recalculateProgramState(updatedStages);
+
+    const updatedList = programsList.map((p) => {
+      if (p.id === activeProgramForUpdate.id) {
+        return {
+          ...p,
+          stages: evaluated.stages,
+          is_overdue: evaluated.is_overdue,
+          current_stage_order: evaluated.current_stage_order,
+          progress_percentage: evaluated.progress_percentage,
+          status: evaluated.status,
+        };
+      }
+      return p;
+    });
+
+    setProgramsList(updatedList);
+    showNotification('success', `Target rancangan Tahap ${stageOrder} diperbarui ke ${formatIndoDate(newTargetDate)}.`);
+  };
+
+  // Helper to quickly advance to a stage
+  const handleSetCurrentActiveStage = (newOrder: number) => {
+    if (!activeProgramForUpdate) return;
+    const currentStages = activeProgramForUpdate.stages || generateProgramStages(activeProgramForUpdate.tahun_pelaksanaan);
+    
+    const updatedStages = currentStages.map((s) => {
+      if (s.order < newOrder) {
+        return {
+          ...s,
+          actualDate: s.actualDate || s.targetDate, // Set selesai jika sebelumnya belum diisi
+        };
+      } else if (s.order === newOrder) {
+        return {
+          ...s,
+          actualDate: null,
+          status: 'IN_PROGRESS' as const,
+        };
+      } else {
+        return {
+          ...s,
+          actualDate: null,
+          status: 'PENDING' as const,
+        };
+      }
+    });
+
+    const evaluated = recalculateProgramState(updatedStages);
+
+    const updatedList = programsList.map((p) => {
+      if (p.id === activeProgramForUpdate.id) {
+        return {
+          ...p,
+          stages: evaluated.stages,
+          is_overdue: evaluated.is_overdue,
+          current_stage_order: evaluated.current_stage_order,
+          progress_percentage: evaluated.progress_percentage,
+          status: evaluated.status,
+        };
+      }
+      return p;
+    });
+
+    setProgramsList(updatedList);
+    showNotification('success', `Posisi aktif program diperbarui ke Tahap ${newOrder} (${evaluated.progress_percentage}%).`);
   };
 
   // =========================================================================
@@ -485,7 +611,7 @@ export const AdminUpdaterPage: React.FC = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* TAB 1: FORM PEMBUATAN PROGRAM BARU */}
+      {/* TAB 1: FORM PEMBUATAN PROGRAM BARU + 1-BY-1 TIMELINE */}
       {/* ========================================================================= */}
       {activeTab === 'create-program' && (
         <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm max-w-4xl space-y-6">
@@ -495,94 +621,180 @@ export const AdminUpdaterPage: React.FC = () => {
               Formulir Pendaftaran Program Strategis Baru
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Masukkan data induk program sesuai Dokumen KAK, RAB, dan Surat Keputusan (SK).
+              Masukkan data induk program serta tetapkan tanggal target rancangan untuk ke-15 tahapan SOP secara wajib 1 per 1.
             </p>
           </div>
 
-          <form onSubmit={handleCreateProgram} className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">
-                Nama Program Strategis <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                placeholder="Contoh: Riset Inovasi Kemandirian Energi Panas Bumi 2026"
-                value={newProgram.nama_program}
-                onChange={(e) => setNewProgram({ ...newProgram, nama_program: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700">Direktorat Pengampu</label>
-                <select
-                  value={newProgram.direktorat}
-                  onChange={(e) => setNewProgram({ ...newProgram, direktorat: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-800 font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="DPPM">DPPM (Penelitian & Pengabdian)</option>
-                  <option value="Hilirisasi & Kemitraan">Hilirisasi & Kemitraan (DHK)</option>
-                  <option value="Bina Talenta Litbang">Bina Talenta Litbang (DBTPP)</option>
-                </select>
-              </div>
+          <form onSubmit={handleCreateProgram} className="space-y-6">
+            {/* Informasi Induk Program */}
+            <div className="space-y-4 bg-slate-50/70 p-5 rounded-2xl border border-slate-200/80">
+              <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                <FileText className="w-4 h-4 text-blue-600" />
+                1. Data Induk Program
+              </h4>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700">Sumber Pendanaan</label>
-                <select
-                  value={newProgram.sumber_dana}
-                  onChange={(e) => setNewProgram({ ...newProgram, sumber_dana: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-800 font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="DAPT">DAPT (Dana Abadi Perguruan Tinggi)</option>
-                  <option value="DAPL">DAPL (Dana Abadi Penelitian)</option>
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700">Tahun Anggaran</label>
+                <label className="text-xs font-bold text-slate-700">
+                  Nama Program Strategis <span className="text-red-500">*</span>
+                </label>
                 <input
-                  type="number"
-                  value={newProgram.tahun_pelaksanaan}
-                  onChange={(e) => setNewProgram({ ...newProgram, tahun_pelaksanaan: Number(e.target.value) })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold"
+                  type="text"
+                  placeholder="Contoh: Riset Inovasi Kemandirian Energi Panas Bumi 2026"
+                  value={newProgram.nama_program}
+                  onChange={(e) => setNewProgram({ ...newProgram, nama_program: e.target.value })}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
                 />
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700">Direktorat Pengampu</label>
+                  <select
+                    value={newProgram.direktorat}
+                    onChange={(e) => setNewProgram({ ...newProgram, direktorat: e.target.value })}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="DPPM">DPPM (Penelitian & Pengabdian)</option>
+                    <option value="Hilirisasi & Kemitraan">Hilirisasi & Kemitraan (DHK)</option>
+                    <option value="Bina Talenta Litbang">Bina Talenta Litbang (DBTPP)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700">Sumber Pendanaan</label>
+                  <select
+                    value={newProgram.sumber_dana}
+                    onChange={(e) => setNewProgram({ ...newProgram, sumber_dana: e.target.value })}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="DAPT">DAPT (Dana Abadi Perguruan Tinggi)</option>
+                    <option value="DAPL">DAPL (Dana Abadi Penelitian)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700">Tahun Anggaran</label>
+                  <input
+                    type="number"
+                    value={newProgram.tahun_pelaksanaan}
+                    onChange={(e) => handleYearChange(Number(e.target.value))}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700">
+                  Total Alokasi Pagu Anggaran (Rp) <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  step="10000000"
+                  value={newProgram.total_anggaran}
+                  onChange={(e) => setNewProgram({ ...newProgram, total_anggaran: Number(e.target.value) })}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 font-extrabold text-blue-700"
+                />
+                <span className="text-[11px] text-slate-400">
+                  Format: <strong>{formatRupiah(newProgram.total_anggaran)}</strong>
+                </span>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700">Deskripsi & Ruang Lingkup Program</label>
+                <textarea
+                  rows={2}
+                  placeholder="Jelaskan fokus riset strategis, luaran target, dan urgensi program..."
+                  value={newProgram.deskripsi}
+                  onChange={(e) => setNewProgram({ ...newProgram, deskripsi: e.target.value })}
+                  className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                ></textarea>
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">
-                Total Alokasi Pagu Anggaran (Rp) <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="number"
-                step="10000000"
-                value={newProgram.total_anggaran}
-                onChange={(e) => setNewProgram({ ...newProgram, total_anggaran: Number(e.target.value) })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-extrabold text-blue-700"
-              />
-              <span className="text-[11px] text-slate-400">
-                Format: <strong>{formatRupiah(newProgram.total_anggaran)}</strong>
-              </span>
+            {/* Penetapan Timeline 1 per 1 */}
+            <div className="space-y-4 bg-blue-50/40 p-5 rounded-2xl border border-blue-200/80">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-blue-100 pb-3">
+                <div>
+                  <h4 className="text-xs font-black text-blue-900 uppercase tracking-wider flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-blue-600" />
+                    2. Penetapan Timeline Rancangan Tahapan (Wajib Diisi 1 per 1)
+                  </h4>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Tentukan batas target penyelesaian untuk masing-masing dari 15 tahapan SOP. Tanggal ini akan menjadi acuan deteksi <strong>Overdue otomatis</strong>.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStageTimelines(getDefaultTimelineMap(newProgram.tahun_pelaksanaan))}
+                  className="px-3 py-1.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 text-[11px] font-bold transition self-start sm:self-auto cursor-pointer flex items-center gap-1.5"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  Reset Jadwal Default
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto pr-1">
+                {MASTER_PROGRAM_STAGES.map((stg) => {
+                  const val = stageTimelines[stg.order] || '';
+                  return (
+                    <div
+                      key={stg.order}
+                      className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between gap-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center shrink-0">
+                            {stg.order}
+                          </span>
+                          <span className="text-xs font-bold text-slate-800 line-clamp-1">
+                            {stg.name}
+                          </span>
+                        </div>
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
+                          {stg.category}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-100">
+                        <div className="text-[11px] text-slate-500">
+                          Target: <strong className="text-blue-700">{formatIndoDate(val)}</strong>
+                        </div>
+                        <input
+                          type="date"
+                          required
+                          value={val}
+                          onChange={(e) =>
+                            setStageTimelines({
+                              ...stageTimelines,
+                              [stg.order]: e.target.value,
+                            })
+                          }
+                          className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">Deskripsi & Ruang Lingkup Program</label>
-              <textarea
-                rows={3}
-                placeholder="Jelaskan fokus riset strategis, luaran target, dan latar belakang urgensi program..."
-                value={newProgram.deskripsi}
-                onChange={(e) => setNewProgram({ ...newProgram, deskripsi: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              ></textarea>
-            </div>
-
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+            {/* Action Buttons */}
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-3">
               <button
                 type="button"
-                onClick={() => setNewProgram({ nama_program: '', direktorat: 'DPPM', sumber_dana: 'DAPT', tahun_pelaksanaan: 2026, total_anggaran: 5000000000, deskripsi: '' })}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+                onClick={() => {
+                  setNewProgram({
+                    nama_program: '',
+                    direktorat: 'DPPM',
+                    sumber_dana: 'DAPT',
+                    tahun_pelaksanaan: 2026,
+                    total_anggaran: 5000000000,
+                    deskripsi: '',
+                  });
+                  setStageTimelines(getDefaultTimelineMap(2026));
+                }}
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
               >
                 Reset Form
               </button>
@@ -599,7 +811,7 @@ export const AdminUpdaterPage: React.FC = () => {
       )}
 
       {/* ========================================================================= */}
-      {/* TAB 2: UPDATE PROGRES PROGRAM (19 TAHAPAN) */}
+      {/* TAB 2: UPDATE PROGRES PROGRAM (AUTOMATED OVERDUE VIA TIMELINE REALISASI) */}
       {/* ========================================================================= */}
       {activeTab === 'update-program' && (
         <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm max-w-4xl space-y-6">
@@ -607,15 +819,16 @@ export const AdminUpdaterPage: React.FC = () => {
             <div>
               <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                 <Clock className="w-5 h-5 text-blue-600" />
-                Update Progres & Tahapan Pelaksanaan Program
+                Update Timeline & Progres Pelaksanaan Program
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Pilih program untuk mengubah posisi tahapan berjalan, mencatat kendala, dan mengunggah dokumen SK/Juknis.
+                Status <strong>Overdue dihitung secara otomatis</strong> jika tanggal hari ini telah melewati target rancangan. Status menjadi <strong>Aman</strong> bila tanggal realisasi diisi sebelum/pada target.
               </p>
             </div>
 
             {/* Program Selector Dropdown */}
-            <div className="min-w-[260px]">
+            <div className="min-w-[280px]">
+              <label className="text-[10px] font-bold text-slate-400 block mb-1 uppercase">Pilih Program:</label>
               <select
                 value={selectedProgramId}
                 onChange={(e) => setSelectedProgramId(e.target.value)}
@@ -623,101 +836,236 @@ export const AdminUpdaterPage: React.FC = () => {
               >
                 {programsList.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.nama_program} ({p.direktorat})
+                    {p.nama_program} ({p.direktorat} - {p.sumber_dana})
                   </option>
                 ))}
               </select>
             </div>
           </div>
 
-          {/* Active Program Status Card */}
+          {/* Active Program Status & Automated Overdue Banner */}
           {activeProgramForUpdate && (
-            <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div>
-                <span className="text-[10px] font-bold tracking-wider text-blue-700 uppercase">
-                  PROGRAM TERPILIH
-                </span>
-                <h4 className="font-extrabold text-sm text-slate-900">
-                  {activeProgramForUpdate.nama_program}
-                </h4>
-                <div className="text-xs text-slate-500 flex items-center gap-3 mt-1">
-                  <span>Pagu: <strong className="text-slate-800">{formatRupiah(activeProgramForUpdate.total_anggaran)}</strong></span>
-                  <span>•</span>
-                  <span>Posisi Saat Ini: <strong className="text-blue-700">Tahap {activeProgramForUpdate.current_stage_order}</strong></span>
-                  <span>•</span>
-                  <span>Progress: <strong className="text-emerald-700">{activeProgramForUpdate.progress_percentage}%</strong></span>
+            <div className="space-y-3">
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div>
+                  <span className="text-[10px] font-bold tracking-wider text-blue-700 uppercase">
+                    PROGRAM TERPILIH
+                  </span>
+                  <h4 className="font-extrabold text-sm text-slate-900">
+                    {activeProgramForUpdate.nama_program}
+                  </h4>
+                  <div className="text-xs text-slate-500 flex flex-wrap items-center gap-3 mt-1">
+                    <span>Direktorat: <strong className="text-slate-800">{activeProgramForUpdate.direktorat}</strong></span>
+                    <span>•</span>
+                    <span>Sumber Dana: <strong className="text-blue-700">{activeProgramForUpdate.sumber_dana}</strong></span>
+                    <span>•</span>
+                    <span>Pagu: <strong className="text-slate-800">{formatRupiah(activeProgramForUpdate.total_anggaran)}</strong></span>
+                    <span>•</span>
+                    <span>Posisi: <strong className="text-blue-700">Tahap {activeProgramForUpdate.current_stage_order} / 15</strong></span>
+                    <span>•</span>
+                    <span>Progress: <strong className="text-emerald-700">{activeProgramForUpdate.progress_percentage}%</strong></span>
+                  </div>
+                </div>
+
+                <div className="shrink-0">
+                  {activeProgramForUpdate.is_overdue ? (
+                    <div className="px-3.5 py-2 rounded-xl bg-red-100 border border-red-300 text-red-800 text-xs font-bold flex items-center gap-1.5 animate-pulse">
+                      <AlertTriangle className="w-4 h-4 text-red-600" />
+                      <span>Status: Overdue Otomatis</span>
+                    </div>
+                  ) : (
+                    <div className="px-3.5 py-2 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold flex items-center gap-1.5">
+                      <CheckCircle className="w-4 h-4 text-emerald-600" />
+                      <span>Status: Aman (On Track)</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => handleUpdateProgramStage(activeProgramForUpdate.current_stage_order, !activeProgramForUpdate.is_overdue)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
-                    activeProgramForUpdate.is_overdue
-                      ? 'bg-red-600 text-white'
-                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  {activeProgramForUpdate.is_overdue ? 'Status: Overdue Aktif' : 'Tandai Overdue'}
-                </button>
-              </div>
+              {/* Status Explanation Banner */}
+              {activeProgramForUpdate.is_overdue ? (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-800">
+                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <div>
+                    <strong>Peringatan Keterlambatan:</strong> Program ini terdeteksi <strong>Overdue</strong> karena terdapat tahapan yang belum memiliki tanggal realisasi penyelesaian dan telah melewati batas target timeline rancangan. 
+                    <span className="block text-[11px] text-red-600 mt-0.5">
+                      → Untuk mengamankan status, isi tanggal realisasi penyelesaian pada tahapan terkait sebelum tanggal target rancangan.
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-2.5 text-xs text-emerald-800">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <div>
+                    <strong>Progres Terkendali:</strong> Seluruh tahapan yang diselesaikan telah diisi tanggal realisasi sebelum/pada tanggal target rancangan, dan tahapan aktif saat ini masih berada dalam batas waktu.
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
-          {/* Interactive 19-Stage Selection List */}
-          <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-700 block">
-              Pilih Tahapan Pelaksanaan yang Sedang Aktif:
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[480px] overflow-y-auto pr-1">
-              {MASTER_PROGRAM_STAGES.map((stg) => {
+          {/* Interactive 15-Stage Timeline & Realization Table */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-800 block">
+                Kelola Timeline Rancangan & Realisasi 15 Tahapan:
+              </label>
+              <span className="text-[11px] text-slate-400">
+                Hari ini: <strong>22 Sep 2026</strong>
+              </span>
+            </div>
+
+            <div className="space-y-3 max-h-[520px] overflow-y-auto pr-1">
+              {(activeProgramForUpdate?.stages || generateProgramStages(activeProgramForUpdate?.tahun_pelaksanaan || 2026)).map((stg) => {
+                const isCompleted = !!stg.actualDate;
+                const isLateCompleted = isCompleted && stg.actualDate! > stg.targetDate;
+                const isOverdueUncompleted = !isCompleted && '2026-09-22' > stg.targetDate;
                 const isCurrent = activeProgramForUpdate?.current_stage_order === stg.order;
-                const isPassed = (activeProgramForUpdate?.current_stage_order || 0) > stg.order;
 
                 return (
                   <div
                     key={stg.order}
-                    onClick={() => handleUpdateProgramStage(stg.order, activeProgramForUpdate?.is_overdue || false)}
-                    className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
-                      isCurrent
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-md ring-2 ring-blue-200'
-                        : isPassed
-                        ? 'bg-emerald-50/70 border-emerald-200 text-slate-800 hover:bg-emerald-100/50'
-                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    className={`p-4 rounded-2xl border transition-all ${
+                      isOverdueUncompleted
+                        ? 'bg-red-50/50 border-red-300 ring-1 ring-red-200 shadow-xs'
+                        : isCompleted
+                        ? 'bg-white border-slate-200'
+                        : isCurrent
+                        ? 'bg-blue-50/40 border-blue-300 shadow-xs'
+                        : 'bg-slate-50/60 border-slate-200 opacity-80'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5 mb-3">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                            isCompleted
+                              ? isLateCompleted
+                                ? 'bg-amber-500 text-white'
+                                : 'bg-emerald-500 text-white'
+                              : isOverdueUncompleted
+                              ? 'bg-red-600 text-white animate-pulse'
+                              : isCurrent
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-slate-200 text-slate-600'
+                          }`}
+                        >
+                          {isCompleted ? '✓' : stg.order}
+                        </span>
+                        <div>
+                          <span className="text-xs font-extrabold text-slate-900">
+                            Tahap {stg.order}: {stg.name}
+                          </span>
+                          <span className="ml-2 px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">
+                            {stg.category}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Stage Dynamic Badge */}
                       <span
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                          isCurrent
-                            ? 'bg-white text-blue-600'
-                            : isPassed
-                            ? 'bg-emerald-500 text-white'
-                            : 'bg-slate-200 text-slate-600'
+                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full self-start sm:self-auto ${
+                          isCompleted
+                            ? isLateCompleted
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-emerald-100 text-emerald-800'
+                            : isOverdueUncompleted
+                            ? 'bg-red-100 text-red-800 font-extrabold animate-pulse'
+                            : isCurrent
+                            ? 'bg-blue-100 text-blue-800'
+                            : 'bg-slate-100 text-slate-500'
                         }`}
                       >
-                        {isPassed ? '✓' : stg.order}
+                        {isCompleted
+                          ? isLateCompleted
+                            ? 'Selesai (Terlambat)'
+                            : '✓ Selesai (Tepat Waktu / Aman)'
+                          : isOverdueUncompleted
+                          ? '⚠️ Overdue (Melewati Target)'
+                          : isCurrent
+                          ? 'Sedang Berjalan'
+                          : 'Belum Mulai'}
                       </span>
-                      <div>
-                        <div className="font-bold text-xs line-clamp-1">{stg.name}</div>
-                        <div className={`text-[10px] ${isCurrent ? 'text-blue-100' : 'text-slate-400'}`}>
-                          Kategori: {stg.category}
+                    </div>
+
+                    {/* Inputs Grid: Target Date vs Realisasi Date */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                      {/* 1. Target Rancangan */}
+                      <div className="space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                        <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-blue-600" />
+                          Target Timeline Rancangan:
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="date"
+                            value={stg.targetDate}
+                            onChange={(e) => handleUpdateStageTargetDate(stg.order, e.target.value)}
+                            className="bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 flex-1"
+                          />
+                          <span className="text-[11px] text-slate-500 font-bold shrink-0">
+                            ({formatIndoDate(stg.targetDate)})
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* 2. Realisasi Penyelesaian */}
+                      <div className="space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                        <label className="text-[11px] font-bold text-slate-600 flex items-center justify-between">
+                          <span className="flex items-center gap-1.5">
+                            <CalendarCheck className="w-3.5 h-3.5 text-emerald-600" />
+                            Tanggal Realisasi Penyelesaian:
+                          </span>
+                          {isCompleted && (
+                            <span className="text-[10px] text-emerald-700 font-extrabold">
+                              {stg.actualDate! <= stg.targetDate ? '✓ Aman' : 'Terlambat'}
+                            </span>
+                          )}
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="date"
+                            value={stg.actualDate || ''}
+                            onChange={(e) => handleUpdateStageActualDate(stg.order, e.target.value)}
+                            className={`border rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 flex-1 ${
+                              isCompleted ? 'bg-emerald-50/50 border-emerald-300' : 'bg-white border-slate-200'
+                            }`}
+                          />
+                          
+                          {/* Quick Action Button */}
+                          {isCompleted ? (
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateStageActualDate(stg.order, null)}
+                              title="Hapus realisasi (Kembalikan ke belum selesai)"
+                              className="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-bold transition shrink-0 cursor-pointer"
+                            >
+                              Reset
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateStageActualDate(stg.order, '2026-09-22')}
+                              title="Tandai selesai hari ini (22 Sep 2026)"
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition shrink-0 cursor-pointer shadow-2xs"
+                            >
+                              Selesai Hari Ini
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
 
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        isCurrent
-                          ? 'bg-white/20 text-white'
-                          : isPassed
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-slate-200 text-slate-600'
-                      }`}
-                    >
-                      {isCurrent ? 'Aktif' : isPassed ? 'Selesai' : 'Belum'}
-                    </span>
+                    {/* Stage Notes / Document Info */}
+                    <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                      <span>Catatan: {stg.notes}</span>
+                      {stg.documentFile && (
+                        <span className="text-blue-700 font-semibold flex items-center gap-1">
+                          <FileText className="w-3 h-3" />
+                          Berkas SOP: {stg.documentFile}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 );
               })}

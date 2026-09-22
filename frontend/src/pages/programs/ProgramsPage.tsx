@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Chart, ArcElement, Tooltip, Legend, DoughnutController } from 'chart.js';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
-import { MOCK_PROGRAMS, ProgramItem, getProgramStages, ProgramStage } from '../../data/mockData';
-import { Search, FileText, Download, CheckCircle, Clock, AlertTriangle, Eye, X, ChevronRight, Layers, FileSpreadsheet } from 'lucide-react';
+import { MOCK_PROGRAMS, ProgramItem, getProgramStages, ProgramStage, formatIndoDate } from '../../data/mockData';
+import { Search, FileText, Download, CheckCircle, Clock, AlertTriangle, Eye, X, ChevronRight, Layers, FileSpreadsheet, Calendar, CalendarCheck } from 'lucide-react';
 
 Chart.register(DoughnutController, ArcElement, Tooltip, Legend);
 
@@ -679,32 +679,41 @@ export const ProgramsPage: React.FC = () => {
                     </span>
                   </div>
 
-                  {/* 19-Stage Timeline List */}
+                  {/* 15-Stage SOP Timeline List */}
                   <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
-                    {getProgramStages(selectedProgram.current_stage_order, selectedProgram.is_overdue).map((stage) => {
+                    {getProgramStages(selectedProgram).map((stage) => {
+                      const isCompleted = !!stage.actualDate;
+                      const isLateCompleted = isCompleted && stage.actualDate! > stage.targetDate;
+                      const isOverdueUncompleted = !isCompleted && '2026-09-22' > stage.targetDate;
+                      const isCurrent = selectedProgram.current_stage_order === stage.order;
+
                       return (
                         <div key={stage.order} className="relative group">
                           {/* Dot Indicator */}
                           <div
                             className={`absolute -left-[27px] top-1 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                              stage.status === 'COMPLETED'
-                                ? 'bg-emerald-500 text-white'
-                                : stage.status === 'IN_PROGRESS'
-                                ? stage.isOverdue
-                                  ? 'bg-red-500 text-white animate-pulse'
-                                  : 'bg-blue-600 text-white animate-bounce'
+                              isCompleted
+                                ? isLateCompleted
+                                  ? 'bg-amber-500 text-white'
+                                  : 'bg-emerald-500 text-white'
+                                : isOverdueUncompleted
+                                ? 'bg-red-500 text-white animate-pulse'
+                                : isCurrent
+                                ? 'bg-blue-600 text-white animate-bounce'
                                 : 'bg-slate-300 text-slate-600'
                             }`}
                           >
-                            {stage.status === 'COMPLETED' ? '✓' : stage.order}
+                            {isCompleted ? '✓' : stage.order}
                           </div>
 
                           {/* Stage Content Card */}
                           <div
                             className={`p-4 rounded-2xl border transition-all ${
-                              stage.status === 'IN_PROGRESS'
-                                ? 'bg-blue-50/50 border-blue-300 shadow-sm'
-                                : stage.status === 'COMPLETED'
+                              isOverdueUncompleted
+                                ? 'bg-red-50/40 border-red-300 shadow-xs'
+                                : isCurrent
+                                ? 'bg-blue-50/50 border-blue-300 shadow-xs'
+                                : isCompleted
                                 ? 'bg-white border-slate-200'
                                 : 'bg-slate-50/50 border-slate-100 opacity-60'
                             }`}
@@ -719,27 +728,43 @@ export const ProgramsPage: React.FC = () => {
                                 </span>
                               </div>
                               <span
-                                className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                                  stage.status === 'COMPLETED'
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : stage.status === 'IN_PROGRESS'
-                                    ? stage.isOverdue
-                                      ? 'bg-red-100 text-red-800'
-                                      : 'bg-blue-100 text-blue-800'
+                                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                                  isCompleted
+                                    ? isLateCompleted
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-emerald-100 text-emerald-800'
+                                    : isOverdueUncompleted
+                                    ? 'bg-red-100 text-red-800 font-extrabold animate-pulse'
+                                    : isCurrent
+                                    ? 'bg-blue-100 text-blue-800'
                                     : 'bg-slate-100 text-slate-500'
                                 }`}
                               >
-                                {stage.status === 'COMPLETED'
-                                  ? 'Selesai'
-                                  : stage.status === 'IN_PROGRESS'
-                                  ? stage.isOverdue
-                                    ? '⚠️ Terhambat / Overdue'
-                                    : 'Sedang Berjalan'
+                                {isCompleted
+                                  ? isLateCompleted
+                                    ? 'Selesai (Terlambat)'
+                                    : '✓ Selesai (Tepat Waktu)'
+                                  : isOverdueUncompleted
+                                  ? '⚠️ Overdue (Melewati Target)'
+                                  : isCurrent
+                                  ? 'Sedang Berjalan'
                                   : 'Belum Mulai'}
                               </span>
                             </div>
 
-                            <p className="text-xs text-slate-500 mt-1">{stage.notes}</p>
+                            {/* Target Date vs Realization Date */}
+                            <div className="mt-2.5 pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                              <div className="flex items-center gap-1.5 text-slate-600">
+                                <Calendar className="w-3.5 h-3.5 text-blue-600" />
+                                <span>Target Rancangan: <strong className="text-slate-800">{formatIndoDate(stage.targetDate)}</strong></span>
+                              </div>
+                              <div className="flex items-center gap-1.5 text-slate-600">
+                                <CalendarCheck className="w-3.5 h-3.5 text-emerald-600" />
+                                <span>Realisasi Selesai: <strong className={isCompleted ? 'text-emerald-700' : 'text-slate-400'}>{stage.actualDate ? formatIndoDate(stage.actualDate) : 'Belum selesai'}</strong></span>
+                              </div>
+                            </div>
+
+                            <p className="text-xs text-slate-500 mt-2">{stage.notes}</p>
 
                             {/* Document Download Link */}
                             {stage.documentFile && (
