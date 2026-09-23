@@ -1,3 +1,7 @@
+process.on('exit', (code) => console.log('>>> PROCESS EXIT, code:', code));
+process.on('unhandledRejection', (err) => console.error('>>> UNHANDLED REJECTION:', err));
+process.on('uncaughtException', (err) => console.error('>>> UNCAUGHT EXCEPTION:', err));
+
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');

@@ -170,24 +170,21 @@ export const ProgramsPage: React.FC = () => {
     <DashboardLayout>
       {/* Header Halaman */}
       <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
           Dashboard & Direktori Program
         </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Kementerian Pendidikan Tinggi, Sains, dan Teknologi × Lembaga Pengelola Dana Pendidikan
-        </p>
       </div>
 
       {/* 1. SECTION: METRIC CARDS */}
       <section className="space-y-6">
-        <div className="text-xs font-bold text-slate-500 tracking-wider uppercase">
+        <div className="text-sm font-bold text-slate-500 tracking-wider uppercase">
           DASHBOARD PROGRAM
         </div>
 
         {/* 4 Top Metric Summary Cards (Sesuai Gambar Mockup) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: TOTAL PROGRAM */}
-          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-[#0052ff]">
+          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-gradient-to-br from-[#164fd1] via-[#123da8] to-[#0b286f]">
             <div>
               <span className="text-[11px] font-bold tracking-wider uppercase text-blue-100">
                 TOTAL PROGRAM
@@ -201,7 +198,7 @@ export const ProgramsPage: React.FC = () => {
                   setSelectedStatus('ALL');
                   setSelectedDirektorat('ALL');
                 }}
-                className="hover:underline font-bold flex items-center gap-1 cursor-pointer"
+                className="text-white hover:text-[#102f78] font-bold flex items-center gap-1 cursor-pointer"
               >
                 Detail &rarr;
               </button>
@@ -209,7 +206,7 @@ export const ProgramsPage: React.FC = () => {
           </div>
 
           {/* Card 2: PERUMUSAN */}
-          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-[#d92525]">
+          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-gradient-to-br from-[#e64545] via-[#bd2028] to-[#780f19]">
             <div>
               <span className="text-[11px] font-bold tracking-wider uppercase text-red-100">
                 PERUMUSAN
@@ -220,7 +217,7 @@ export const ProgramsPage: React.FC = () => {
               <span>program</span>
               <button
                 onClick={() => setSelectedStatus('PERUMUSAN')}
-                className="hover:underline font-bold flex items-center gap-1 cursor-pointer"
+                className="text-white hover:text-[#102f78] font-bold flex items-center gap-1 cursor-pointer"
               >
                 Detail &rarr;
               </button>
@@ -228,7 +225,7 @@ export const ProgramsPage: React.FC = () => {
           </div>
 
           {/* Card 3: PELAKSANAAN */}
-          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-[#c8b91a]">
+          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-gradient-to-br from-[#d5d936] via-[#a8a914] to-[#626400]">
             <div>
               <span className="text-[11px] font-bold tracking-wider uppercase text-amber-100">
                 PELAKSANAAN
@@ -239,7 +236,7 @@ export const ProgramsPage: React.FC = () => {
               <span>program</span>
               <button
                 onClick={() => setSelectedStatus('PELAKSANAAN')}
-                className="hover:underline font-bold flex items-center gap-1 cursor-pointer"
+                className="text-white hover:text-[#102f78] font-bold flex items-center gap-1 cursor-pointer"
               >
                 Detail &rarr;
               </button>
@@ -247,7 +244,7 @@ export const ProgramsPage: React.FC = () => {
           </div>
 
           {/* Card 4: SELESAI */}
-          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-[#00a84e]">
+          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-gradient-to-br from-[#10b963] via-[#078545] to-[#03572f]">
             <div>
               <span className="text-[11px] font-bold tracking-wider uppercase text-emerald-100">
                 SELESAI
@@ -258,7 +255,7 @@ export const ProgramsPage: React.FC = () => {
               <span>program</span>
               <button
                 onClick={() => setSelectedStatus('SELESAI')}
-                className="hover:underline font-bold flex items-center gap-1 cursor-pointer"
+                className="text-white hover:text-[#102f78] font-bold flex items-center gap-1 cursor-pointer"
               >
                 Detail &rarr;
               </button>
@@ -270,7 +267,7 @@ export const ProgramsPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Widget 1: Sebaran Anggaran per Direktorat (Overlay Pie/Donut Chart & 2 Columns) */}
           <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-            <h3 className="font-extrabold text-slate-900 text-sm mb-4">
+            <h3 className="font-extrabold text-slate-900 text-base mb-4">
               Sebaran Anggaran per Direktorat
             </h3>
             
@@ -281,10 +278,10 @@ export const ProgramsPage: React.FC = () => {
               </div>
 
               {/* 2-Column Legend Table (Anggaran vs Realisasi) */}
-              <div className="flex-1 w-full grid grid-cols-2 gap-4 text-xs">
+              <div className="flex-1 w-full grid grid-cols-2 gap-4 text-sm">
                 {/* Column 1: Anggaran */}
                 <div>
-                  <span className="font-bold text-slate-500 block mb-2 text-[11px]">Anggaran</span>
+                  <span className="font-bold text-slate-500 block mb-2 text-xs">Anggaran</span>
                   <div className="space-y-1.5">
                     {budgetStats.map((item) => (
                       <div key={item.code} className="flex items-center justify-between">
@@ -292,14 +289,14 @@ export const ProgramsPage: React.FC = () => {
                           <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
                           {item.code}
                         </span>
-                        <span className="font-bold text-slate-900 text-[11px]">
+                        <span className="font-bold text-slate-900 text-xs">
                           Rp {item.anggaran.toFixed(1)} M
                         </span>
                       </div>
                     ))}
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between font-bold">
-                      <span className="text-slate-500 text-[11px]">Total</span>
-                      <span className="text-slate-900 text-[11px]">
+                      <span className="text-slate-500 text-xs">Total</span>
+                      <span className="text-slate-900 text-xs">
                         Rp {totalAnggaranAll.toFixed(1)} M
                       </span>
                     </div>
@@ -308,7 +305,7 @@ export const ProgramsPage: React.FC = () => {
 
                 {/* Column 2: Realisasi */}
                 <div>
-                  <span className="font-bold text-slate-500 block mb-2 text-[11px]">Realisasi</span>
+                  <span className="font-bold text-slate-500 block mb-2 text-xs">Realisasi</span>
                   <div className="space-y-1.5">
                     {budgetStats.map((item) => (
                       <div key={item.code} className="flex items-center justify-between">
@@ -316,14 +313,14 @@ export const ProgramsPage: React.FC = () => {
                           <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
                           {item.code}
                         </span>
-                        <span className="font-bold text-slate-900 text-[11px]">
+                        <span className="font-bold text-slate-900 text-xs">
                           Rp {item.realisasi.toFixed(item.realisasi % 1 === 0 ? 0 : 1)} M
                         </span>
                       </div>
                     ))}
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between font-bold">
-                      <span className="text-slate-500 text-[11px]">Total Realisasi</span>
-                      <span className="text-slate-900 text-[11px]">
+                      <span className="text-slate-500 text-xs">Total Realisasi</span>
+                      <span className="text-slate-900 text-xs">
                         Rp {totalRealisasiAll.toFixed(1)} M
                       </span>
                     </div>
@@ -335,7 +332,7 @@ export const ProgramsPage: React.FC = () => {
 
           {/* Widget 2: Program Per Direktorat (Stacked Bar dengan Urutan Status) */}
           <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-            <h3 className="font-extrabold text-slate-900 text-sm mb-4">
+            <h3 className="font-extrabold text-slate-900 text-base mb-4">
               Program Per Direktorat
             </h3>
             
@@ -349,7 +346,7 @@ export const ProgramsPage: React.FC = () => {
                 return (
                   <div key={dir.code} className="flex items-center gap-3">
                     {/* Left Pill with Blue Capsule */}
-                    <div className="w-40 sm:w-44 shrink-0 bg-[#0044ee] text-white text-xs font-bold px-3.5 py-1.5 rounded-full text-center truncate shadow-sm">
+                    <div className="w-40 sm:w-44 shrink-0 bg-[#0044ee] text-white text-sm font-bold px-3.5 py-1.5 rounded-full text-center truncate shadow-sm">
                       {dir.name}
                     </div>
 
@@ -359,7 +356,7 @@ export const ProgramsPage: React.FC = () => {
                         {/* Segment 1: Perumusan (Red) */}
                         {dir.perumusan > 0 && (
                           <div
-                            className="h-full bg-[#ef4444] rounded-l-full flex items-center justify-center text-white text-[10px] font-black transition-all"
+                            className="h-full bg-[#ef4444] rounded-l-full flex items-center justify-center text-xs font-black transition-all"
                             style={{ width: `${pPerumusan}%` }}
                             title={`Perumusan: ${dir.perumusan} program`}
                           ></div>
@@ -368,7 +365,7 @@ export const ProgramsPage: React.FC = () => {
                         {/* Segment 2: Pelaksanaan (Yellow) */}
                         {dir.pelaksanaan > 0 && (
                           <div
-                            className={`h-full bg-[#eab308] flex items-center justify-center text-slate-900 text-[10px] font-black transition-all ${
+                            className={`h-full bg-[#eab308] flex items-center justify-center text-xs font-black transition-all ${
                               dir.perumusan === 0 ? 'rounded-l-full' : ''
                             } ${dir.selesai === 0 ? 'rounded-r-full' : ''}`}
                             style={{ width: `${pPelaksanaan}%` }}
@@ -379,20 +376,20 @@ export const ProgramsPage: React.FC = () => {
                         {/* Segment 3: Selesai (Green) */}
                         {dir.selesai > 0 && (
                           <div
-                            className="h-full bg-[#22c55e] rounded-r-full flex items-center justify-center text-white text-[10px] font-black transition-all"
+                            className="h-full bg-[#22c55e] rounded-r-full flex items-center justify-center text-xs font-black transition-all"
                             style={{ width: `${pSelesai}%` }}
                             title={`Selesai: ${dir.selesai} program`}
                           ></div>
                         )}
 
                         {/* Total Count inside Right Pill of Bar */}
-                        <div className="absolute right-3 text-white font-extrabold text-xs">
+                        <div className="absolute right-3 text-white font-extrabold text-sm">
                           {dir.total}
                         </div>
                       </div>
 
                       {/* Number Labels Below Bar Segments */}
-                      <div className="flex text-[10px] font-bold text-slate-700 px-2 mt-0.5">
+                      <div className="flex text-xs font-bold text-slate-700 px-2 mt-0.5">
                         {dir.perumusan > 0 && (
                           <div style={{ width: `${pPerumusan}%` }} className="text-center">
                             {dir.perumusan}
@@ -414,7 +411,7 @@ export const ProgramsPage: React.FC = () => {
                     {/* Detail Link */}
                     <button
                       onClick={() => setSelectedDirektorat(dir.name)}
-                      className="text-xs font-bold text-blue-600 hover:text-blue-800 hover:underline shrink-0 cursor-pointer"
+                      className="shrink-0 cursor-pointer rounded-md bg-white px-2 py-1 text-sm font-bold text-[#174699] hover:bg-[#102f78] hover:text-white"
                     >
                       Detail &rarr;
                     </button>
@@ -428,7 +425,7 @@ export const ProgramsPage: React.FC = () => {
 
       {/* 2. SECTION: PROGRAM DIRECTORY TABLE */}
       <section className="mt-8 bg-slate-200/60 p-6 rounded-3xl border border-slate-200">
-        <div className="text-xs font-bold text-slate-500 tracking-wider uppercase mb-4">
+        <div className="text-sm font-bold text-slate-500 tracking-wider uppercase mb-4">
           PROGRAM DIRECTORY
         </div>
 
@@ -442,7 +439,7 @@ export const ProgramsPage: React.FC = () => {
                 placeholder="Cari nama program, deskripsi, direktorat..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-white border border-slate-200 text-slate-800 text-sm rounded-xl pl-9 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+                className="w-full bg-white border border-slate-200 text-base rounded-xl pl-9 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
               />
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3.5" />
             </div>
@@ -451,7 +448,7 @@ export const ProgramsPage: React.FC = () => {
             <select
               value={selectedDirektorat}
               onChange={(e) => setSelectedDirektorat(e.target.value)}
-              className="bg-white border border-slate-200 text-slate-700 text-xs rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+              className="bg-white border border-slate-200 text-sm rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
             >
               <option value="ALL">Semua Direktorat</option>
               <option value="DPPM">DPPM</option>
@@ -483,7 +480,7 @@ export const ProgramsPage: React.FC = () => {
             </select>
           </div>
 
-          <div className="text-xs text-slate-500 font-semibold">
+          <div className="text-sm text-slate-500 font-semibold">
             Menampilkan <strong className="text-slate-800">{filteredPrograms.length}</strong> dari {programs.length} program
           </div>
         </div>
@@ -491,8 +488,8 @@ export const ProgramsPage: React.FC = () => {
         {/* Programs Table */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-xs">
                 <tr>
                   <th className="px-4 py-3.5 w-12 text-center">No</th>
                   <th className="px-4 py-3.5">Nama Program</th>
@@ -523,10 +520,10 @@ export const ProgramsPage: React.FC = () => {
                           {index + 1}
                         </td>
                         <td className="px-4 py-4">
-                          <div className="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
+                          <div className="font-bold text-slate-900 text-base group-hover:text-blue-700 transition-colors">
                             {prog.nama_program}
                           </div>
-                          <div className="text-slate-500 text-[11px] line-clamp-1 mt-0.5">
+                          <div className="text-slate-500 text-xs line-clamp-1 mt-0.5">
                             {prog.deskripsi}
                           </div>
                           {prog.is_overdue && (
@@ -537,12 +534,12 @@ export const ProgramsPage: React.FC = () => {
                           )}
                         </td>
                         <td className="px-4 py-4">
-                          <span className="inline-block px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold text-[11px] border border-blue-200">
+                            <span className="inline-block px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold text-xs border border-blue-200">
                             {prog.direktorat}
                           </span>
                         </td>
                         <td className="px-4 py-4">
-                          <span className="inline-block px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 font-semibold text-[11px] border border-purple-200">
+                            <span className="inline-block px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 font-semibold text-xs border border-purple-200">
                             {prog.sumber_dana}
                           </span>
                         </td>
@@ -551,24 +548,24 @@ export const ProgramsPage: React.FC = () => {
                         </td>
                         <td className="px-4 py-4">
                           {prog.status === 'Selesai' && (
-                            <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">
+                            <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs">
                               Selesai
                             </span>
                           )}
                           {prog.status === 'Pelaksanaan' && (
-                            <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">
+                            <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-xs">
                               Pelaksanaan
                             </span>
                           )}
                           {prog.status === 'Perumusan' && (
-                            <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-bold text-[11px]">
+                            <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-bold text-xs">
                               Perumusan
                             </span>
                           )}
                         </td>
                         <td className="px-4 py-4">
                           <div className="space-y-1">
-                            <div className="flex justify-between text-[11px] font-semibold text-slate-600">
+                            <div className="flex justify-between text-xs font-semibold text-slate-600">
                               <span>{prog.progress_percentage}%</span>
                             </div>
                             <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -591,7 +588,7 @@ export const ProgramsPage: React.FC = () => {
                               e.stopPropagation();
                               openProgramModal(prog);
                             }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-[#174699] font-semibold text-sm shadow-sm transition hover:bg-[#102f78] hover:text-white"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             Detail
