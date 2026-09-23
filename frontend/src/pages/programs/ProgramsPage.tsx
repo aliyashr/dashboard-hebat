@@ -1,34 +1,30 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Chart, ArcElement, Tooltip, Legend, DoughnutController } from 'chart.js';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
-import { MOCK_PROGRAMS, ProgramItem, getProgramStages, ProgramStage, formatIndoDate } from '../../data/mockData';
+import { ProgramItem, getProgramStages, ProgramStage, formatIndoDate } from '../../data/mockData';
+import { usePrograms } from '../../context/ProgramContext';
 import {
   Search,
   FileText,
   Download,
-  CheckCircle,
   Clock,
   AlertTriangle,
   Eye,
   X,
-  ChevronRight,
   Layers,
-  FileSpreadsheet,
   Calendar,
   CalendarCheck,
   ShieldCheck,
   FileCheck,
-  ExternalLink,
   AlertCircle,
   CheckCircle2,
   FolderCheck,
-  FileCode,
 } from 'lucide-react';
 
 Chart.register(DoughnutController, ArcElement, Tooltip, Legend);
 
 export const ProgramsPage: React.FC = () => {
-  const [programs, setPrograms] = useState<ProgramItem[]>(MOCK_PROGRAMS);
+  const { programs } = usePrograms();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDirektorat, setSelectedDirektorat] = useState('ALL');
   const [selectedSumberDana, setSelectedSumberDana] = useState('ALL');
@@ -220,6 +216,7 @@ export const ProgramsPage: React.FC = () => {
                 TOTAL PROGRAM
               </span>
               <div className="text-4xl font-black mt-1">8</div>
+              <div className="text-4xl font-black mt-1">{totalCount}</div>
             </div>
             <div className="flex items-center justify-between text-xs text-blue-100 font-medium">
               <span>seluruh direktorat</span>
@@ -242,6 +239,7 @@ export const ProgramsPage: React.FC = () => {
                 PERUMUSAN
               </span>
               <div className="text-4xl font-black mt-1">2</div>
+              <div className="text-4xl font-black mt-1">{perumusanCount}</div>
             </div>
             <div className="flex items-center justify-between text-xs text-red-100 font-medium">
               <span>program</span>
@@ -261,6 +259,7 @@ export const ProgramsPage: React.FC = () => {
                 PELAKSANAAN
               </span>
               <div className="text-4xl font-black mt-1">4</div>
+              <div className="text-4xl font-black mt-1">{pelaksanaanCount}</div>
             </div>
             <div className="flex items-center justify-between text-xs text-amber-100 font-medium">
               <span>program</span>
@@ -280,6 +279,7 @@ export const ProgramsPage: React.FC = () => {
                 SELESAI
               </span>
               <div className="text-4xl font-black mt-1">2</div>
+              <div className="text-4xl font-black mt-1">{selesaiCount}</div>
             </div>
             <div className="flex items-center justify-between text-xs text-emerald-100 font-medium">
               <span>program</span>

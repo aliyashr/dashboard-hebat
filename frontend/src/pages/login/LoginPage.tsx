@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { PasswordInput } from '../../components/ui/PasswordInput';
 import { Alert } from '../../components/ui/Alert';
-import { KemdiktisaintekLogo, LpdpLogo, DitjenRisetbangLogo } from '../../components/ui/BrandingLogos';
+import { LpdpLogo, DitjenRisetbangLogo } from '../../components/ui/BrandingLogos';
 import { useAuth } from '../../context/AuthContext';
 import { useLoginMutation } from '../../features/auth/useLoginMutation';
 import { getErrorMessage } from '../../lib/api';

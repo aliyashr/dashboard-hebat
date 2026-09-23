@@ -2,53 +2,39 @@ import React, { useState } from 'react';
 import * as XLSX from 'xlsx';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import {
-  MOCK_PROGRAMS,
   ProgramItem,
   ProposalItem,
   ProgramStage,
-  MASTER_PROGRAM_STAGES,
   formatIndoDate,
   reorderStages,
   generateProgramStages,
   recalculateProgramState,
 } from '../../data/mockData';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { usePrograms } from '../../context/ProgramContext';
 import {
   PlusCircle,
   FileSpreadsheet,
-  Upload,
   Download,
   CheckCircle2,
   AlertTriangle,
   Clock,
   Layers,
   FileText,
-  Building2,
-  User,
   ShieldCheck,
-  ShieldAlert,
   Save,
-  Check,
-  ArrowRight,
   Trash2,
-  Sparkles,
   FileUp,
   FolderPlus,
   RefreshCw,
   Calendar,
   CalendarCheck,
-  CalendarX,
   AlertCircle,
   CheckCircle,
 } from 'lucide-react';
 
 export const AdminUpdaterPage: React.FC = () => {
-  const { user } = useAuth();
-  const isAdmin = user?.role === 'UPDATER' || (user?.role as string) === 'ADMIN';
-
   const [activeTab, setActiveTab] = useState<'create-program' | 'update-program' | 'upload-proposals' | 'update-proposals'>('create-program');
-  const [programsList, setProgramsList] = useState<ProgramItem[]>(MOCK_PROGRAMS);
+  const { programs: programsList, setPrograms: setProgramsList } = usePrograms();
 
   // Success / Alert notification state
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -448,52 +434,6 @@ export const AdminUpdaterPage: React.FC = () => {
 
     setProgramsList(updatedList);
     showNotification('success', `Berkas untuk Tahap ${stageOrder} berhasil dihapus.`);
-  };
-
-  // Helper to quickly advance to a stage
-  const handleSetCurrentActiveStage = (newOrder: number) => {
-    if (!activeProgramForUpdate) return;
-    const currentStages = activeProgramForUpdate.stages || generateProgramStages(activeProgramForUpdate.tahun_pelaksanaan);
-    
-    const updatedStages = currentStages.map((s) => {
-      if (s.order < newOrder) {
-        return {
-          ...s,
-          actualDate: s.actualDate || s.targetDate, // Set selesai jika sebelumnya belum diisi
-        };
-      } else if (s.order === newOrder) {
-        return {
-          ...s,
-          actualDate: null,
-          status: 'IN_PROGRESS' as const,
-        };
-      } else {
-        return {
-          ...s,
-          actualDate: null,
-          status: 'PENDING' as const,
-        };
-      }
-    });
-
-    const evaluated = recalculateProgramState(updatedStages);
-
-    const updatedList = programsList.map((p) => {
-      if (p.id === activeProgramForUpdate.id) {
-        return {
-          ...p,
-          stages: evaluated.stages,
-          is_overdue: evaluated.is_overdue,
-          current_stage_order: evaluated.current_stage_order,
-          progress_percentage: evaluated.progress_percentage,
-          status: evaluated.status,
-        };
-      }
-      return p;
-    });
-
-    setProgramsList(updatedList);
-    showNotification('success', `Posisi aktif program diperbarui ke Tahap ${newOrder} (${evaluated.progress_percentage}%).`);
   };
 
   // =========================================================================

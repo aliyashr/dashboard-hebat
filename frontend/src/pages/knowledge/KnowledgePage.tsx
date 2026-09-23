@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
-import { MOCK_PROGRAMS, ProposalItem } from '../../data/mockData';
+import { ProposalItem } from '../../data/mockData';
+import { usePrograms } from '../../context/ProgramContext';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Search, MapPin, Award, BookOpen, ExternalLink, X, Building2, User } from 'lucide-react';
+import { Search, MapPin, Award, X, Building2, User } from 'lucide-react';
 
 interface UniversityData {
   name: string;
@@ -42,9 +43,11 @@ const ALL_TAGS = [
 ];
 
 export const KnowledgePage: React.FC = () => {
+  const { programs } = usePrograms();
+
   // Aggregate all proposals
   const allResearches: (ProposalItem & { program_name: string; direktorat: string })[] = [];
-  MOCK_PROGRAMS.forEach((p) => {
+  programs.forEach((p) => {
     p.proposals.forEach((prop) => {
       allResearches.push({
         ...prop,

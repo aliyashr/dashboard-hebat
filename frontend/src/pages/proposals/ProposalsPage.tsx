@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
-import { MOCK_PROGRAMS, ProposalItem } from '../../data/mockData';
+import { ProposalItem } from '../../data/mockData';
+import { usePrograms } from '../../context/ProgramContext';
 import {
   Search,
   Eye,
@@ -8,21 +9,17 @@ import {
   Building2,
   User,
   Users,
-  Award,
   Download,
-  FileSpreadsheet,
-  Cpu,
-  Bookmark,
   Sparkles,
-  MapPin,
-  CheckCircle2,
   Clock3
 } from 'lucide-react';
 
 export const ProposalsPage: React.FC = () => {
+  const { programs } = usePrograms();
+
   // Collect all proposals across all programs
   const allProposals: (ProposalItem & { program_name: string; direktorat: string; sumber_dana: string })[] = [];
-  MOCK_PROGRAMS.forEach((p) => {
+  programs.forEach((p) => {
     p.proposals.forEach((prop) => {
       allProposals.push({
         ...prop,
