@@ -52,43 +52,87 @@ export const ProgramsPage: React.FC = () => {
   const pelaksanaanCount = programs.filter((p) => p.status === 'Pelaksanaan').length;
   const selesaiCount = programs.filter((p) => p.status === 'Selesai').length;
 
-  // Budget and Realization data per Direktorat
-  const budgetStats = [
-    { code: 'DPPM', name: 'DPPM', anggaran: 15.1, realisasi: 13.0, color: '#1d4ed8', lightColor: '#93c5fd' },
-    { code: 'DBTPP', name: 'Bina Talenta Litbang', anggaran: 13.7, realisasi: 12.0, color: '#eab308', lightColor: '#fef08a' },
-    { code: 'DHK', name: 'Hilirisasi & Kemitraan', anggaran: 9.9, realisasi: 9.9, color: '#0284c7', lightColor: '#bae6fd' },
+  const summaryCards = [
+    {
+      label: 'TOTAL PROGRAM',
+      count: totalCount,
+      description: 'seluruh direktorat',
+      filter: () => {
+        setSelectedStatus('ALL');
+        setSelectedDirektorat('ALL');
+      },
+      textColor: 'text-blue-100',
+      background: 'bg-gradient-to-br from-[#164fd1] via-[#123da8] to-[#0b286f]',
+    },
+    {
+      label: 'PERUMUSAN',
+      count: perumusanCount,
+      description: 'program',
+      filter: () => setSelectedStatus('PERUMUSAN'),
+      textColor: 'text-red-100',
+      background: 'bg-gradient-to-br from-[#e64545] via-[#bd2028] to-[#780f19]',
+    },
+    {
+      label: 'PELAKSANAAN',
+      count: pelaksanaanCount,
+      description: 'program',
+      filter: () => setSelectedStatus('PELAKSANAAN'),
+      textColor: 'text-amber-100',
+      background: 'bg-gradient-to-br from-[#d5d936] via-[#a8a914] to-[#626400]',
+    },
+    {
+      label: 'SELESAI',
+      count: selesaiCount,
+      description: 'program',
+      filter: () => setSelectedStatus('SELESAI'),
+      textColor: 'text-emerald-100',
+      background: 'bg-gradient-to-br from-[#10b963] via-[#078545] to-[#03572f]',
+    },
   ];
+
+  // Budget and realization are aggregated from the programs entered by the user.
+  const directorateColors = [
+    { color: '#1d4ed8', lightColor: '#93c5fd' },
+    { color: '#eab308', lightColor: '#fef08a' },
+    { color: '#0284c7', lightColor: '#bae6fd' },
+    { color: '#16a34a', lightColor: '#86efac' },
+    { color: '#c026d3', lightColor: '#f0abfc' },
+  ];
+
+  const budgetByDirektorat = programs.reduce((stats, program) => {
+    const current = stats.get(program.direktorat) ?? { anggaran: 0, realisasi: 0 };
+    current.anggaran += program.total_anggaran;
+    current.realisasi += program.total_anggaran * (program.progress_percentage / 100);
+    stats.set(program.direktorat, current);
+    return stats;
+  }, new Map<string, { anggaran: number; realisasi: number }>());
+
+  const budgetStats = Array.from(budgetByDirektorat.entries()).map(([name, values], index) => ({
+    code: name,
+    name,
+    anggaran: values.anggaran / 1_000_000_000,
+    realisasi: values.realisasi / 1_000_000_000,
+    ...directorateColors[index % directorateColors.length],
+  }));
 
   const totalAnggaranAll = budgetStats.reduce((a, b) => a + b.anggaran, 0);
   const totalRealisasiAll = budgetStats.reduce((a, b) => a + b.realisasi, 0);
 
-  // Program Breakdown per Direktorat (Status Distribution for Stacked Bars)
-  const dirProgressStats = [
-    {
-      code: 'DPPM',
-      name: 'DPPM',
-      total: 3,
-      perumusan: 1,
-      pelaksanaan: 1,
-      selesai: 1,
-    },
-    {
-      code: 'DBTPP',
-      name: 'Bina Talenta Litbang',
-      total: 2,
-      perumusan: 0,
-      pelaksanaan: 2,
-      selesai: 0,
-    },
-    {
-      code: 'DHK',
-      name: 'Hilirisasi & Kemitraan',
-      total: 3,
-      perumusan: 1,
-      pelaksanaan: 1,
-      selesai: 1,
-    },
-  ];
+  // Program breakdown per directorate, calculated from the current program list.
+  const dirProgressStats = Array.from(
+    programs.reduce((stats, program) => {
+      const current = stats.get(program.direktorat) ?? {
+        total: 0,
+        perumusan: 0,
+        pelaksanaan: 0,
+        selesai: 0,
+      };
+      current.total += 1;
+      current[program.status.toLowerCase() as 'perumusan' | 'pelaksanaan' | 'selesai'] += 1;
+      stats.set(program.direktorat, current);
+      return stats;
+    }, new Map<string, { total: number; perumusan: number; pelaksanaan: number; selesai: number }>()),
+  ).map(([name, values]) => ({ code: name, name, ...values }));
 
   // Initialize Pie / Donut Chart with 6 overlay slices in 3 color shades
   useEffect(() => {
@@ -98,33 +142,15 @@ export const ProgramsPage: React.FC = () => {
       chartInstanceRef.current.destroy();
     }
 
-    // 6 slices: Realisasi vs Sisa Pagu for each of the 3 Direktorat
-    const labels = [
-      'DPPM (Realisasi)',
-      'DPPM (Sisa Pagu)',
-      'DBTPP (Realisasi)',
-      'DBTPP (Sisa Pagu)',
-      'DHK (Realisasi)',
-      'DHK (Sisa Pagu)',
-    ];
-
-    const data = [
-      13.0, // DPPM Realisasi
-      2.1,  // DPPM Sisa Pagu (15.1 - 13.0)
-      12.0, // DBTPP Realisasi
-      1.7,  // DBTPP Sisa Pagu (13.7 - 12.0)
-      9.9,  // DHK Realisasi
-      0.0,  // DHK Sisa Pagu (9.9 - 9.9)
-    ];
-
-    const backgroundColors = [
-      '#1d4ed8', // DPPM Realisasi (Deep Blue)
-      '#60a5fa', // DPPM Sisa (Light Blue)
-      '#eab308', // DBTPP Realisasi (Yellow)
-      '#fde047', // DBTPP Sisa (Light Yellow)
-      '#0284c7', // DHK Realisasi (Sky Blue)
-      '#7dd3fc', // DHK Sisa (Light Sky Blue)
-    ];
+    const labels = budgetStats.flatMap((item) => [
+      `${item.name} (Realisasi)`,
+      `${item.name} (Sisa Pagu)`,
+    ]);
+    const data = budgetStats.flatMap((item) => [
+      item.realisasi,
+      Math.max(0, item.anggaran - item.realisasi),
+    ]);
+    const backgroundColors = budgetStats.flatMap((item) => [item.color, item.lightColor]);
 
     chartInstanceRef.current = new Chart(chartCanvasRef.current, {
       type: 'doughnut',
@@ -165,7 +191,7 @@ export const ProgramsPage: React.FC = () => {
         chartInstanceRef.current.destroy();
       }
     };
-  }, []);
+  }, [programs]);
 
   const openProgramModal = (prog: ProgramItem) => {
     setSelectedProgram(prog);
@@ -197,88 +223,30 @@ export const ProgramsPage: React.FC = () => {
 
         {/* 4 Top Metric Summary Cards (Sesuai Gambar Mockup) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Card 1: TOTAL PROGRAM */}
-          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-gradient-to-br from-[#164fd1] via-[#123da8] to-[#0b286f]">
-            <div>
-              <span className="text-[11px] font-bold tracking-wider uppercase text-blue-100">
-                TOTAL PROGRAM
+          {summaryCards.map((card) => (
+            <div
+              key={card.label}
+              className={`min-h-36 p-5 rounded-2xl shadow-md text-white flex flex-col gap-3 ${card.background}`}
+            >
+              <span className={`text-[11px] font-bold tracking-wider uppercase ${card.textColor}`}>
+                {card.label}
               </span>
-              <div className="text-4xl font-black mt-1">8</div>
-              <div className="text-4xl font-black mt-1">{totalCount}</div>
+              <div className="flex flex-1 items-center justify-start">
+                <span className="text-5xl leading-none font-black tabular-nums">
+                  {card.count}
+                </span>
+              </div>
+              <div className={`flex items-center justify-between text-xs font-medium ${card.textColor}`}>
+                <span>{card.description}</span>
+                <button
+                  onClick={card.filter}
+                  className="text-white hover:text-slate-200 font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  Detail <span aria-hidden="true">&rarr;</span>
+                </button>
+              </div>
             </div>
-            <div className="flex items-center justify-between text-xs text-blue-100 font-medium">
-              <span>seluruh direktorat</span>
-              <button
-                onClick={() => {
-                  setSelectedStatus('ALL');
-                  setSelectedDirektorat('ALL');
-                }}
-                className="text-white hover:text-[#102f78] font-bold flex items-center gap-1 cursor-pointer"
-              >
-                Detail &rarr;
-              </button>
-            </div>
-          </div>
-
-          {/* Card 2: PERUMUSAN */}
-          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-gradient-to-br from-[#e64545] via-[#bd2028] to-[#780f19]">
-            <div>
-              <span className="text-[11px] font-bold tracking-wider uppercase text-red-100">
-                PERUMUSAN
-              </span>
-              <div className="text-4xl font-black mt-1">2</div>
-              <div className="text-4xl font-black mt-1">{perumusanCount}</div>
-            </div>
-            <div className="flex items-center justify-between text-xs text-red-100 font-medium">
-              <span>program</span>
-              <button
-                onClick={() => setSelectedStatus('PERUMUSAN')}
-                className="text-white hover:text-[#102f78] font-bold flex items-center gap-1 cursor-pointer"
-              >
-                Detail &rarr;
-              </button>
-            </div>
-          </div>
-
-          {/* Card 3: PELAKSANAAN */}
-          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-gradient-to-br from-[#d5d936] via-[#a8a914] to-[#626400]">
-            <div>
-              <span className="text-[11px] font-bold tracking-wider uppercase text-amber-100">
-                PELAKSANAAN
-              </span>
-              <div className="text-4xl font-black mt-1">4</div>
-              <div className="text-4xl font-black mt-1">{pelaksanaanCount}</div>
-            </div>
-            <div className="flex items-center justify-between text-xs text-amber-100 font-medium">
-              <span>program</span>
-              <button
-                onClick={() => setSelectedStatus('PELAKSANAAN')}
-                className="text-white hover:text-[#102f78] font-bold flex items-center gap-1 cursor-pointer"
-              >
-                Detail &rarr;
-              </button>
-            </div>
-          </div>
-
-          {/* Card 4: SELESAI */}
-          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-gradient-to-br from-[#10b963] via-[#078545] to-[#03572f]">
-            <div>
-              <span className="text-[11px] font-bold tracking-wider uppercase text-emerald-100">
-                SELESAI
-              </span>
-              <div className="text-4xl font-black mt-1">2</div>
-              <div className="text-4xl font-black mt-1">{selesaiCount}</div>
-            </div>
-            <div className="flex items-center justify-between text-xs text-emerald-100 font-medium">
-              <span>program</span>
-              <button
-                onClick={() => setSelectedStatus('SELESAI')}
-                className="text-white hover:text-[#102f78] font-bold flex items-center gap-1 cursor-pointer"
-              >
-                Detail &rarr;
-              </button>
-            </div>
-          </div>
+          ))}
         </div>
 
         {/* 2 Middle Widget Cards */}
@@ -304,7 +272,7 @@ export const ProgramsPage: React.FC = () => {
                     {budgetStats.map((item) => (
                       <div key={item.code} className="flex items-center justify-between">
                         <span className="text-slate-600 flex items-center gap-1.5 font-medium">
-                          <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.color }}></span>
                           {item.code}
                         </span>
                         <span className="font-bold text-slate-900 text-xs">
@@ -328,7 +296,7 @@ export const ProgramsPage: React.FC = () => {
                     {budgetStats.map((item) => (
                       <div key={item.code} className="flex items-center justify-between">
                         <span className="text-slate-600 flex items-center gap-1.5 font-medium">
-                          <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.lightColor }}></span>
                           {item.code}
                         </span>
                         <span className="font-bold text-slate-900 text-xs">
