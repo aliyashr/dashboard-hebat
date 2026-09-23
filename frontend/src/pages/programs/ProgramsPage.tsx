@@ -2,12 +2,33 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Chart, ArcElement, Tooltip, Legend, DoughnutController } from 'chart.js';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { MOCK_PROGRAMS, ProgramItem, getProgramStages, ProgramStage, formatIndoDate } from '../../data/mockData';
-import { Search, FileText, Download, CheckCircle, Clock, AlertTriangle, Eye, X, ChevronRight, Layers, FileSpreadsheet, Calendar, CalendarCheck } from 'lucide-react';
+import {
+  Search,
+  FileText,
+  Download,
+  CheckCircle,
+  Clock,
+  AlertTriangle,
+  Eye,
+  X,
+  ChevronRight,
+  Layers,
+  FileSpreadsheet,
+  Calendar,
+  CalendarCheck,
+  ShieldCheck,
+  FileCheck,
+  ExternalLink,
+  AlertCircle,
+  CheckCircle2,
+  FolderCheck,
+  FileCode,
+} from 'lucide-react';
 
 Chart.register(DoughnutController, ArcElement, Tooltip, Legend);
 
 export const ProgramsPage: React.FC = () => {
-  const [programs] = useState<ProgramItem[]>(MOCK_PROGRAMS);
+  const [programs, setPrograms] = useState<ProgramItem[]>(MOCK_PROGRAMS);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDirektorat, setSelectedDirektorat] = useState('ALL');
   const [selectedSumberDana, setSelectedSumberDana] = useState('ALL');
@@ -16,6 +37,12 @@ export const ProgramsPage: React.FC = () => {
   // Modal State
   const [selectedProgram, setSelectedProgram] = useState<ProgramItem | null>(null);
   const [modalTab, setModalTab] = useState<'timeline' | 'proposals'>('timeline');
+
+  // Supervisor Document Inspection State
+  const [selectedDocumentForInspection, setSelectedDocumentForInspection] = useState<{ program: ProgramItem; stage: ProgramStage } | null>(null);
+  const [verificationStatus, setVerificationStatus] = useState<'TERVERIFIKASI' | 'MENUNGGU_REVISI' | 'CATATAN_PEMERIKSA'>('TERVERIFIKASI');
+  const [supervisorNotes, setSupervisorNotes] = useState<string>('Dokumen telah diperiksa dan sesuai dengan ketentuan SOP serta KAK Program.');
+  const [auditNotification, setAuditNotification] = useState<string | null>(null);
 
   const chartCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const chartInstanceRef = useRef<Chart | null>(null);
@@ -500,19 +527,24 @@ export const ProgramsPage: React.FC = () => {
                   <th className="px-4 py-3.5">Sumber Dana</th>
                   <th className="px-4 py-3.5">Total Anggaran</th>
                   <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5 w-32">Progress</th>
+                  <th className="px-4 py-3.5 w-28">Progress</th>
+                  <th className="px-4 py-3.5 text-center">Berkas Bukti</th>
                   <th className="px-4 py-3.5 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredPrograms.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-6 py-12 text-center text-slate-400">
+                    <td colSpan={9} className="px-6 py-12 text-center text-slate-400">
                       Tidak ada data program yang sesuai dengan filter pencarian.
                     </td>
                   </tr>
                 ) : (
                   filteredPrograms.map((prog, index) => {
+                    const allStgs = getProgramStages(prog);
+                    const docCount = allStgs.filter((s) => !!s.documentFile).length;
+                    const totalStgs = allStgs.length;
+
                     return (
                       <tr
                         key={prog.id}
@@ -586,6 +618,20 @@ export const ProgramsPage: React.FC = () => {
                           </div>
                         </td>
                         <td className="px-4 py-4 text-center">
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold ${
+                              docCount === totalStgs
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : docCount > 0
+                                ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                : 'bg-slate-100 text-slate-500'
+                            }`}
+                          >
+                            <FileCheck className="w-3.5 h-3.5 shrink-0" />
+                            <span>{docCount}/{totalStgs} Berkas</span>
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 text-center">
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -594,7 +640,7 @@ export const ProgramsPage: React.FC = () => {
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            Detail
+                            Detail & Audit
                           </button>
                         </td>
                       </tr>
@@ -775,24 +821,60 @@ export const ProgramsPage: React.FC = () => {
 
                             <p className="text-xs text-slate-500 mt-2">{stage.notes}</p>
 
-                            {/* Document Download Link */}
-                            {stage.documentFile && (
-                              <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
-                                <div className="flex items-center gap-1.5 text-xs text-blue-700 font-semibold">
-                                  <FileSpreadsheet className="w-3.5 h-3.5 text-blue-600" />
-                                  <span>{stage.documentFile}</span>
-                                </div>
-                                <a
-                                  href={`http://localhost:5000/uploads/${stage.documentFile}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-bold transition"
-                                >
-                                  <Download className="w-3 h-3" />
-                                  Unduh Dokumen
-                                </a>
+                            {/* Document Inspection & Download Section */}
+                            <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-50/70 p-3 rounded-xl">
+                              <div className="flex items-center gap-2">
+                                {stage.documentFile ? (
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                      <FileCheck className="w-4 h-4" />
+                                    </div>
+                                    <div>
+                                      <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                        <span>{stage.documentFile}</span>
+                                        <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
+                                          ✓ Berkas Tersedia
+                                        </span>
+                                      </div>
+                                      <div className="text-[10px] text-slate-500 mt-0.5">
+                                        Lampiran Resmi SOP & Bukti Pelaksanaan
+                                      </div>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center gap-2 text-slate-400 text-xs italic">
+                                    <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
+                                    <span>Belum ada dokumen bukti yang dilampirkan oleh Updater</span>
+                                  </div>
+                                )}
                               </div>
-                            )}
+
+                              {stage.documentFile && (
+                                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedDocumentForInspection({ program: selectedProgram, stage });
+                                      setVerificationStatus('TERVERIFIKASI');
+                                      setSupervisorNotes('Dokumen telah diperiksa dan sah sesuai ketentuan SOP.');
+                                    }}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-sm transition cursor-pointer"
+                                  >
+                                    <ShieldCheck className="w-3.5 h-3.5" />
+                                    Cek & Audit Berkas
+                                  </button>
+                                  <a
+                                    href={`http://localhost:5000/uploads/${stage.documentFile}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold border border-slate-200 transition"
+                                  >
+                                    <Download className="w-3.5 h-3.5" />
+                                    Unduh
+                                  </a>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
                       );
@@ -867,10 +949,196 @@ export const ProgramsPage: React.FC = () => {
             <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
               <button
                 onClick={closeModal}
-                className="px-5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition"
+                className="px-5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition cursor-pointer"
               >
                 Tutup
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4. SUPERVISOR DOCUMENT AUDIT & INSPECTION MODAL */}
+      {selectedDocumentForInspection && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white rounded-3xl max-w-2xl w-full flex flex-col shadow-2xl overflow-hidden border border-slate-200">
+            {/* Modal Header */}
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-blue-50/70">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900">
+                    Audit & Pemeriksaan Dokumen Bukti
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Panel Verifikasi Supervisor Ditjen Risbang × LPDP
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedDocumentForInspection(null)}
+                className="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+              {auditNotification && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 font-bold flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{auditNotification}</span>
+                </div>
+              )}
+
+              {/* Program & Stage Info Card */}
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <span className="text-[10px] font-black text-blue-700 uppercase tracking-wider">
+                  Informasi Program & Tahapan
+                </span>
+                <div className="text-xs text-slate-800 space-y-1">
+                  <div>
+                    Program: <strong>{selectedDocumentForInspection.program.nama_program}</strong> ({selectedDocumentForInspection.program.direktorat} - {selectedDocumentForInspection.program.sumber_dana})
+                  </div>
+                  <div>
+                    Tahapan: <strong>Tahap {selectedDocumentForInspection.stage.order}: {selectedDocumentForInspection.stage.name}</strong>
+                  </div>
+                  <div>
+                    Kategori: <span className="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold">{selectedDocumentForInspection.stage.category}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* File Inspection Card */}
+              <div className="p-4 rounded-2xl border border-blue-200 bg-blue-50/40 space-y-3">
+                <span className="text-[10px] font-black text-blue-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5 text-blue-600" />
+                  Berkas Terlampir
+                </span>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-blue-100 shadow-2xs">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">
+                      {selectedDocumentForInspection.stage.documentFile?.endsWith('.pdf') ? 'PDF' : selectedDocumentForInspection.stage.documentFile?.endsWith('.xlsx') ? 'XLS' : 'DOC'}
+                    </div>
+                    <div>
+                      <div className="text-xs font-extrabold text-slate-900">
+                        {selectedDocumentForInspection.stage.documentFile}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2">
+                        <span>Ukuran: {selectedDocumentForInspection.stage.documentSize || '1.4 MB'}</span>
+                        <span>•</span>
+                        <span>Diupload: {selectedDocumentForInspection.stage.documentUploadedAt ? formatIndoDate(selectedDocumentForInspection.stage.documentUploadedAt) : '22 Sep 2026'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <a
+                    href={`http://localhost:5000/uploads/${selectedDocumentForInspection.stage.documentFile}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Unduh Berkas
+                  </a>
+                </div>
+              </div>
+
+              {/* Supervisor Verification Controls */}
+              <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <FolderCheck className="w-3.5 h-3.5 text-blue-600" />
+                  Hasil Audit & Status Pemeriksaan Supervisor
+                </span>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700">Pilih Keputusan Audit:</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setVerificationStatus('TERVERIFIKASI')}
+                      className={`p-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                        verificationStatus === 'TERVERIFIKASI'
+                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Terverifikasi Sah
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setVerificationStatus('MENUNGGU_REVISI')}
+                      className={`p-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                        verificationStatus === 'MENUNGGU_REVISI'
+                          ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      Perlu Revisi
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setVerificationStatus('CATATAN_PEMERIKSA')}
+                      className={`p-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                        verificationStatus === 'CATATAN_PEMERIKSA'
+                          ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      Beri Catatan
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700">Catatan Hasil Audit Supervisor:</label>
+                  <textarea
+                    rows={3}
+                    value={supervisorNotes}
+                    onChange={(e) => setSupervisorNotes(e.target.value)}
+                    className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Tuliskan catatan verifikasi kesesuaian berkas..."
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+              <span className="text-[11px] text-slate-400 font-semibold">
+                Status Audit: <strong>{verificationStatus}</strong>
+              </span>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setSelectedDocumentForInspection(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition cursor-pointer"
+                >
+                  Tutup
+                </button>
+                <button
+                  onClick={() => {
+                    setAuditNotification(`Audit dokumen "${selectedDocumentForInspection.stage.documentFile}" berhasil disimpan dengan status "${verificationStatus}"!`);
+                    setTimeout(() => {
+                      setSelectedDocumentForInspection(null);
+                      setAuditNotification(null);
+                    }, 1200);
+                  }}
+                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  Simpan Verifikasi Dokumen
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -28,6 +28,10 @@ export interface ProgramStage {
   targetDate: string;
   actualDate: string | null;
   documentFile: string | null;
+  documentUrl?: string | null;
+  documentUploadedAt?: string | null;
+  documentSize?: string | null;
+  documentVerified?: boolean;
   notes: string;
   isOverdue?: boolean;
   isCustom?: boolean;

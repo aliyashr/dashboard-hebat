@@ -712,6 +712,57 @@ async function deleteCustomProgramStage(programId, stageScheduleId) {
   return { success: true, message: 'Tahapan kustom berhasil dihapus.' };
 }
 
+// ----------------------------------------------------------------------------
+// UPLOAD / ATTACH DOKUMEN BUKTI TAHAPAN PROGRAM
+// ----------------------------------------------------------------------------
+async function uploadStageDocument(programId, stageIdentifier, { fileName, fileUrl }) {
+  if (!fileName) throw badRequest('Nama berkas (fileName) wajib disertakan.');
+
+  // stageIdentifier bisa berupa ID Schedule (UUID), atau stageMasterId / customOrder (Number)
+  const isNumeric = !isNaN(stageIdentifier);
+
+  const schedule = await prisma.programStageSchedule.findFirst({
+    where: {
+      programId,
+      OR: [
+        { id: String(stageIdentifier) },
+        ...(isNumeric
+          ? [
+              { stageMasterId: Number(stageIdentifier) },
+              { customOrder: Number(stageIdentifier) },
+            ]
+          : []),
+      ],
+    },
+  });
+
+  if (!schedule) {
+    throw notFound('Jadwal tahapan program tidak ditemukan.');
+  }
+
+  const resolvedUrl = fileUrl || `/uploads/${fileName}`;
+
+  const doc = await prisma.stageDocument.upsert({
+    where: { stageScheduleId: schedule.id },
+    update: {
+      fileName,
+      fileUrl: resolvedUrl,
+      updatedAt: new Date(),
+    },
+    create: {
+      stageScheduleId: schedule.id,
+      fileName,
+      fileUrl: resolvedUrl,
+    },
+  });
+
+  return {
+    ...doc,
+    scheduleId: schedule.id,
+    programId,
+  };
+}
+
 module.exports = {
   createProgram,
   uploadProposals,
@@ -720,6 +771,7 @@ module.exports = {
   reviseDeadline,
   addCustomProgramStage,
   deleteCustomProgramStage,
+  uploadStageDocument,
   setProposalStageSchedule,
   updateProposalStageRealisasi,
   updateProposalStage,

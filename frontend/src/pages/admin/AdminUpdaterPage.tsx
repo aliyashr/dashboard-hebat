@@ -379,6 +379,77 @@ export const AdminUpdaterPage: React.FC = () => {
     showNotification('success', `Target rancangan Tahap ${stageOrder} diperbarui ke ${formatIndoDate(newTargetDate)}.`);
   };
 
+  const handleUploadStageDocument = (stageOrder: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !activeProgramForUpdate) return;
+
+    const currentStages = activeProgramForUpdate.stages || generateProgramStages(activeProgramForUpdate.tahun_pelaksanaan);
+    const sizeStr = file.size > 1024 * 1024 
+      ? (file.size / (1024 * 1024)).toFixed(2) + ' MB'
+      : (file.size / 1024).toFixed(1) + ' KB';
+
+    const updatedStages = currentStages.map((s) => {
+      if (s.order === stageOrder) {
+        return {
+          ...s,
+          documentFile: file.name,
+          documentUploadedAt: '2026-09-22',
+          documentSize: sizeStr,
+          documentVerified: true,
+        };
+      }
+      return s;
+    });
+
+    const evaluated = recalculateProgramState(updatedStages);
+
+    const updatedList = programsList.map((p) => {
+      if (p.id === activeProgramForUpdate.id) {
+        return {
+          ...p,
+          stages: evaluated.stages,
+        };
+      }
+      return p;
+    });
+
+    setProgramsList(updatedList);
+    showNotification('success', `Berkas bukti "${file.name}" (${sizeStr}) berhasil diunggah untuk Tahap ${stageOrder}! Berkas kini dapat dicek oleh Supervisor.`);
+  };
+
+  const handleRemoveStageDocument = (stageOrder: number) => {
+    if (!activeProgramForUpdate) return;
+    const currentStages = activeProgramForUpdate.stages || generateProgramStages(activeProgramForUpdate.tahun_pelaksanaan);
+
+    const updatedStages = currentStages.map((s) => {
+      if (s.order === stageOrder) {
+        return {
+          ...s,
+          documentFile: null,
+          documentUploadedAt: null,
+          documentSize: null,
+          documentVerified: false,
+        };
+      }
+      return s;
+    });
+
+    const evaluated = recalculateProgramState(updatedStages);
+
+    const updatedList = programsList.map((p) => {
+      if (p.id === activeProgramForUpdate.id) {
+        return {
+          ...p,
+          stages: evaluated.stages,
+        };
+      }
+      return p;
+    });
+
+    setProgramsList(updatedList);
+    showNotification('success', `Berkas untuk Tahap ${stageOrder} berhasil dihapus.`);
+  };
+
   // Helper to quickly advance to a stage
   const handleSetCurrentActiveStage = (newOrder: number) => {
     if (!activeProgramForUpdate) return;
@@ -892,7 +963,7 @@ export const AdminUpdaterPage: React.FC = () => {
                     className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition cursor-pointer flex items-center gap-1.5 shadow-sm"
                   >
                     <PlusCircle className="w-3.5 h-3.5" />
-                    + Tambah Tahapan Kustom
+                    + Tahapan
                   </button>
                   <button
                     type="button"
@@ -1414,15 +1485,56 @@ export const AdminUpdaterPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Stage Notes / Document Info */}
-                    <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-                      <span>Catatan: {stg.notes}</span>
-                      {stg.documentFile && (
-                        <span className="text-blue-700 font-semibold flex items-center gap-1">
-                          <FileText className="w-3 h-3" />
-                          Berkas SOP: {stg.documentFile}
-                        </span>
-                      )}
+                    {/* Stage Document & Evidence Upload Area */}
+                    <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs bg-slate-50/70 p-3 rounded-xl">
+                      <div className="flex flex-col gap-1">
+                        <div className="text-[11px] text-slate-500 font-semibold flex items-center gap-1.5">
+                          <span>Catatan SOP: {stg.notes}</span>
+                        </div>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          {stg.documentFile ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1.5">
+                                <FileText className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                <span className="max-w-[220px] truncate">{stg.documentFile}</span>
+                                {stg.documentSize && <span className="text-[10px] text-emerald-600 font-normal">({stg.documentSize})</span>}
+                              </span>
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center gap-1">
+                                <ShieldCheck className="w-3 h-3 text-blue-600" />
+                                Siap Dicek Supervisor
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-slate-400 italic flex items-center gap-1">
+                              <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
+                              Belum ada berkas dokumen pendukung yang diunggah
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        {stg.documentFile && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveStageDocument(stg.order)}
+                            className="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer"
+                            title="Hapus berkas"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            Hapus
+                          </button>
+                        )}
+                        <label className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+                          <FileUp className="w-3.5 h-3.5" />
+                          <span>{stg.documentFile ? 'Ganti Berkas' : '+ Upload Berkas Bukti'}</span>
+                          <input
+                            type="file"
+                            className="hidden"
+                            onChange={(e) => handleUploadStageDocument(stg.order, e)}
+                          />
+                        </label>
+                      </div>
                     </div>
                   </div>
                 );

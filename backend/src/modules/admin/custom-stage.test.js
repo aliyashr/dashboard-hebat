@@ -5,7 +5,8 @@ jest.mock('../../config/prisma', () => ({
   $transaction: jest.fn(),
   stageMaster: { findMany: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn() },
   program: { findUnique: jest.fn(), update: jest.fn() },
-  programStageSchedule: { findUnique: jest.fn(), update: jest.fn(), create: jest.fn(), createMany: jest.fn(), delete: jest.fn() },
+  programStageSchedule: { findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn(), create: jest.fn(), createMany: jest.fn(), delete: jest.fn() },
+  stageDocument: { upsert: jest.fn(), findUnique: jest.fn() },
 }));
 
 describe('Custom Stage Admin Services Testing', () => {
@@ -114,6 +115,45 @@ describe('Custom Stage Admin Services Testing', () => {
       await expect(
         adminService.deleteCustomProgramStage('prog-1', 'sch-default')
       ).rejects.toThrow('Hanya tahapan kustom/tambahan yang dapat dihapus dari alur SOP program.');
+    });
+  });
+
+  describe('uploadStageDocument', () => {
+    it('SUCCESS: Berhasil mengunggah dokumen bukti/SOP pada tahapan program', async () => {
+      prisma.programStageSchedule.findFirst.mockResolvedValue({
+        id: 'sch-stage-1',
+        programId: 'prog-1',
+        stageMasterId: 1,
+      });
+
+      prisma.stageDocument.upsert.mockResolvedValue({
+        id: 'doc-1',
+        stageScheduleId: 'sch-stage-1',
+        fileName: 'BAK_Kesepakatan_2026.pdf',
+        fileUrl: '/uploads/BAK_Kesepakatan_2026.pdf',
+      });
+
+      const result = await adminService.uploadStageDocument('prog-1', 1, {
+        fileName: 'BAK_Kesepakatan_2026.pdf',
+      });
+
+      expect(prisma.stageDocument.upsert).toHaveBeenCalled();
+      expect(result.fileName).toBe('BAK_Kesepakatan_2026.pdf');
+      expect(result.fileUrl).toBe('/uploads/BAK_Kesepakatan_2026.pdf');
+    });
+
+    it('FAILED: Error jika fileName tidak diberikan', async () => {
+      await expect(
+        adminService.uploadStageDocument('prog-1', 1, {})
+      ).rejects.toThrow('Nama berkas (fileName) wajib disertakan.');
+    });
+
+    it('FAILED: Error jika tahapan program tidak ditemukan', async () => {
+      prisma.programStageSchedule.findFirst.mockResolvedValue(null);
+
+      await expect(
+        adminService.uploadStageDocument('prog-1', 99, { fileName: 'Dokumen.pdf' })
+      ).rejects.toThrow('Jadwal tahapan program tidak ditemukan.');
     });
   });
 });

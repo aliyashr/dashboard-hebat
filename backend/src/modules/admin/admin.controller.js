@@ -202,6 +202,24 @@ async function deleteCustomProgramStage(req, res) {
   }
 }
 
+async function uploadStageDocument(req, res) {
+  try {
+    const { programId, stageId } = req.params;
+    const fileName = req.file?.originalname || req.body?.fileName;
+    const fileUrl = req.body?.fileUrl || (req.file ? `/uploads/${req.file.originalname}` : undefined);
+
+    if (!fileName) {
+      return res.status(400).json({ message: 'Berkas atau nama berkas wajib disertakan' });
+    }
+
+    const result = await adminService.uploadStageDocument(programId, stageId, { fileName, fileUrl });
+    res.status(200).json({ message: 'Berkas tahapan program berhasil diunggah', data: result });
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
+  }
+}
+
 module.exports = {
   createProgram,
   uploadProposals,
@@ -210,6 +228,7 @@ module.exports = {
   reviseDeadline,
   addCustomProgramStage,
   deleteCustomProgramStage,
+  uploadStageDocument,
   upsertProgramDocument,
   updateProposalStage,
   bulkUpdateProposalStage,

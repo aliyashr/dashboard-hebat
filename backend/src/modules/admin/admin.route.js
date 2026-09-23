@@ -21,6 +21,7 @@ router.post('/programs', adminController.createProgram);
 router.post('/programs/:programId/custom-stage', adminController.addCustomProgramStage);
 router.delete('/programs/:programId/custom-stage/:stageScheduleId', adminController.deleteCustomProgramStage);
 router.post('/programs/:programId/proposals/upload', upload.single('file'), adminController.uploadProposals);
+router.post('/programs/:programId/stages/:stageId/document', upload.single('file'), adminController.uploadStageDocument);
 router.put('/programs/:programId/stages/:stageMasterId/realisasi', adminController.updateProgramStageRealisasi);
 router.put('/programs/:programId/stages/:stageMasterId/revise', adminController.reviseDeadline);
 router.put('/programs/:programId/stage', adminController.updateProgramStage);
