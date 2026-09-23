@@ -60,12 +60,24 @@ function buildStageSchedules({ scheduleMode, startDate, stages, stageMasters }) 
 
   if (scheduleMode === 'MANUAL') {
     return stages.map((s) => {
-      const sm = stageMasterByOrder.get(s.stageOrder);
-      if (!sm) throw badRequest(`Tahap PROGRAM dengan order ${s.stageOrder} tidak ditemukan.`);
+      if (s.isCustom) {
+        return {
+          stageMasterId: null,
+          isCustom: true,
+          customName: s.name || s.customName || 'Tahapan Tambahan',
+          customCategory: s.category || s.customCategory || 'Review',
+          customOrder: s.stageOrder || s.order || null,
+          plannedStart: new Date(s.plannedStart || s.targetDate || new Date()),
+          plannedEnd: new Date(s.plannedEnd || s.targetDate || new Date()),
+        };
+      }
+      const sm = stageMasterByOrder.get(s.stageOrder || s.order);
+      if (!sm) throw badRequest(`Tahap PROGRAM dengan order ${s.stageOrder || s.order} tidak ditemukan.`);
       return {
         stageMasterId: sm.id,
-        plannedStart: new Date(s.plannedStart),
-        plannedEnd: new Date(s.plannedEnd),
+        isCustom: false,
+        plannedStart: new Date(s.plannedStart || s.targetDate || new Date()),
+        plannedEnd: new Date(s.plannedEnd || s.targetDate || new Date()),
       };
     });
   }
@@ -74,14 +86,28 @@ function buildStageSchedules({ scheduleMode, startDate, stages, stageMasters }) 
     if (!startDate) throw badRequest('startDate wajib diisi untuk mode DURASI.');
     let cursor = new Date(startDate);
     return stages
-      .sort((a, b) => a.stageOrder - b.stageOrder)
+      .sort((a, b) => (a.stageOrder || a.order) - (b.stageOrder || b.order))
       .map((s) => {
-        const sm = stageMasterByOrder.get(s.stageOrder);
-        if (!sm) throw badRequest(`Tahap PROGRAM dengan order ${s.stageOrder} tidak ditemukan.`);
+        if (s.isCustom) {
+          const plannedStart = new Date(cursor);
+          const plannedEnd = addDays(plannedStart, s.durasiHari || 7);
+          cursor = new Date(plannedEnd);
+          return {
+            stageMasterId: null,
+            isCustom: true,
+            customName: s.name || s.customName || 'Tahapan Tambahan',
+            customCategory: s.category || s.customCategory || 'Review',
+            customOrder: s.stageOrder || s.order || null,
+            plannedStart,
+            plannedEnd,
+          };
+        }
+        const sm = stageMasterByOrder.get(s.stageOrder || s.order);
+        if (!sm) throw badRequest(`Tahap PROGRAM dengan order ${s.stageOrder || s.order} tidak ditemukan.`);
         const plannedStart = new Date(cursor);
-        const plannedEnd = addDays(plannedStart, s.durasiHari);
+        const plannedEnd = addDays(plannedStart, s.durasiHari || 7);
         cursor = new Date(plannedEnd);
-        return { stageMasterId: sm.id, plannedStart, plannedEnd };
+        return { stageMasterId: sm.id, isCustom: false, plannedStart, plannedEnd };
       });
   }
 
@@ -642,12 +668,58 @@ async function maybeMarkProgramSelesai(tx, programId, newProposalStageId) {
   });
 }
 
+// ----------------------------------------------------------------------------
+// TAMBAH TAHAPAN KUSTOM KE PROGRAM
+// ----------------------------------------------------------------------------
+async function addCustomProgramStage(programId, { name, category, order, targetDate, plannedStart, plannedEnd }) {
+  const program = await prisma.program.findUnique({ where: { id: programId } });
+  if (!program) throw notFound('Program tidak ditemukan.');
+
+  const startDate = plannedStart ? new Date(plannedStart) : targetDate ? new Date(targetDate) : new Date();
+  const endDate = plannedEnd ? new Date(plannedEnd) : targetDate ? new Date(targetDate) : new Date();
+
+  return prisma.programStageSchedule.create({
+    data: {
+      programId,
+      isCustom: true,
+      customName: name || 'Tahapan Tambahan',
+      customCategory: category || 'Pelaksanaan',
+      customOrder: Number(order) || 16,
+      plannedStart: startDate,
+      plannedEnd: endDate,
+    },
+  });
+}
+
+// ----------------------------------------------------------------------------
+// HAPUS TAHAPAN KUSTOM DARI PROGRAM
+// ----------------------------------------------------------------------------
+async function deleteCustomProgramStage(programId, stageScheduleId) {
+  const schedule = await prisma.programStageSchedule.findUnique({
+    where: { id: stageScheduleId },
+  });
+  if (!schedule || schedule.programId !== programId) {
+    throw notFound('Jadwal tahapan program tidak ditemukan.');
+  }
+  if (!schedule.isCustom) {
+    throw badRequest('Hanya tahapan kustom/tambahan yang dapat dihapus dari alur SOP program.');
+  }
+
+  await prisma.programStageSchedule.delete({
+    where: { id: stageScheduleId },
+  });
+
+  return { success: true, message: 'Tahapan kustom berhasil dihapus.' };
+}
+
 module.exports = {
   createProgram,
   uploadProposals,
-  updateProgramStage, // <-- tambahkan
+  updateProgramStage,
   updateProgramStageRealisasi,
   reviseDeadline,
+  addCustomProgramStage,
+  deleteCustomProgramStage,
   setProposalStageSchedule,
   updateProposalStageRealisasi,
   updateProposalStage,

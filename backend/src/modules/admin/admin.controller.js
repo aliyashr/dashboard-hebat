@@ -180,12 +180,36 @@ async function updateProgramStage(req, res) {
   }
 }
 
+async function addCustomProgramStage(req, res) {
+  try {
+    const { programId } = req.params;
+    const result = await adminService.addCustomProgramStage(programId, req.body);
+    res.status(201).json({ message: 'Tahapan kustom berhasil ditambahkan', data: result });
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
+  }
+}
+
+async function deleteCustomProgramStage(req, res) {
+  try {
+    const { programId, stageScheduleId } = req.params;
+    const result = await adminService.deleteCustomProgramStage(programId, stageScheduleId);
+    res.status(200).json({ message: result.message || 'Tahapan kustom berhasil dihapus' });
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
+  }
+}
+
 module.exports = {
   createProgram,
   uploadProposals,
-  updateProgramStage, // <-- tambahkan
+  updateProgramStage,
   updateProgramStageRealisasi,
   reviseDeadline,
+  addCustomProgramStage,
+  deleteCustomProgramStage,
   upsertProgramDocument,
   updateProposalStage,
   bulkUpdateProposalStage,

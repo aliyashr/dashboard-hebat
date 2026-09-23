@@ -672,14 +672,14 @@ export const ProgramsPage: React.FC = () => {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
                     <span>
-                      Progress Tahapan: <strong>{selectedProgram.progress_percentage}%</strong>
+                      Progress Tahapan: <strong>{selectedProgram.progress_percentage}%</strong> ({getProgramStages(selectedProgram).length} Tahapan)
                     </span>
                     <span className="text-[11px] text-slate-400">
-                      Standar SOP 19 Tahapan Ditjen Risbang × LPDP
+                      Standar SOP & Tahapan Program Ditjen Risbang × LPDP
                     </span>
                   </div>
 
-                  {/* 15-Stage SOP Timeline List */}
+                  {/* SOP & Custom Timeline List */}
                   <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
                     {getProgramStages(selectedProgram).map((stage) => {
                       const isCompleted = !!stage.actualDate;
@@ -700,6 +700,8 @@ export const ProgramsPage: React.FC = () => {
                                 ? 'bg-red-500 text-white animate-pulse'
                                 : isCurrent
                                 ? 'bg-blue-600 text-white animate-bounce'
+                                : stage.isCustom
+                                ? 'bg-purple-500 text-white'
                                 : 'bg-slate-300 text-slate-600'
                             }`}
                           >
@@ -713,6 +715,8 @@ export const ProgramsPage: React.FC = () => {
                                 ? 'bg-red-50/40 border-red-300 shadow-xs'
                                 : isCurrent
                                 ? 'bg-blue-50/50 border-blue-300 shadow-xs'
+                                : stage.isCustom
+                                ? 'bg-purple-50/30 border-purple-200'
                                 : isCompleted
                                 ? 'bg-white border-slate-200'
                                 : 'bg-slate-50/50 border-slate-100 opacity-60'
@@ -726,6 +730,11 @@ export const ProgramsPage: React.FC = () => {
                                 <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">
                                   {stage.category}
                                 </span>
+                                {stage.isCustom && (
+                                  <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-extrabold">
+                                    Tahap Tambahan
+                                  </span>
+                                )}
                               </div>
                               <span
                                 className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
