@@ -276,7 +276,7 @@ export const ProposalsPage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[15px]">
                 <tr>
                   <th className="px-4 py-3.5 w-12 text-center">No</th>
                   <th className="px-4 py-3.5 min-w-[280px]">Judul Proposal & Ringkasan</th>
