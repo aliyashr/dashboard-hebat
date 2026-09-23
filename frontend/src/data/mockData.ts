@@ -20,6 +20,7 @@ export interface ProposalItem {
 }
 
 export interface ProgramStage {
+  id?: string;
   order: number;
   name: string;
   category: 'Penyiapan Dokumen' | 'Review' | 'Penetapan' | 'Sosialisasi' | 'Penerimaan' | 'Pelaksanaan' | 'Selesai';
@@ -27,8 +28,13 @@ export interface ProgramStage {
   targetDate: string;
   actualDate: string | null;
   documentFile: string | null;
+  documentUrl?: string | null;
+  documentUploadedAt?: string | null;
+  documentSize?: string | null;
+  documentVerified?: boolean;
   notes: string;
   isOverdue?: boolean;
+  isCustom?: boolean;
 }
 
 export interface ProgramItem {
@@ -87,6 +93,13 @@ export function formatIndoDate(dateStr: string | null | undefined): string {
   }
 }
 
+export function reorderStages(stages: ProgramStage[]): ProgramStage[] {
+  return stages.map((stg, idx) => ({
+    ...stg,
+    order: idx + 1,
+  }));
+}
+
 export function generateProgramStages(
   targetYear: number = 2026,
   customTargetDates?: { [order: number]: string }
@@ -105,6 +118,7 @@ export function generateProgramStages(
       actualDate: null,
       status: s.order === 1 ? 'IN_PROGRESS' : 'PENDING',
       isOverdue: false,
+      isCustom: false,
     };
   });
 }
@@ -121,7 +135,8 @@ export function recalculateProgramState(
 } {
   let hasOverdue = false;
   let completedCount = 0;
-  let firstUncompletedOrder = 15;
+  const totalStages = stages.length;
+  let firstUncompletedOrder = totalStages > 0 ? stages[totalStages - 1].order : 1;
   let foundFirstUncompleted = false;
 
   const evaluatedStages = stages.map((stg) => {
@@ -158,14 +173,14 @@ export function recalculateProgramState(
     };
   });
 
-  const allCompleted = completedCount === stages.length;
-  const currentOrder = allCompleted ? 15 : firstUncompletedOrder;
-  const progressPercentage = Math.min(100, Math.round((completedCount / stages.length) * 100));
+  const allCompleted = totalStages > 0 && completedCount === totalStages;
+  const currentOrder = allCompleted ? (stages[totalStages - 1]?.order || totalStages) : firstUncompletedOrder;
+  const progressPercentage = totalStages > 0 ? Math.min(100, Math.round((completedCount / totalStages) * 100)) : 0;
 
   let status: 'Perumusan' | 'Pelaksanaan' | 'Selesai' = 'Pelaksanaan';
   if (allCompleted) {
     status = 'Selesai';
-  } else if (currentOrder <= 7) {
+  } else if (currentOrder <= Math.max(1, Math.floor(totalStages / 2))) {
     status = 'Perumusan';
   } else {
     status = 'Pelaksanaan';

@@ -1,13 +1,27 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Chart, ArcElement, Tooltip, Legend, DoughnutController } from 'chart.js';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
-import { MOCK_PROGRAMS, ProgramItem, getProgramStages, ProgramStage, formatIndoDate } from '../../data/mockData';
-import { Search, FileText, Download, CheckCircle, Clock, AlertTriangle, Eye, X, ChevronRight, Layers, FileSpreadsheet, Calendar, CalendarCheck } from 'lucide-react';
+import { ProgramItem, getProgramStages, formatIndoDate } from '../../data/mockData';
+import { usePrograms } from '../../context/ProgramContext';
+import {
+  Search,
+  FileText,
+  Download,
+  Clock,
+  AlertTriangle,
+  Eye,
+  X,
+  Layers,
+  Calendar,
+  CalendarCheck,
+  FileCheck,
+  AlertCircle,
+} from 'lucide-react';
 
 Chart.register(DoughnutController, ArcElement, Tooltip, Legend);
 
 export const ProgramsPage: React.FC = () => {
-  const [programs] = useState<ProgramItem[]>(MOCK_PROGRAMS);
+  const { programs } = usePrograms();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDirektorat, setSelectedDirektorat] = useState('ALL');
   const [selectedSumberDana, setSelectedSumberDana] = useState('ALL');
@@ -190,6 +204,7 @@ export const ProgramsPage: React.FC = () => {
                 TOTAL PROGRAM
               </span>
               <div className="text-4xl font-black mt-1">8</div>
+              <div className="text-4xl font-black mt-1">{totalCount}</div>
             </div>
             <div className="flex items-center justify-between text-xs text-blue-100 font-medium">
               <span>seluruh direktorat</span>
@@ -212,6 +227,7 @@ export const ProgramsPage: React.FC = () => {
                 PERUMUSAN
               </span>
               <div className="text-4xl font-black mt-1">2</div>
+              <div className="text-4xl font-black mt-1">{perumusanCount}</div>
             </div>
             <div className="flex items-center justify-between text-xs text-red-100 font-medium">
               <span>program</span>
@@ -231,6 +247,7 @@ export const ProgramsPage: React.FC = () => {
                 PELAKSANAAN
               </span>
               <div className="text-4xl font-black mt-1">4</div>
+              <div className="text-4xl font-black mt-1">{pelaksanaanCount}</div>
             </div>
             <div className="flex items-center justify-between text-xs text-amber-100 font-medium">
               <span>program</span>
@@ -250,6 +267,7 @@ export const ProgramsPage: React.FC = () => {
                 SELESAI
               </span>
               <div className="text-4xl font-black mt-1">2</div>
+              <div className="text-4xl font-black mt-1">{selesaiCount}</div>
             </div>
             <div className="flex items-center justify-between text-xs text-emerald-100 font-medium">
               <span>program</span>
@@ -497,7 +515,7 @@ export const ProgramsPage: React.FC = () => {
                   <th className="px-4 py-3.5">Sumber Dana</th>
                   <th className="px-4 py-3.5">Total Anggaran</th>
                   <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5 w-32">Progress</th>
+                  <th className="px-4 py-3.5 w-28">Progress</th>
                   <th className="px-4 py-3.5 text-center">Aksi</th>
                 </tr>
               </thead>
@@ -669,14 +687,14 @@ export const ProgramsPage: React.FC = () => {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
                     <span>
-                      Progress Tahapan: <strong>{selectedProgram.progress_percentage}%</strong>
+                      Progress Tahapan: <strong>{selectedProgram.progress_percentage}%</strong> ({getProgramStages(selectedProgram).length} Tahapan)
                     </span>
                     <span className="text-[11px] text-slate-400">
-                      Standar SOP 19 Tahapan Ditjen Risbang × LPDP
+                      Standar SOP & Tahapan Program Ditjen Risbang × LPDP
                     </span>
                   </div>
 
-                  {/* 15-Stage SOP Timeline List */}
+                  {/* SOP & Custom Timeline List */}
                   <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
                     {getProgramStages(selectedProgram).map((stage) => {
                       const isCompleted = !!stage.actualDate;
@@ -697,6 +715,8 @@ export const ProgramsPage: React.FC = () => {
                                 ? 'bg-red-500 text-white animate-pulse'
                                 : isCurrent
                                 ? 'bg-blue-600 text-white animate-bounce'
+                                : stage.isCustom
+                                ? 'bg-purple-500 text-white'
                                 : 'bg-slate-300 text-slate-600'
                             }`}
                           >
@@ -710,6 +730,8 @@ export const ProgramsPage: React.FC = () => {
                                 ? 'bg-red-50/40 border-red-300 shadow-xs'
                                 : isCurrent
                                 ? 'bg-blue-50/50 border-blue-300 shadow-xs'
+                                : stage.isCustom
+                                ? 'bg-purple-50/30 border-purple-200'
                                 : isCompleted
                                 ? 'bg-white border-slate-200'
                                 : 'bg-slate-50/50 border-slate-100 opacity-60'
@@ -723,6 +745,11 @@ export const ProgramsPage: React.FC = () => {
                                 <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">
                                   {stage.category}
                                 </span>
+                                {stage.isCustom && (
+                                  <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-extrabold">
+                                    Tahap Tambahan
+                                  </span>
+                                )}
                               </div>
                               <span
                                 className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
@@ -763,24 +790,48 @@ export const ProgramsPage: React.FC = () => {
 
                             <p className="text-xs text-slate-500 mt-2">{stage.notes}</p>
 
-                            {/* Document Download Link */}
-                            {stage.documentFile && (
-                              <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
-                                <div className="flex items-center gap-1.5 text-xs text-blue-700 font-semibold">
-                                  <FileSpreadsheet className="w-3.5 h-3.5 text-blue-600" />
-                                  <span>{stage.documentFile}</span>
-                                </div>
-                                <a
-                                  href={`http://localhost:5000/uploads/${stage.documentFile}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-bold transition"
-                                >
-                                  <Download className="w-3 h-3" />
-                                  Unduh Dokumen
-                                </a>
+                            {/* Document Inspection & Download Section */}
+                            <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-50/70 p-3 rounded-xl">
+                              <div className="flex items-center gap-2">
+                                {stage.documentFile ? (
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                      <FileCheck className="w-4 h-4" />
+                                    </div>
+                                    <div>
+                                      <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                        <span>{stage.documentFile}</span>
+                                        <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
+                                          ✓ Berkas Tersedia
+                                        </span>
+                                      </div>
+                                      <div className="text-[10px] text-slate-500 mt-0.5">
+                                        Lampiran Resmi SOP & Bukti Pelaksanaan
+                                      </div>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center gap-2 text-slate-400 text-xs italic">
+                                    <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
+                                    <span>Belum ada dokumen bukti yang dilampirkan oleh Updater</span>
+                                  </div>
+                                )}
                               </div>
-                            )}
+
+                              {stage.documentFile && (
+                                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                                  <a
+                                    href={`http://localhost:5000/uploads/${stage.documentFile}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold border border-slate-200 transition"
+                                  >
+                                    <Download className="w-3.5 h-3.5" />
+                                    Unduh
+                                  </a>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
                       );
@@ -855,7 +906,7 @@ export const ProgramsPage: React.FC = () => {
             <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
               <button
                 onClick={closeModal}
-                className="px-5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition"
+                className="px-5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition cursor-pointer"
               >
                 Tutup
               </button>
@@ -863,6 +914,7 @@ export const ProgramsPage: React.FC = () => {
           </div>
         </div>
       )}
+
     </DashboardLayout>
   );
 };

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { api, getErrorMessage } from '../../lib/api';
+import { api } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import type { LoginCredentials, LoginResponse } from '../../types/auth';
 

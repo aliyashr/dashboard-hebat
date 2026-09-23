@@ -2,52 +2,39 @@ import React, { useState } from 'react';
 import * as XLSX from 'xlsx';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import {
-  MOCK_PROGRAMS,
   ProgramItem,
   ProposalItem,
   ProgramStage,
-  MASTER_PROGRAM_STAGES,
   formatIndoDate,
+  reorderStages,
   generateProgramStages,
   recalculateProgramState,
 } from '../../data/mockData';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { usePrograms } from '../../context/ProgramContext';
 import {
   PlusCircle,
   FileSpreadsheet,
-  Upload,
   Download,
   CheckCircle2,
   AlertTriangle,
   Clock,
   Layers,
   FileText,
-  Building2,
-  User,
   ShieldCheck,
-  ShieldAlert,
   Save,
-  Check,
-  ArrowRight,
   Trash2,
-  Sparkles,
   FileUp,
   FolderPlus,
   RefreshCw,
   Calendar,
   CalendarCheck,
-  CalendarX,
   AlertCircle,
   CheckCircle,
 } from 'lucide-react';
 
 export const AdminUpdaterPage: React.FC = () => {
-  const { user } = useAuth();
-  const isAdmin = user?.role === 'UPDATER' || (user?.role as string) === 'ADMIN';
-
   const [activeTab, setActiveTab] = useState<'create-program' | 'update-program' | 'upload-proposals' | 'update-proposals'>('create-program');
-  const [programsList, setProgramsList] = useState<ProgramItem[]>(MOCK_PROGRAMS);
+  const { programs: programsList, setPrograms: setProgramsList } = usePrograms();
 
   // Success / Alert notification state
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -57,14 +44,6 @@ export const AdminUpdaterPage: React.FC = () => {
     setTimeout(() => {
       setNotification(null);
     }, 5000);
-  };
-
-  const getDefaultTimelineMap = (year: number) => {
-    const map: { [order: number]: string } = {};
-    MASTER_PROGRAM_STAGES.forEach((s) => {
-      map[s.order] = s.targetDate.replace('2026', String(year));
-    });
-    return map;
   };
 
   // =========================================================================
@@ -79,20 +58,81 @@ export const AdminUpdaterPage: React.FC = () => {
     deskripsi: '',
   });
 
-  const [stageTimelines, setStageTimelines] = useState<{ [order: number]: string }>(
-    getDefaultTimelineMap(2026)
-  );
+  const [formStages, setFormStages] = useState<ProgramStage[]>(generateProgramStages(2026));
+  const [showAddCustomModalTab1, setShowAddCustomModalTab1] = useState(false);
+  const [newCustomStageTab1, setNewCustomStageTab1] = useState({
+    name: '',
+    category: 'Penyiapan Dokumen' as ProgramStage['category'],
+    targetDate: '2026-06-01',
+    insertAfterOrder: 15,
+    notes: '',
+  });
 
   const handleYearChange = (year: number) => {
     setNewProgram((prev) => ({ ...prev, tahun_pelaksanaan: year }));
-    setStageTimelines((prev) => {
-      const updated: { [order: number]: string } = {};
-      MASTER_PROGRAM_STAGES.forEach((s) => {
-        const oldVal = prev[s.order] || s.targetDate;
-        updated[s.order] = oldVal.replace(/^\d{4}/, String(year));
-      });
-      return updated;
+    setFormStages((prev) =>
+      prev.map((stg) => ({
+        ...stg,
+        targetDate: stg.targetDate.replace(/^\d{4}/, String(year)),
+      }))
+    );
+  };
+
+  const handleUpdateFormStageTargetDate = (order: number, targetDate: string) => {
+    setFormStages((prev) =>
+      prev.map((s) => (s.order === order ? { ...s, targetDate } : s))
+    );
+  };
+
+  const handleAddCustomStageTab1 = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCustomStageTab1.name.trim()) {
+      showNotification('error', 'Nama tahapan kustom wajib diisi!');
+      return;
+    }
+
+    const newStage: ProgramStage = {
+      id: `custom-stage-${Date.now()}`,
+      order: newCustomStageTab1.insertAfterOrder + 1,
+      name: newCustomStageTab1.name.trim(),
+      category: newCustomStageTab1.category,
+      status: 'PENDING',
+      targetDate: newCustomStageTab1.targetDate,
+      actualDate: null,
+      documentFile: null,
+      notes: newCustomStageTab1.notes || 'Tahapan kustom tambahan program.',
+      isCustom: true,
+    };
+
+    const updated = [...formStages];
+    const targetIdx = updated.findIndex((s) => s.order === newCustomStageTab1.insertAfterOrder);
+    if (targetIdx !== -1) {
+      updated.splice(targetIdx + 1, 0, newStage);
+    } else {
+      updated.push(newStage);
+    }
+
+    const reordered = reorderStages(updated);
+    setFormStages(reordered);
+    setShowAddCustomModalTab1(false);
+    setNewCustomStageTab1({
+      name: '',
+      category: 'Penyiapan Dokumen',
+      targetDate: `${newProgram.tahun_pelaksanaan}-06-01`,
+      insertAfterOrder: reordered.length,
+      notes: '',
     });
+    showNotification('success', `Tahapan kustom "${newStage.name}" berhasil ditambahkan ke daftar!`);
+  };
+
+  const handleDeleteFormStageTab1 = (order: number) => {
+    const stageToDelete = formStages.find((s) => s.order === order);
+    if (!stageToDelete || !stageToDelete.isCustom) return;
+
+    const filtered = formStages.filter((s) => s.order !== order);
+    const reordered = reorderStages(filtered);
+    setFormStages(reordered);
+    showNotification('success', `Tahapan kustom "${stageToDelete.name}" berhasil dihapus.`);
   };
 
   const handleCreateProgram = (e: React.FormEvent) => {
@@ -102,16 +142,15 @@ export const AdminUpdaterPage: React.FC = () => {
       return;
     }
 
-    // Validasi: seluruh 15 tahapan wajib memiliki tanggal target yang diisi 1 per 1
-    for (const stage of MASTER_PROGRAM_STAGES) {
-      if (!stageTimelines[stage.order] || stageTimelines[stage.order].trim() === '') {
+    // Validasi: seluruh tahapan wajib memiliki tanggal target yang diisi
+    for (const stage of formStages) {
+      if (!stage.targetDate || stage.targetDate.trim() === '') {
         showNotification('error', `Timeline target untuk Tahap ${stage.order} (${stage.name}) wajib ditentukan!`);
         return;
       }
     }
 
-    const initialStages = generateProgramStages(newProgram.tahun_pelaksanaan, stageTimelines);
-    const evaluated = recalculateProgramState(initialStages);
+    const evaluated = recalculateProgramState(formStages);
 
     const created: ProgramItem = {
       id: `prog-${Date.now()}`,
@@ -131,7 +170,7 @@ export const AdminUpdaterPage: React.FC = () => {
     };
 
     setProgramsList([created, ...programsList]);
-    showNotification('success', `Program "${created.nama_program}" berhasil dibuat lengkap dengan timeline 15 tahapan!`);
+    showNotification('success', `Program "${created.nama_program}" berhasil dibuat lengkap dengan ${formStages.length} tahapan!`);
     setNewProgram({
       nama_program: '',
       direktorat: 'DPPM',
@@ -140,7 +179,7 @@ export const AdminUpdaterPage: React.FC = () => {
       total_anggaran: 5000000000,
       deskripsi: '',
     });
-    setStageTimelines(getDefaultTimelineMap(2026));
+    setFormStages(generateProgramStages(2026));
   };
 
   // =========================================================================
@@ -148,6 +187,105 @@ export const AdminUpdaterPage: React.FC = () => {
   // =========================================================================
   const [selectedProgramId, setSelectedProgramId] = useState<string>(programsList[0]?.id || '');
   const activeProgramForUpdate = programsList.find((p) => p.id === selectedProgramId) || programsList[0];
+
+  const [showAddCustomModalTab2, setShowAddCustomModalTab2] = useState(false);
+  const [newCustomStageTab2, setNewCustomStageTab2] = useState({
+    name: '',
+    category: 'Pelaksanaan' as ProgramStage['category'],
+    targetDate: '2026-07-01',
+    insertAfterOrder: 15,
+    notes: '',
+  });
+
+  const handleAddCustomStageToActiveProgram = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeProgramForUpdate || !newCustomStageTab2.name.trim()) {
+      showNotification('error', 'Nama tahapan kustom wajib diisi!');
+      return;
+    }
+
+    const currentStages = activeProgramForUpdate.stages || generateProgramStages(activeProgramForUpdate.tahun_pelaksanaan);
+    const newStage: ProgramStage = {
+      id: `custom-stage-${Date.now()}`,
+      order: newCustomStageTab2.insertAfterOrder + 1,
+      name: newCustomStageTab2.name.trim(),
+      category: newCustomStageTab2.category,
+      status: 'PENDING',
+      targetDate: newCustomStageTab2.targetDate,
+      actualDate: null,
+      documentFile: null,
+      notes: newCustomStageTab2.notes || 'Tahapan kustom tambahan program.',
+      isCustom: true,
+    };
+
+    const updated = [...currentStages];
+    const targetIdx = updated.findIndex((s) => s.order === newCustomStageTab2.insertAfterOrder);
+    if (targetIdx !== -1) {
+      updated.splice(targetIdx + 1, 0, newStage);
+    } else {
+      updated.push(newStage);
+    }
+
+    const reordered = reorderStages(updated);
+    const evaluated = recalculateProgramState(reordered);
+
+    const updatedList = programsList.map((p) => {
+      if (p.id === activeProgramForUpdate.id) {
+        return {
+          ...p,
+          stages: evaluated.stages,
+          is_overdue: evaluated.is_overdue,
+          current_stage_order: evaluated.current_stage_order,
+          progress_percentage: evaluated.progress_percentage,
+          status: evaluated.status,
+        };
+      }
+      return p;
+    });
+
+    setProgramsList(updatedList);
+    setShowAddCustomModalTab2(false);
+    setNewCustomStageTab2({
+      name: '',
+      category: 'Pelaksanaan',
+      targetDate: `${activeProgramForUpdate.tahun_pelaksanaan}-07-01`,
+      insertAfterOrder: reordered.length,
+      notes: '',
+    });
+    showNotification('success', `Tahapan kustom "${newStage.name}" berhasil ditambahkan ke program "${activeProgramForUpdate.nama_program}"!`);
+  };
+
+  const handleDeleteCustomStageFromActiveProgram = (stageOrder: number) => {
+    if (!activeProgramForUpdate) return;
+    const currentStages = activeProgramForUpdate.stages || generateProgramStages(activeProgramForUpdate.tahun_pelaksanaan);
+    const stageToDelete = currentStages.find((s) => s.order === stageOrder);
+    if (!stageToDelete || !stageToDelete.isCustom) return;
+
+    if (!window.confirm(`Yakin ingin menghapus tahapan tambahan "${stageToDelete.name}"?`)) {
+      return;
+    }
+
+    const filtered = currentStages.filter((s) => s.order !== stageOrder);
+    const reordered = reorderStages(filtered);
+    const evaluated = recalculateProgramState(reordered);
+
+    const updatedList = programsList.map((p) => {
+      if (p.id === activeProgramForUpdate.id) {
+        return {
+          ...p,
+          stages: evaluated.stages,
+          is_overdue: evaluated.is_overdue,
+          current_stage_order: evaluated.current_stage_order,
+          progress_percentage: evaluated.progress_percentage,
+          status: evaluated.status,
+        };
+      }
+      return p;
+    });
+
+    setProgramsList(updatedList);
+    showNotification('success', `Tahapan tambahan "${stageToDelete.name}" berhasil dihapus.`);
+  };
 
   const handleUpdateStageActualDate = (stageOrder: number, newActualDate: string | null) => {
     if (!activeProgramForUpdate) return;
@@ -227,30 +365,26 @@ export const AdminUpdaterPage: React.FC = () => {
     showNotification('success', `Target rancangan Tahap ${stageOrder} diperbarui ke ${formatIndoDate(newTargetDate)}.`);
   };
 
-  // Helper to quickly advance to a stage
-  const handleSetCurrentActiveStage = (newOrder: number) => {
-    if (!activeProgramForUpdate) return;
+  const handleUploadStageDocument = (stageOrder: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !activeProgramForUpdate) return;
+
     const currentStages = activeProgramForUpdate.stages || generateProgramStages(activeProgramForUpdate.tahun_pelaksanaan);
-    
+    const sizeStr = file.size > 1024 * 1024 
+      ? (file.size / (1024 * 1024)).toFixed(2) + ' MB'
+      : (file.size / 1024).toFixed(1) + ' KB';
+
     const updatedStages = currentStages.map((s) => {
-      if (s.order < newOrder) {
+      if (s.order === stageOrder) {
         return {
           ...s,
-          actualDate: s.actualDate || s.targetDate, // Set selesai jika sebelumnya belum diisi
-        };
-      } else if (s.order === newOrder) {
-        return {
-          ...s,
-          actualDate: null,
-          status: 'IN_PROGRESS' as const,
-        };
-      } else {
-        return {
-          ...s,
-          actualDate: null,
-          status: 'PENDING' as const,
+          documentFile: file.name,
+          documentUploadedAt: '2026-09-22',
+          documentSize: sizeStr,
+          documentVerified: true,
         };
       }
+      return s;
     });
 
     const evaluated = recalculateProgramState(updatedStages);
@@ -260,17 +394,46 @@ export const AdminUpdaterPage: React.FC = () => {
         return {
           ...p,
           stages: evaluated.stages,
-          is_overdue: evaluated.is_overdue,
-          current_stage_order: evaluated.current_stage_order,
-          progress_percentage: evaluated.progress_percentage,
-          status: evaluated.status,
         };
       }
       return p;
     });
 
     setProgramsList(updatedList);
-    showNotification('success', `Posisi aktif program diperbarui ke Tahap ${newOrder} (${evaluated.progress_percentage}%).`);
+    showNotification('success', `Berkas bukti "${file.name}" (${sizeStr}) berhasil diunggah untuk Tahap ${stageOrder}! Berkas kini dapat dicek oleh Supervisor.`);
+  };
+
+  const handleRemoveStageDocument = (stageOrder: number) => {
+    if (!activeProgramForUpdate) return;
+    const currentStages = activeProgramForUpdate.stages || generateProgramStages(activeProgramForUpdate.tahun_pelaksanaan);
+
+    const updatedStages = currentStages.map((s) => {
+      if (s.order === stageOrder) {
+        return {
+          ...s,
+          documentFile: null,
+          documentUploadedAt: null,
+          documentSize: null,
+          documentVerified: false,
+        };
+      }
+      return s;
+    });
+
+    const evaluated = recalculateProgramState(updatedStages);
+
+    const updatedList = programsList.map((p) => {
+      if (p.id === activeProgramForUpdate.id) {
+        return {
+          ...p,
+          stages: evaluated.stages,
+        };
+      }
+      return p;
+    });
+
+    setProgramsList(updatedList);
+    showNotification('success', `Berkas untuk Tahap ${stageOrder} berhasil dihapus.`);
   };
 
   // =========================================================================
@@ -582,7 +745,7 @@ export const AdminUpdaterPage: React.FC = () => {
           }`}
         >
           <Clock className="w-4 h-4" />
-          2. Update 19 Tahapan Program
+          2. Update Tahapan & Progres Program
         </button>
 
         <button
@@ -611,7 +774,7 @@ export const AdminUpdaterPage: React.FC = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* TAB 1: FORM PEMBUATAN PROGRAM BARU + 1-BY-1 TIMELINE */}
+      {/* TAB 1: FORM PEMBUATAN PROGRAM BARU + 1-BY-1 TIMELINE + CUSTOM STAGES */}
       {/* ========================================================================= */}
       {activeTab === 'create-program' && (
         <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm max-w-4xl space-y-6">
@@ -621,7 +784,7 @@ export const AdminUpdaterPage: React.FC = () => {
               Formulir Pendaftaran Program Strategis Baru
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Masukkan data induk program serta tetapkan tanggal target rancangan untuk ke-15 tahapan SOP secara wajib 1 per 1.
+              Masukkan data induk program serta tetapkan tanggal target rancangan untuk seluruh tahapan SOP & tahapan kustom secara wajib 1 per 1.
             </p>
           </div>
 
@@ -712,64 +875,105 @@ export const AdminUpdaterPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Penetapan Timeline 1 per 1 */}
+            {/* Penetapan Timeline 1 per 1 + Tombol Tambah Tahap Kustom */}
             <div className="space-y-4 bg-blue-50/40 p-5 rounded-2xl border border-blue-200/80">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-blue-100 pb-3">
                 <div>
                   <h4 className="text-xs font-black text-blue-900 uppercase tracking-wider flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-blue-600" />
-                    2. Penetapan Timeline Rancangan Tahapan (Wajib Diisi 1 per 1)
+                    2. Penetapan Timeline Rancangan ({formStages.length} Tahapan)
                   </h4>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Tentukan batas target penyelesaian untuk masing-masing dari 15 tahapan SOP. Tanggal ini akan menjadi acuan deteksi <strong>Overdue otomatis</strong>.
+                    Tentukan batas target penyelesaian untuk masing-masing tahapan SOP & tahapan tambahan. Tanggal ini menjadi acuan deteksi <strong>Overdue otomatis</strong>.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setStageTimelines(getDefaultTimelineMap(newProgram.tahun_pelaksanaan))}
-                  className="px-3 py-1.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 text-[11px] font-bold transition self-start sm:self-auto cursor-pointer flex items-center gap-1.5"
-                >
-                  <RefreshCw className="w-3 h-3" />
-                  Reset Jadwal Default
-                </button>
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewCustomStageTab1({
+                        name: '',
+                        category: 'Penyiapan Dokumen',
+                        targetDate: `${newProgram.tahun_pelaksanaan}-06-01`,
+                        insertAfterOrder: formStages.length,
+                        notes: '',
+                      });
+                      setShowAddCustomModalTab1(true);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+                  >
+                    <PlusCircle className="w-3.5 h-3.5" />
+                    + Tahapan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormStages(generateProgramStages(newProgram.tahun_pelaksanaan))}
+                    className="px-3 py-1.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 text-[11px] font-bold transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    Reset Default
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto pr-1">
-                {MASTER_PROGRAM_STAGES.map((stg) => {
-                  const val = stageTimelines[stg.order] || '';
+                {formStages.map((stg) => {
+                  const val = stg.targetDate || '';
                   return (
                     <div
                       key={stg.order}
-                      className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between gap-2"
+                      className={`p-3 rounded-xl border shadow-2xs flex flex-col justify-between gap-2 transition ${
+                        stg.isCustom
+                          ? 'bg-purple-50/40 border-purple-200 ring-1 ring-purple-100'
+                          : 'bg-white border-slate-200'
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center shrink-0">
+                          <span
+                            className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
+                              stg.isCustom
+                                ? 'bg-purple-600 text-white'
+                                : 'bg-blue-100 text-blue-700'
+                            }`}
+                          >
                             {stg.order}
                           </span>
                           <span className="text-xs font-bold text-slate-800 line-clamp-1">
                             {stg.name}
                           </span>
                         </div>
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
-                          {stg.category}
-                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {stg.isCustom && (
+                            <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-purple-100 text-purple-700">
+                              Kustom
+                            </span>
+                          )}
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                            {stg.category}
+                          </span>
+                          {stg.isCustom && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteFormStageTab1(stg.order)}
+                              title="Hapus tahapan kustom ini"
+                              className="w-5 h-5 rounded hover:bg-red-100 text-red-600 flex items-center justify-center transition cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-100">
                         <div className="text-[11px] text-slate-500">
-                          Target: <strong className="text-blue-700">{formatIndoDate(val)}</strong>
+                          Target: <strong className={stg.isCustom ? 'text-purple-700' : 'text-blue-700'}>{formatIndoDate(val)}</strong>
                         </div>
                         <input
                           type="date"
                           required
                           value={val}
-                          onChange={(e) =>
-                            setStageTimelines({
-                              ...stageTimelines,
-                              [stg.order]: e.target.value,
-                            })
-                          }
+                          onChange={(e) => handleUpdateFormStageTargetDate(stg.order, e.target.value)}
                           className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                         />
                       </div>
@@ -792,7 +996,7 @@ export const AdminUpdaterPage: React.FC = () => {
                     total_anggaran: 5000000000,
                     deskripsi: '',
                   });
-                  setStageTimelines(getDefaultTimelineMap(2026));
+                  setFormStages(generateProgramStages(2026));
                 }}
                 className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
               >
@@ -803,10 +1007,137 @@ export const AdminUpdaterPage: React.FC = () => {
                 className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-2 shadow-md shadow-blue-500/20 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
-                Simpan & Daftarkan Program
+                Simpan & Daftarkan Program ({formStages.length} Tahapan)
               </button>
             </div>
           </form>
+
+          {/* MODAL: Tambah Tahapan Kustom pada Tab 1 */}
+          {showAddCustomModalTab1 && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
+              <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+                <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
+                  <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                    <PlusCircle className="w-4 h-4 text-purple-600" />
+                    Tambah Tahapan Tambahan / Kustom
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddCustomModalTab1(false)}
+                    className="text-slate-400 hover:text-slate-700 font-bold"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <form onSubmit={handleAddCustomStageTab1} className="space-y-3.5">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Nama Tahapan Kustom <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Contoh: Workshop Penyelarasan Kurikulum & Industri"
+                      value={newCustomStageTab1.name}
+                      onChange={(e) =>
+                        setNewCustomStageTab1({ ...newCustomStageTab1, name: e.target.value })
+                      }
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Kategori Tahapan</label>
+                      <select
+                        value={newCustomStageTab1.category}
+                        onChange={(e) =>
+                          setNewCustomStageTab1({
+                            ...newCustomStageTab1,
+                            category: e.target.value as ProgramStage['category'],
+                          })
+                        }
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      >
+                        <option value="Penyiapan Dokumen">Penyiapan Dokumen</option>
+                        <option value="Review">Review</option>
+                        <option value="Penetapan">Penetapan</option>
+                        <option value="Sosialisasi">Sosialisasi</option>
+                        <option value="Penerimaan">Penerimaan</option>
+                        <option value="Pelaksanaan">Pelaksanaan</option>
+                        <option value="Selesai">Selesai</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        Target Tanggal Selesai <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={newCustomStageTab1.targetDate}
+                        onChange={(e) =>
+                          setNewCustomStageTab1({ ...newCustomStageTab1, targetDate: e.target.value })
+                        }
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">Posisi Penempatan</label>
+                    <select
+                      value={newCustomStageTab1.insertAfterOrder}
+                      onChange={(e) =>
+                        setNewCustomStageTab1({
+                          ...newCustomStageTab1,
+                          insertAfterOrder: Number(e.target.value),
+                        })
+                      }
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    >
+                      {formStages.map((s) => (
+                        <option key={s.order} value={s.order}>
+                          Sisipkan setelah Tahap {s.order} ({s.name})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">Catatan / Keterangan</label>
+                    <input
+                      type="text"
+                      placeholder="Contoh: Melibatkan mitra industri dan penguji eksternal"
+                      value={newCustomStageTab1.notes}
+                      onChange={(e) =>
+                        setNewCustomStageTab1({ ...newCustomStageTab1, notes: e.target.value })
+                      }
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddCustomModalTab1(false)}
+                      className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition shadow-sm"
+                    >
+                      Tambahkan ke Daftar
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -822,7 +1153,7 @@ export const AdminUpdaterPage: React.FC = () => {
                 Update Timeline & Progres Pelaksanaan Program
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Status <strong>Overdue dihitung secara otomatis</strong> jika tanggal hari ini telah melewati target rancangan. Status menjadi <strong>Aman</strong> bila tanggal realisasi diisi sebelum/pada target.
+                Status <strong>Overdue dihitung secara otomatis</strong> jika tanggal hari ini telah melewati target rancangan. Anda juga dapat <strong>menambahkan tahapan kustom</strong> pada program berjalan.
               </p>
             </div>
 
@@ -861,7 +1192,7 @@ export const AdminUpdaterPage: React.FC = () => {
                     <span>•</span>
                     <span>Pagu: <strong className="text-slate-800">{formatRupiah(activeProgramForUpdate.total_anggaran)}</strong></span>
                     <span>•</span>
-                    <span>Posisi: <strong className="text-blue-700">Tahap {activeProgramForUpdate.current_stage_order} / 15</strong></span>
+                    <span>Posisi: <strong className="text-blue-700">Tahap {activeProgramForUpdate.current_stage_order} / {(activeProgramForUpdate.stages || generateProgramStages(activeProgramForUpdate.tahun_pelaksanaan)).length}</strong></span>
                     <span>•</span>
                     <span>Progress: <strong className="text-emerald-700">{activeProgramForUpdate.progress_percentage}%</strong></span>
                   </div>
@@ -904,15 +1235,35 @@ export const AdminUpdaterPage: React.FC = () => {
             </div>
           )}
 
-          {/* Interactive 15-Stage Timeline & Realization Table */}
+          {/* Interactive Timeline & Realization Table + Custom Stage Action */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <label className="text-xs font-bold text-slate-800 block">
-                Kelola Timeline Rancangan & Realisasi 15 Tahapan:
+                Kelola Timeline Rancangan & Realisasi Tahapan:
               </label>
-              <span className="text-[11px] text-slate-400">
-                Hari ini: <strong>22 Sep 2026</strong>
-              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const currentStages = activeProgramForUpdate?.stages || generateProgramStages(activeProgramForUpdate?.tahun_pelaksanaan || 2026);
+                    setNewCustomStageTab2({
+                      name: '',
+                      category: 'Pelaksanaan',
+                      targetDate: `${activeProgramForUpdate?.tahun_pelaksanaan || 2026}-07-01`,
+                      insertAfterOrder: currentStages.length,
+                      notes: '',
+                    });
+                    setShowAddCustomModalTab2(true);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  <PlusCircle className="w-3.5 h-3.5" />
+                  + Sisipkan Tahapan Kustom
+                </button>
+                <span className="text-[11px] text-slate-400">
+                  Hari ini: <strong>22 Sep 2026</strong>
+                </span>
+              </div>
             </div>
 
             <div className="space-y-3 max-h-[520px] overflow-y-auto pr-1">
@@ -959,33 +1310,51 @@ export const AdminUpdaterPage: React.FC = () => {
                           <span className="ml-2 px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">
                             {stg.category}
                           </span>
+                          {stg.isCustom && (
+                            <span className="ml-1.5 px-2 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-extrabold">
+                              Tahap Tambahan
+                            </span>
+                          )}
                         </div>
                       </div>
 
-                      {/* Stage Dynamic Badge */}
-                      <span
-                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full self-start sm:self-auto ${
-                          isCompleted
+                      {/* Stage Dynamic Badge & Delete Button */}
+                      <div className="flex items-center gap-2 self-start sm:self-auto">
+                        <span
+                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                            isCompleted
+                              ? isLateCompleted
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-emerald-100 text-emerald-800'
+                              : isOverdueUncompleted
+                              ? 'bg-red-100 text-red-800 font-extrabold animate-pulse'
+                              : isCurrent
+                              ? 'bg-blue-100 text-blue-800'
+                              : 'bg-slate-100 text-slate-500'
+                          }`}
+                        >
+                          {isCompleted
                             ? isLateCompleted
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-emerald-100 text-emerald-800'
+                              ? 'Selesai (Terlambat)'
+                              : '✓ Selesai (Tepat Waktu / Aman)'
                             : isOverdueUncompleted
-                            ? 'bg-red-100 text-red-800 font-extrabold animate-pulse'
+                            ? '⚠️ Overdue (Melewati Target)'
                             : isCurrent
-                            ? 'bg-blue-100 text-blue-800'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {isCompleted
-                          ? isLateCompleted
-                            ? 'Selesai (Terlambat)'
-                            : '✓ Selesai (Tepat Waktu / Aman)'
-                          : isOverdueUncompleted
-                          ? '⚠️ Overdue (Melewati Target)'
-                          : isCurrent
-                          ? 'Sedang Berjalan'
-                          : 'Belum Mulai'}
-                      </span>
+                            ? 'Sedang Berjalan'
+                            : 'Belum Mulai'}
+                        </span>
+
+                        {stg.isCustom && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCustomStageFromActiveProgram(stg.order)}
+                            title="Hapus tahapan tambahan ini"
+                            className="p-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition cursor-pointer flex items-center gap-1"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {/* Inputs Grid: Target Date vs Realisasi Date */}
@@ -1056,21 +1425,189 @@ export const AdminUpdaterPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Stage Notes / Document Info */}
-                    <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-                      <span>Catatan: {stg.notes}</span>
-                      {stg.documentFile && (
-                        <span className="text-blue-700 font-semibold flex items-center gap-1">
-                          <FileText className="w-3 h-3" />
-                          Berkas SOP: {stg.documentFile}
-                        </span>
-                      )}
+                    {/* Stage Document & Evidence Upload Area */}
+                    <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs bg-slate-50/70 p-3 rounded-xl">
+                      <div className="flex flex-col gap-1">
+                        <div className="text-[11px] text-slate-500 font-semibold flex items-center gap-1.5">
+                          <span>Catatan SOP: {stg.notes}</span>
+                        </div>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          {stg.documentFile ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1.5">
+                                <FileText className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                <span className="max-w-[220px] truncate">{stg.documentFile}</span>
+                                {stg.documentSize && <span className="text-[10px] text-emerald-600 font-normal">({stg.documentSize})</span>}
+                              </span>
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center gap-1">
+                                <ShieldCheck className="w-3 h-3 text-blue-600" />
+                                Siap Dicek Supervisor
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-slate-400 italic flex items-center gap-1">
+                              <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
+                              Belum ada berkas dokumen pendukung yang diunggah
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        {stg.documentFile && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveStageDocument(stg.order)}
+                            className="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer"
+                            title="Hapus berkas"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            Hapus
+                          </button>
+                        )}
+                        <label className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+                          <FileUp className="w-3.5 h-3.5" />
+                          <span>{stg.documentFile ? 'Ganti Berkas' : '+ Upload Berkas Bukti'}</span>
+                          <input
+                            type="file"
+                            className="hidden"
+                            onChange={(e) => handleUploadStageDocument(stg.order, e)}
+                          />
+                        </label>
+                      </div>
                     </div>
                   </div>
                 );
               })}
             </div>
           </div>
+
+          {/* MODAL: Tambah Tahapan Kustom pada Tab 2 (Program Berjalan) */}
+          {showAddCustomModalTab2 && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
+              <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+                <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
+                  <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                    <PlusCircle className="w-4 h-4 text-purple-600" />
+                    Sisipkan Tahapan Tambahan pada Program
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddCustomModalTab2(false)}
+                    className="text-slate-400 hover:text-slate-700 font-bold"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <form onSubmit={handleAddCustomStageToActiveProgram} className="space-y-3.5">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Nama Tahapan Tambahan <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Contoh: Monev Lapangan Khusus Industri Mitra"
+                      value={newCustomStageTab2.name}
+                      onChange={(e) =>
+                        setNewCustomStageTab2({ ...newCustomStageTab2, name: e.target.value })
+                      }
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Kategori Tahapan</label>
+                      <select
+                        value={newCustomStageTab2.category}
+                        onChange={(e) =>
+                          setNewCustomStageTab2({
+                            ...newCustomStageTab2,
+                            category: e.target.value as ProgramStage['category'],
+                          })
+                        }
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      >
+                        <option value="Penyiapan Dokumen">Penyiapan Dokumen</option>
+                        <option value="Review">Review</option>
+                        <option value="Penetapan">Penetapan</option>
+                        <option value="Sosialisasi">Sosialisasi</option>
+                        <option value="Penerimaan">Penerimaan</option>
+                        <option value="Pelaksanaan">Pelaksanaan</option>
+                        <option value="Selesai">Selesai</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        Target Tanggal Selesai <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={newCustomStageTab2.targetDate}
+                        onChange={(e) =>
+                          setNewCustomStageTab2({ ...newCustomStageTab2, targetDate: e.target.value })
+                        }
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">Posisi Penempatan</label>
+                    <select
+                      value={newCustomStageTab2.insertAfterOrder}
+                      onChange={(e) =>
+                        setNewCustomStageTab2({
+                          ...newCustomStageTab2,
+                          insertAfterOrder: Number(e.target.value),
+                        })
+                      }
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    >
+                      {(activeProgramForUpdate?.stages || generateProgramStages(activeProgramForUpdate?.tahun_pelaksanaan || 2026)).map((s) => (
+                        <option key={s.order} value={s.order}>
+                          Sisipkan setelah Tahap {s.order} ({s.name})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">Catatan / Keterangan</label>
+                    <input
+                      type="text"
+                      placeholder="Contoh: Kunjungan monitoring ke laboratorium riset kampus"
+                      value={newCustomStageTab2.notes}
+                      onChange={(e) =>
+                        setNewCustomStageTab2({ ...newCustomStageTab2, notes: e.target.value })
+                      }
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddCustomModalTab2(false)}
+                      className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition shadow-sm"
+                    >
+                      Tambahkan ke Program
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

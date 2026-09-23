@@ -249,11 +249,17 @@ model ProgramDocument {
 }
 
 model ProgramStageSchedule {
-  id            String    @id @default(uuid())
+  id            String       @id @default(uuid())
   programId     String
-  program       Program     @relation(fields: [programId], references: [id], onDelete: Cascade)
-  stageMasterId Int
-  stageMaster   StageMaster @relation(fields: [stageMasterId], references: [id])
+  program       Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  stageMasterId Int?
+  stageMaster   StageMaster? @relation(fields: [stageMasterId], references: [id])
+
+  // Kolom dukungan tahapan kustom / tambahan mandiri
+  isCustom       Boolean      @default(false)
+  customName     String?
+  customCategory String?
+  customOrder    Int?
 
   plannedStart  DateTime
   plannedEnd    DateTime
@@ -271,7 +277,6 @@ model ProgramStageSchedule {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([programId, stageMasterId])
   @@map("program_stage_schedules")
 }
 
