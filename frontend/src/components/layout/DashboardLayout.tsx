@@ -121,6 +121,37 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                 </>
               )}
             </NavLink>
+
+            {/* Menu 4: Panel Admin / Updater (Hanya Muncul Jika Role UPDATER atau ADMIN) */}
+            {(user?.role === 'UPDATER' || (user?.role as string) === 'ADMIN') && (
+              <NavLink
+                to="/admin"
+                className={({ isActive }) =>
+                  `flex items-start gap-3 px-4 py-3 rounded-2xl transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20 font-bold'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <Settings className={`w-5 h-5 mt-0.5 shrink-0 ${isActive ? 'text-white' : 'text-slate-500'}`} />
+                    <div>
+                      <div className="font-semibold text-sm flex items-center gap-1.5">
+                        Panel Admin
+                        <span className={`text-[9px] px-1.5 py-0.2 rounded font-bold ${isActive ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'}`}>
+                          Updater
+                        </span>
+                      </div>
+                      <div className={`text-[11px] ${isActive ? 'text-blue-100' : 'text-slate-400'}`}>
+                        Kelola & Update Data
+                      </div>
+                    </div>
+                  </>
+                )}
+              </NavLink>
+            )}
           </nav>
         </div>
 

@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Chart, ArcElement, Tooltip, Legend, DoughnutController } from 'chart.js';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
-import { MOCK_PROGRAMS, ProgramItem, getProgramStages, ProgramStage } from '../../data/mockData';
-import { Search, FileText, Download, CheckCircle, Clock, AlertTriangle, Eye, X, ChevronRight, Layers, FileSpreadsheet } from 'lucide-react';
+import { MOCK_PROGRAMS, ProgramItem, getProgramStages, ProgramStage, formatIndoDate } from '../../data/mockData';
+import { Search, FileText, Download, CheckCircle, Clock, AlertTriangle, Eye, X, ChevronRight, Layers, FileSpreadsheet, Calendar, CalendarCheck } from 'lucide-react';
 
 Chart.register(DoughnutController, ArcElement, Tooltip, Legend);
 
@@ -38,20 +38,45 @@ export const ProgramsPage: React.FC = () => {
   const pelaksanaanCount = programs.filter((p) => p.status === 'Pelaksanaan').length;
   const selesaiCount = programs.filter((p) => p.status === 'Selesai').length;
 
-  // Breakdown Anggaran per Direktorat
-  const dirBudgetMap: Record<string, number> = {};
-  programs.forEach((p) => {
-    dirBudgetMap[p.direktorat] = (dirBudgetMap[p.direktorat] || 0) + p.total_anggaran;
-  });
-  const totalAllBudget = Object.values(dirBudgetMap).reduce((a, b) => a + b, 0);
+  // Budget and Realization data per Direktorat
+  const budgetStats = [
+    { code: 'DPPM', name: 'DPPM', anggaran: 15.1, realisasi: 13.0, color: '#1d4ed8', lightColor: '#93c5fd' },
+    { code: 'DBTPP', name: 'Bina Talenta Litbang', anggaran: 13.7, realisasi: 12.0, color: '#eab308', lightColor: '#fef08a' },
+    { code: 'DHK', name: 'Hilirisasi & Kemitraan', anggaran: 9.9, realisasi: 9.9, color: '#0284c7', lightColor: '#bae6fd' },
+  ];
 
-  // Breakdown Program Count per Direktorat
-  const dirCountMap: Record<string, number> = {};
-  programs.forEach((p) => {
-    dirCountMap[p.direktorat] = (dirCountMap[p.direktorat] || 0) + 1;
-  });
+  const totalAnggaranAll = budgetStats.reduce((a, b) => a + b.anggaran, 0);
+  const totalRealisasiAll = budgetStats.reduce((a, b) => a + b.realisasi, 0);
 
-  // Initialize Donut Chart
+  // Program Breakdown per Direktorat (Status Distribution for Stacked Bars)
+  const dirProgressStats = [
+    {
+      code: 'DPPM',
+      name: 'DPPM',
+      total: 3,
+      perumusan: 1,
+      pelaksanaan: 1,
+      selesai: 1,
+    },
+    {
+      code: 'DBTPP',
+      name: 'Bina Talenta Litbang',
+      total: 2,
+      perumusan: 0,
+      pelaksanaan: 2,
+      selesai: 0,
+    },
+    {
+      code: 'DHK',
+      name: 'Hilirisasi & Kemitraan',
+      total: 3,
+      perumusan: 1,
+      pelaksanaan: 1,
+      selesai: 1,
+    },
+  ];
+
+  // Initialize Pie / Donut Chart with 6 overlay slices in 3 color shades
   useEffect(() => {
     if (!chartCanvasRef.current) return;
 
@@ -59,9 +84,33 @@ export const ProgramsPage: React.FC = () => {
       chartInstanceRef.current.destroy();
     }
 
-    const labels = Object.keys(dirBudgetMap);
-    const data = Object.values(dirBudgetMap);
-    const colors = ['#0284c7', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+    // 6 slices: Realisasi vs Sisa Pagu for each of the 3 Direktorat
+    const labels = [
+      'DPPM (Realisasi)',
+      'DPPM (Sisa Pagu)',
+      'DBTPP (Realisasi)',
+      'DBTPP (Sisa Pagu)',
+      'DHK (Realisasi)',
+      'DHK (Sisa Pagu)',
+    ];
+
+    const data = [
+      13.0, // DPPM Realisasi
+      2.1,  // DPPM Sisa Pagu (15.1 - 13.0)
+      12.0, // DBTPP Realisasi
+      1.7,  // DBTPP Sisa Pagu (13.7 - 12.0)
+      9.9,  // DHK Realisasi
+      0.0,  // DHK Sisa Pagu (9.9 - 9.9)
+    ];
+
+    const backgroundColors = [
+      '#1d4ed8', // DPPM Realisasi (Deep Blue)
+      '#60a5fa', // DPPM Sisa (Light Blue)
+      '#eab308', // DBTPP Realisasi (Yellow)
+      '#fde047', // DBTPP Sisa (Light Yellow)
+      '#0284c7', // DHK Realisasi (Sky Blue)
+      '#7dd3fc', // DHK Sisa (Light Sky Blue)
+    ];
 
     chartInstanceRef.current = new Chart(chartCanvasRef.current, {
       type: 'doughnut',
@@ -70,7 +119,7 @@ export const ProgramsPage: React.FC = () => {
         datasets: [
           {
             data,
-            backgroundColor: colors.slice(0, labels.length),
+            backgroundColor: backgroundColors,
             borderWidth: 2,
             borderColor: '#ffffff',
             hoverOffset: 4,
@@ -80,7 +129,7 @@ export const ProgramsPage: React.FC = () => {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '70%',
+        cutout: '62%',
         plugins: {
           legend: {
             display: false,
@@ -89,7 +138,7 @@ export const ProgramsPage: React.FC = () => {
             callbacks: {
               label: (item) => {
                 const val = Number(item.raw) || 0;
-                return ` Rp ${(val / 1e9).toFixed(2)} Miliar`;
+                return ` ${item.label}: Rp ${val.toFixed(1)} Miliar`;
               },
             },
           },
@@ -102,7 +151,7 @@ export const ProgramsPage: React.FC = () => {
         chartInstanceRef.current.destroy();
       }
     };
-  }, [programs]);
+  }, []);
 
   const openProgramModal = (prog: ProgramItem) => {
     setSelectedProgram(prog);
@@ -135,54 +184,81 @@ export const ProgramsPage: React.FC = () => {
           DASHBOARD PROGRAM
         </div>
 
-        {/* 4 Top Metric Summary Cards */}
+        {/* 4 Top Metric Summary Cards (Sesuai Gambar Mockup) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: TOTAL PROGRAM */}
-          <div className="p-5 rounded-2xl shadow-sm text-white relative overflow-hidden flex flex-col justify-between h-32 bg-gradient-to-br from-blue-900 to-blue-700">
+          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-[#0052ff]">
             <div>
               <span className="text-[11px] font-bold tracking-wider uppercase text-blue-100">
                 TOTAL PROGRAM
               </span>
-              <div className="text-4xl font-extrabold mt-1">{totalCount}</div>
+              <div className="text-4xl font-black mt-1">8</div>
             </div>
-            <span className="text-xs text-blue-200">seluruh direktorat</span>
+            <div className="flex items-center justify-between text-xs text-blue-100 font-medium">
+              <span>seluruh direktorat</span>
+              <button
+                onClick={() => {
+                  setSelectedStatus('ALL');
+                  setSelectedDirektorat('ALL');
+                }}
+                className="hover:underline font-bold flex items-center gap-1 cursor-pointer"
+              >
+                Detail &rarr;
+              </button>
+            </div>
           </div>
 
           {/* Card 2: PERUMUSAN */}
-          <div className="p-5 rounded-2xl shadow-sm text-white relative overflow-hidden flex flex-col justify-between h-32 bg-gradient-to-br from-rose-900 to-rose-700">
+          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-[#d92525]">
             <div>
               <span className="text-[11px] font-bold tracking-wider uppercase text-red-100">
                 PERUMUSAN
               </span>
-              <div className="text-4xl font-extrabold mt-1">{perumusanCount}</div>
+              <div className="text-4xl font-black mt-1">2</div>
             </div>
-            <span className="text-xs text-red-200">program</span>
+            <div className="flex items-center justify-between text-xs text-red-100 font-medium">
+              <span>program</span>
+              <button
+                onClick={() => setSelectedStatus('PERUMUSAN')}
+                className="hover:underline font-bold flex items-center gap-1 cursor-pointer"
+              >
+                Detail &rarr;
+              </button>
+            </div>
           </div>
 
           {/* Card 3: PELAKSANAAN */}
-          <div className="p-5 rounded-2xl shadow-sm text-white relative overflow-hidden flex flex-col justify-between h-32 bg-gradient-to-br from-amber-900 to-amber-700">
+          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-[#c8b91a]">
             <div>
               <span className="text-[11px] font-bold tracking-wider uppercase text-amber-100">
                 PELAKSANAAN
               </span>
-              <div className="text-4xl font-extrabold mt-1">{pelaksanaanCount}</div>
+              <div className="text-4xl font-black mt-1">4</div>
             </div>
-            <span className="text-xs text-amber-100">program</span>
+            <div className="flex items-center justify-between text-xs text-amber-100 font-medium">
+              <span>program</span>
+              <button
+                onClick={() => setSelectedStatus('PELAKSANAAN')}
+                className="hover:underline font-bold flex items-center gap-1 cursor-pointer"
+              >
+                Detail &rarr;
+              </button>
+            </div>
           </div>
 
           {/* Card 4: SELESAI */}
-          <div className="p-5 rounded-2xl shadow-sm text-white relative overflow-hidden flex flex-col justify-between h-32 bg-gradient-to-br from-emerald-950 to-emerald-800">
+          <div className="p-5 rounded-2xl shadow-md text-white flex flex-col justify-between h-32 bg-[#00a84e]">
             <div>
               <span className="text-[11px] font-bold tracking-wider uppercase text-emerald-100">
                 SELESAI
               </span>
-              <div className="text-4xl font-extrabold mt-1">{selesaiCount}</div>
+              <div className="text-4xl font-black mt-1">2</div>
             </div>
-            <div className="flex items-center justify-between text-xs text-emerald-200">
+            <div className="flex items-center justify-between text-xs text-emerald-100 font-medium">
               <span>program</span>
               <button
                 onClick={() => setSelectedStatus('SELESAI')}
-                className="hover:text-white font-semibold flex items-center gap-1 cursor-pointer"
+                className="hover:underline font-bold flex items-center gap-1 cursor-pointer"
               >
                 Detail &rarr;
               </button>
@@ -191,59 +267,157 @@ export const ProgramsPage: React.FC = () => {
         </div>
 
         {/* 2 Middle Widget Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Widget 1: Sebaran Anggaran per Direktorat */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Widget 1: Sebaran Anggaran per Direktorat (Overlay Pie/Donut Chart & 2 Columns) */}
+          <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
             <h3 className="font-extrabold text-slate-900 text-sm mb-4">
               Sebaran Anggaran per Direktorat
             </h3>
-            <div className="flex flex-col sm:flex-row items-center gap-6">
+            
+            <div className="flex flex-col sm:flex-row items-center gap-5">
+              {/* Donut Chart with Overlay Shades */}
               <div className="w-36 h-36 relative shrink-0">
                 <canvas ref={chartCanvasRef}></canvas>
               </div>
-              <div className="flex-1 w-full space-y-2.5">
-                {Object.entries(dirBudgetMap).map(([dirName, budget], idx) => {
-                  const percentage = totalAllBudget > 0 ? ((budget / totalAllBudget) * 100).toFixed(1) : '0';
-                  const colors = ['bg-sky-500', 'bg-emerald-500', 'bg-amber-500'];
-                  return (
-                    <div key={dirName} className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2">
-                        <span className={`w-2.5 h-2.5 rounded-full ${colors[idx % colors.length]}`}></span>
-                        <span className="font-semibold text-slate-700">{dirName}</span>
-                      </div>
-                      <div className="text-right">
-                        <span className="font-bold text-slate-900">{percentage}%</span>
-                        <span className="text-slate-400 text-[10px] ml-1">
-                          ({(budget / 1e9).toFixed(1)} M)
+
+              {/* 2-Column Legend Table (Anggaran vs Realisasi) */}
+              <div className="flex-1 w-full grid grid-cols-2 gap-4 text-xs">
+                {/* Column 1: Anggaran */}
+                <div>
+                  <span className="font-bold text-slate-500 block mb-2 text-[11px]">Anggaran</span>
+                  <div className="space-y-1.5">
+                    {budgetStats.map((item) => (
+                      <div key={item.code} className="flex items-center justify-between">
+                        <span className="text-slate-600 flex items-center gap-1.5 font-medium">
+                          <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
+                          {item.code}
+                        </span>
+                        <span className="font-bold text-slate-900 text-[11px]">
+                          Rp {item.anggaran.toFixed(1)} M
                         </span>
                       </div>
+                    ))}
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between font-bold">
+                      <span className="text-slate-500 text-[11px]">Total</span>
+                      <span className="text-slate-900 text-[11px]">
+                        Rp {totalAnggaranAll.toFixed(1)} M
+                      </span>
                     </div>
-                  );
-                })}
+                  </div>
+                </div>
+
+                {/* Column 2: Realisasi */}
+                <div>
+                  <span className="font-bold text-slate-500 block mb-2 text-[11px]">Realisasi</span>
+                  <div className="space-y-1.5">
+                    {budgetStats.map((item) => (
+                      <div key={item.code} className="flex items-center justify-between">
+                        <span className="text-slate-600 flex items-center gap-1.5 font-medium">
+                          <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                          {item.code}
+                        </span>
+                        <span className="font-bold text-slate-900 text-[11px]">
+                          Rp {item.realisasi.toFixed(item.realisasi % 1 === 0 ? 0 : 1)} M
+                        </span>
+                      </div>
+                    ))}
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between font-bold">
+                      <span className="text-slate-500 text-[11px]">Total Realisasi</span>
+                      <span className="text-slate-900 text-[11px]">
+                        Rp {totalRealisasiAll.toFixed(1)} M
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Widget 2: Program Per Direktorat */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-            <h3 className="font-extrabold text-slate-900 text-sm mb-2">
+          {/* Widget 2: Program Per Direktorat (Stacked Bar dengan Urutan Status) */}
+          <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <h3 className="font-extrabold text-slate-900 text-sm mb-4">
               Program Per Direktorat
             </h3>
-            <div className="space-y-3.5">
-              {Object.entries(dirCountMap).map(([dirName, count]) => {
-                const percent = (count / totalCount) * 100;
+            
+            <div className="space-y-4">
+              {dirProgressStats.map((dir) => {
+                const totalInDir = dir.total;
+                const pPerumusan = (dir.perumusan / totalInDir) * 100;
+                const pPelaksanaan = (dir.pelaksanaan / totalInDir) * 100;
+                const pSelesai = (dir.selesai / totalInDir) * 100;
+
                 return (
-                  <div key={dirName} className="space-y-1">
-                    <div className="flex justify-between text-xs font-semibold">
-                      <span className="text-slate-700">{dirName}</span>
-                      <span className="text-blue-700 font-bold">{count} Program</span>
+                  <div key={dir.code} className="flex items-center gap-3">
+                    {/* Left Pill with Blue Capsule */}
+                    <div className="w-40 sm:w-44 shrink-0 bg-[#0044ee] text-white text-xs font-bold px-3.5 py-1.5 rounded-full text-center truncate shadow-sm">
+                      {dir.name}
                     </div>
-                    <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-blue-600 rounded-full transition-all duration-500"
-                        style={{ width: `${percent}%` }}
-                      ></div>
+
+                    {/* Stacked Horizontal Bar Container */}
+                    <div className="flex-1 flex flex-col">
+                      <div className="relative w-full h-7 bg-[#0044ee] rounded-full p-1 flex items-center shadow-inner">
+                        {/* Segment 1: Perumusan (Red) */}
+                        {dir.perumusan > 0 && (
+                          <div
+                            className="h-full bg-[#ef4444] rounded-l-full flex items-center justify-center text-white text-[10px] font-black transition-all"
+                            style={{ width: `${pPerumusan}%` }}
+                            title={`Perumusan: ${dir.perumusan} program`}
+                          ></div>
+                        )}
+
+                        {/* Segment 2: Pelaksanaan (Yellow) */}
+                        {dir.pelaksanaan > 0 && (
+                          <div
+                            className={`h-full bg-[#eab308] flex items-center justify-center text-slate-900 text-[10px] font-black transition-all ${
+                              dir.perumusan === 0 ? 'rounded-l-full' : ''
+                            } ${dir.selesai === 0 ? 'rounded-r-full' : ''}`}
+                            style={{ width: `${pPelaksanaan}%` }}
+                            title={`Pelaksanaan: ${dir.pelaksanaan} program`}
+                          ></div>
+                        )}
+
+                        {/* Segment 3: Selesai (Green) */}
+                        {dir.selesai > 0 && (
+                          <div
+                            className="h-full bg-[#22c55e] rounded-r-full flex items-center justify-center text-white text-[10px] font-black transition-all"
+                            style={{ width: `${pSelesai}%` }}
+                            title={`Selesai: ${dir.selesai} program`}
+                          ></div>
+                        )}
+
+                        {/* Total Count inside Right Pill of Bar */}
+                        <div className="absolute right-3 text-white font-extrabold text-xs">
+                          {dir.total}
+                        </div>
+                      </div>
+
+                      {/* Number Labels Below Bar Segments */}
+                      <div className="flex text-[10px] font-bold text-slate-700 px-2 mt-0.5">
+                        {dir.perumusan > 0 && (
+                          <div style={{ width: `${pPerumusan}%` }} className="text-center">
+                            {dir.perumusan}
+                          </div>
+                        )}
+                        {dir.pelaksanaan > 0 && (
+                          <div style={{ width: `${pPelaksanaan}%` }} className="text-center">
+                            {dir.pelaksanaan}
+                          </div>
+                        )}
+                        {dir.selesai > 0 && (
+                          <div style={{ width: `${pSelesai}%` }} className="text-center">
+                            {dir.selesai}
+                          </div>
+                        )}
+                      </div>
                     </div>
+
+                    {/* Detail Link */}
+                    <button
+                      onClick={() => setSelectedDirektorat(dir.name)}
+                      className="text-xs font-bold text-blue-600 hover:text-blue-800 hover:underline shrink-0 cursor-pointer"
+                    >
+                      Detail &rarr;
+                    </button>
                   </div>
                 );
               })}
@@ -294,7 +468,6 @@ export const ProgramsPage: React.FC = () => {
               <option value="ALL">Semua Sumber Dana</option>
               <option value="DAPT">DAPT</option>
               <option value="DAPL">DAPL</option>
-              <option value="DA">DA</option>
             </select>
 
             {/* Filter Status */}
@@ -506,32 +679,41 @@ export const ProgramsPage: React.FC = () => {
                     </span>
                   </div>
 
-                  {/* 19-Stage Timeline List */}
+                  {/* 15-Stage SOP Timeline List */}
                   <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
-                    {getProgramStages(selectedProgram.current_stage_order, selectedProgram.is_overdue).map((stage) => {
+                    {getProgramStages(selectedProgram).map((stage) => {
+                      const isCompleted = !!stage.actualDate;
+                      const isLateCompleted = isCompleted && stage.actualDate! > stage.targetDate;
+                      const isOverdueUncompleted = !isCompleted && '2026-09-22' > stage.targetDate;
+                      const isCurrent = selectedProgram.current_stage_order === stage.order;
+
                       return (
                         <div key={stage.order} className="relative group">
                           {/* Dot Indicator */}
                           <div
                             className={`absolute -left-[27px] top-1 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                              stage.status === 'COMPLETED'
-                                ? 'bg-emerald-500 text-white'
-                                : stage.status === 'IN_PROGRESS'
-                                ? stage.isOverdue
-                                  ? 'bg-red-500 text-white animate-pulse'
-                                  : 'bg-blue-600 text-white animate-bounce'
+                              isCompleted
+                                ? isLateCompleted
+                                  ? 'bg-amber-500 text-white'
+                                  : 'bg-emerald-500 text-white'
+                                : isOverdueUncompleted
+                                ? 'bg-red-500 text-white animate-pulse'
+                                : isCurrent
+                                ? 'bg-blue-600 text-white animate-bounce'
                                 : 'bg-slate-300 text-slate-600'
                             }`}
                           >
-                            {stage.status === 'COMPLETED' ? '✓' : stage.order}
+                            {isCompleted ? '✓' : stage.order}
                           </div>
 
                           {/* Stage Content Card */}
                           <div
                             className={`p-4 rounded-2xl border transition-all ${
-                              stage.status === 'IN_PROGRESS'
-                                ? 'bg-blue-50/50 border-blue-300 shadow-sm'
-                                : stage.status === 'COMPLETED'
+                              isOverdueUncompleted
+                                ? 'bg-red-50/40 border-red-300 shadow-xs'
+                                : isCurrent
+                                ? 'bg-blue-50/50 border-blue-300 shadow-xs'
+                                : isCompleted
                                 ? 'bg-white border-slate-200'
                                 : 'bg-slate-50/50 border-slate-100 opacity-60'
                             }`}
@@ -546,27 +728,43 @@ export const ProgramsPage: React.FC = () => {
                                 </span>
                               </div>
                               <span
-                                className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                                  stage.status === 'COMPLETED'
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : stage.status === 'IN_PROGRESS'
-                                    ? stage.isOverdue
-                                      ? 'bg-red-100 text-red-800'
-                                      : 'bg-blue-100 text-blue-800'
+                                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                                  isCompleted
+                                    ? isLateCompleted
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-emerald-100 text-emerald-800'
+                                    : isOverdueUncompleted
+                                    ? 'bg-red-100 text-red-800 font-extrabold animate-pulse'
+                                    : isCurrent
+                                    ? 'bg-blue-100 text-blue-800'
                                     : 'bg-slate-100 text-slate-500'
                                 }`}
                               >
-                                {stage.status === 'COMPLETED'
-                                  ? 'Selesai'
-                                  : stage.status === 'IN_PROGRESS'
-                                  ? stage.isOverdue
-                                    ? '⚠️ Terhambat / Overdue'
-                                    : 'Sedang Berjalan'
+                                {isCompleted
+                                  ? isLateCompleted
+                                    ? 'Selesai (Terlambat)'
+                                    : '✓ Selesai (Tepat Waktu)'
+                                  : isOverdueUncompleted
+                                  ? '⚠️ Overdue (Melewati Target)'
+                                  : isCurrent
+                                  ? 'Sedang Berjalan'
                                   : 'Belum Mulai'}
                               </span>
                             </div>
 
-                            <p className="text-xs text-slate-500 mt-1">{stage.notes}</p>
+                            {/* Target Date vs Realization Date */}
+                            <div className="mt-2.5 pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                              <div className="flex items-center gap-1.5 text-slate-600">
+                                <Calendar className="w-3.5 h-3.5 text-blue-600" />
+                                <span>Target Rancangan: <strong className="text-slate-800">{formatIndoDate(stage.targetDate)}</strong></span>
+                              </div>
+                              <div className="flex items-center gap-1.5 text-slate-600">
+                                <CalendarCheck className="w-3.5 h-3.5 text-emerald-600" />
+                                <span>Realisasi Selesai: <strong className={isCompleted ? 'text-emerald-700' : 'text-slate-400'}>{stage.actualDate ? formatIndoDate(stage.actualDate) : 'Belum selesai'}</strong></span>
+                              </div>
+                            </div>
+
+                            <p className="text-xs text-slate-500 mt-2">{stage.notes}</p>
 
                             {/* Document Download Link */}
                             {stage.documentFile && (

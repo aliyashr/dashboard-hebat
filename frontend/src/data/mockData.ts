@@ -49,22 +49,171 @@ export interface ProgramItem {
 }
 
 export const MASTER_PROGRAM_STAGES: Omit<ProgramStage, 'status' | 'actualDate' | 'isOverdue'>[] = [
-  { order: 1, name: 'Pengusulan RAB Program', category: 'Penyiapan Dokumen', targetDate: '15 Jan 2026', documentFile: 'RAB_Program_2026.xlsx', notes: 'Rencana Anggaran Biaya awal program' },
-  { order: 2, name: 'Penyusunan Dokumen Program (KAK, RAB, Juknis)', category: 'Penyiapan Dokumen', targetDate: '28 Jan 2026', documentFile: 'KAK_Juknis_Program_2026.pdf', notes: 'Draft kerangka acuan kerja & petunjuk teknis' },
-  { order: 3, name: 'Review APIP (Itjen)', category: 'Review', targetDate: '10 Feb 2026', documentFile: 'Catatan_Review_APIP_Itjen.pdf', notes: 'Pemeriksaan kepatuhan tata kelola anggaran' },
-  { order: 4, name: 'Penandatanganan BAK', category: 'Penetapan', targetDate: '18 Feb 2026', documentFile: 'BAK_Kesepakatan_Ditjen_LPDP.pdf', notes: 'Berita Acara Kesepakatan Ditjen & LPDP' },
-  { order: 5, name: 'Review Juknis oleh LPDP', category: 'Review', targetDate: '25 Feb 2026', documentFile: 'Review_Juknis_LPDP.pdf', notes: 'Pemeriksaan substansi juknis penyaluran dana' },
-  { order: 6, name: 'No Objection Letter Juknis', category: 'Penetapan', targetDate: '02 Mar 2026', documentFile: 'NOL_LPDP_Signed.pdf', notes: 'Surat persetujuan resmi dari LPDP' },
-  { order: 7, name: 'SK Dirjen Penetapan Juknis', category: 'Penetapan', targetDate: '08 Mar 2026', documentFile: 'SK_Dirjen_Penetapan_Juknis.pdf', notes: 'Surat Keputusan Direktur Jenderal' },
-  { order: 8, name: 'Call for Proposal', category: 'Sosialisasi', targetDate: '15 Mar 2026', documentFile: 'Pengumuman_Call_for_Proposal.pdf', notes: 'Pembukaan pendaftaran proposal riset nasional' },
-  { order: 9, name: 'Penyampaian Proposal', category: 'Penerimaan', targetDate: '05 Apr 2026', documentFile: null, notes: 'Batas akhir penerimaan berkas pengusul' },
-  { order: 10, name: 'Review Substansi (PMO)', category: 'Review', targetDate: '20 Apr 2026', documentFile: 'Berita_Acara_Review_Substansi.xlsx', notes: 'Penilaian kelayakan ilmiah & komersialisasi' },
-  { order: 11, name: 'Penetapan Penerima', category: 'Penetapan', targetDate: '30 Apr 2026', documentFile: 'Draft_SK_Penerima_Pendanaan.pdf', notes: 'Sidang pleno penentuan peraih pendanaan' },
-  { order: 12, name: 'Review LPDP & No Objection Letter Penerima', category: 'Review', targetDate: '10 Mei 2026', documentFile: 'NOL_Penerima_LPDP.pdf', notes: 'Verifikasi kelayakan administratif dari LPDP' },
-  { order: 13, name: 'SK Penerima (PMO)', category: 'Penetapan', targetDate: '15 Mei 2026', documentFile: 'SK_Dirjen_Penerima_Resmi.pdf', notes: 'Penerbitan SK resmi daftar awardee penelitian' },
-  { order: 14, name: 'Pelaksanaan Program', category: 'Pelaksanaan', targetDate: '01 Jun 2026', documentFile: null, notes: 'Monitoring dan eksekusi riset di perguruan tinggi' },
-  { order: 15, name: 'Selesai', category: 'Selesai', targetDate: '15 Des 2026', documentFile: 'Laporan_Akuntabilitas_Program.pdf', notes: 'Laporan akhir akuntabilitas & penutupan tahun anggaran' },
+  { order: 1, name: 'Pengusulan RAB Program', category: 'Penyiapan Dokumen', targetDate: '2026-01-15', documentFile: 'RAB_Program_2026.xlsx', notes: 'Rencana Anggaran Biaya awal program' },
+  { order: 2, name: 'Penyusunan Dokumen Program (KAK, RAB, Juknis)', category: 'Penyiapan Dokumen', targetDate: '2026-01-28', documentFile: 'KAK_Juknis_Program_2026.pdf', notes: 'Draft kerangka acuan kerja & petunjuk teknis' },
+  { order: 3, name: 'Review APIP (Itjen)', category: 'Review', targetDate: '2026-02-10', documentFile: 'Catatan_Review_APIP_Itjen.pdf', notes: 'Pemeriksaan kepatuhan tata kelola anggaran' },
+  { order: 4, name: 'Penandatanganan BAK', category: 'Penetapan', targetDate: '2026-02-18', documentFile: 'BAK_Kesepakatan_Ditjen_LPDP.pdf', notes: 'Berita Acara Kesepakatan Ditjen & LPDP' },
+  { order: 5, name: 'Review Juknis oleh LPDP', category: 'Review', targetDate: '2026-02-25', documentFile: 'Review_Juknis_LPDP.pdf', notes: 'Pemeriksaan substansi juknis penyaluran dana' },
+  { order: 6, name: 'No Objection Letter Juknis', category: 'Penetapan', targetDate: '2026-03-02', documentFile: 'NOL_LPDP_Signed.pdf', notes: 'Surat persetujuan resmi dari LPDP' },
+  { order: 7, name: 'SK Dirjen Penetapan Juknis', category: 'Penetapan', targetDate: '2026-03-08', documentFile: 'SK_Dirjen_Penetapan_Juknis.pdf', notes: 'Surat Keputusan Direktur Jenderal' },
+  { order: 8, name: 'Call for Proposal', category: 'Sosialisasi', targetDate: '2026-03-15', documentFile: 'Pengumuman_Call_for_Proposal.pdf', notes: 'Pembukaan pendaftaran proposal riset nasional' },
+  { order: 9, name: 'Penyampaian Proposal', category: 'Penerimaan', targetDate: '2026-04-05', documentFile: null, notes: 'Batas akhir penerimaan berkas pengusul' },
+  { order: 10, name: 'Review Substansi (PMO)', category: 'Review', targetDate: '2026-04-20', documentFile: 'Berita_Acara_Review_Substansi.xlsx', notes: 'Penilaian kelayakan ilmiah & komersialisasi' },
+  { order: 11, name: 'Penetapan Penerima', category: 'Penetapan', targetDate: '2026-04-30', documentFile: 'Draft_SK_Penerima_Pendanaan.pdf', notes: 'Sidang pleno penentuan peraih pendanaan' },
+  { order: 12, name: 'Review LPDP & No Objection Letter Penerima', category: 'Review', targetDate: '2026-05-10', documentFile: 'NOL_Penerima_LPDP.pdf', notes: 'Verifikasi kelayakan administratif dari LPDP' },
+  { order: 13, name: 'SK Penerima (PMO)', category: 'Penetapan', targetDate: '2026-05-15', documentFile: 'SK_Dirjen_Penerima_Resmi.pdf', notes: 'Penerbitan SK resmi daftar awardee penelitian' },
+  { order: 14, name: 'Pelaksanaan Program', category: 'Pelaksanaan', targetDate: '2026-10-01', documentFile: null, notes: 'Monitoring dan eksekusi riset di perguruan tinggi' },
+  { order: 15, name: 'Selesai', category: 'Selesai', targetDate: '2026-12-15', documentFile: 'Laporan_Akuntabilitas_Program.pdf', notes: 'Laporan akhir akuntabilitas & penutupan tahun anggaran' },
 ];
+
+export function formatIndoDate(dateStr: string | null | undefined): string {
+  if (!dateStr) return '-';
+  try {
+    const parts = dateStr.split('-');
+    if (parts.length !== 3) return dateStr;
+    const y = parts[0];
+    const m = parseInt(parts[1], 10);
+    const d = parseInt(parts[2], 10);
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+    ];
+    if (m >= 1 && m <= 12) {
+      return `${d} ${months[m - 1]} ${y}`;
+    }
+    return dateStr;
+  } catch {
+    return dateStr;
+  }
+}
+
+export function generateProgramStages(
+  targetYear: number = 2026,
+  customTargetDates?: { [order: number]: string }
+): ProgramStage[] {
+  return MASTER_PROGRAM_STAGES.map((s) => {
+    let target = s.targetDate;
+    if (targetYear !== 2026) {
+      target = target.replace('2026', String(targetYear));
+    }
+    if (customTargetDates && customTargetDates[s.order]) {
+      target = customTargetDates[s.order];
+    }
+    return {
+      ...s,
+      targetDate: target,
+      actualDate: null,
+      status: s.order === 1 ? 'IN_PROGRESS' : 'PENDING',
+      isOverdue: false,
+    };
+  });
+}
+
+export function recalculateProgramState(
+  stages: ProgramStage[],
+  todayStr: string = '2026-09-22'
+): {
+  stages: ProgramStage[];
+  is_overdue: boolean;
+  current_stage_order: number;
+  progress_percentage: number;
+  status: 'Perumusan' | 'Pelaksanaan' | 'Selesai';
+} {
+  let hasOverdue = false;
+  let completedCount = 0;
+  let firstUncompletedOrder = 15;
+  let foundFirstUncompleted = false;
+
+  const evaluatedStages = stages.map((stg) => {
+    let stageStatus: 'COMPLETED' | 'IN_PROGRESS' | 'PENDING' = stg.status;
+    let stageOverdue = false;
+
+    if (stg.actualDate) {
+      stageStatus = 'COMPLETED';
+      completedCount++;
+      // Jika diisi sesudah target rancangan -> terlambat
+      if (stg.actualDate > stg.targetDate) {
+        stageOverdue = true;
+      }
+    } else {
+      if (!foundFirstUncompleted) {
+        stageStatus = 'IN_PROGRESS';
+        firstUncompletedOrder = stg.order;
+        foundFirstUncompleted = true;
+      } else {
+        stageStatus = 'PENDING';
+      }
+
+      // Overdue otomatis jika hari ini telah melewati target rancangan dan belum ada tanggal realisasi
+      if (todayStr > stg.targetDate) {
+        stageOverdue = true;
+        hasOverdue = true;
+      }
+    }
+
+    return {
+      ...stg,
+      status: stageStatus,
+      isOverdue: stageOverdue,
+    };
+  });
+
+  const allCompleted = completedCount === stages.length;
+  const currentOrder = allCompleted ? 15 : firstUncompletedOrder;
+  const progressPercentage = Math.min(100, Math.round((completedCount / stages.length) * 100));
+
+  let status: 'Perumusan' | 'Pelaksanaan' | 'Selesai' = 'Pelaksanaan';
+  if (allCompleted) {
+    status = 'Selesai';
+  } else if (currentOrder <= 7) {
+    status = 'Perumusan';
+  } else {
+    status = 'Pelaksanaan';
+  }
+
+  return {
+    stages: evaluatedStages,
+    is_overdue: hasOverdue,
+    current_stage_order: currentOrder,
+    progress_percentage: progressPercentage,
+    status,
+  };
+}
+
+export function buildMockProgramStages(
+  completedUpToOrder: number,
+  isOverdueCurrent: boolean = false,
+  year: number = 2026
+): ProgramStage[] {
+  return MASTER_PROGRAM_STAGES.map((s) => {
+    const target = s.targetDate.replace('2026', String(year));
+    let actualDate: string | null = null;
+    let status: 'COMPLETED' | 'IN_PROGRESS' | 'PENDING' = 'PENDING';
+    let isOverdue = false;
+
+    if (s.order <= completedUpToOrder) {
+      status = 'COMPLETED';
+      actualDate = target; // Selesai tepat waktu sesuai rancangan
+    } else if (s.order === completedUpToOrder + 1) {
+      status = 'IN_PROGRESS';
+      actualDate = null;
+      if (isOverdueCurrent) {
+        isOverdue = true;
+      }
+    } else {
+      status = 'PENDING';
+      actualDate = null;
+    }
+
+    return {
+      ...s,
+      targetDate: target,
+      actualDate,
+      status,
+      isOverdue,
+    };
+  });
+}
 
 export const MOCK_PROGRAMS: ProgramItem[] = [
   {
@@ -80,6 +229,7 @@ export const MOCK_PROGRAMS: ProgramItem[] = [
     total_proposal_count: 10,
     current_stage_order: 14,
     deskripsi: "Program riset strategis ketahanan dan kedaulatan pangan berbasis inovasi pertanian presisi dan biofortifikasi komoditas lokal nusantara.",
+    stages: buildMockProgramStages(13, false, 2026),
     proposals: [
       {
         no: 1,
@@ -256,6 +406,7 @@ export const MOCK_PROGRAMS: ProgramItem[] = [
     total_proposal_count: 10,
     current_stage_order: 14,
     deskripsi: "Akselerasi kapabilitas periset nasional melalui skema pendanaan riset unggulan individual dan post-doctoral tingkat internasional.",
+    stages: buildMockProgramStages(13, false, 2026),
     proposals: [
       {
         no: 1,
@@ -432,6 +583,7 @@ export const MOCK_PROGRAMS: ProgramItem[] = [
     total_proposal_count: 10,
     current_stage_order: 2,
     deskripsi: "Program percepatan alih teknologi dan komersialisasi paten riset perguruan tinggi bersama mitra industri manufaktur.",
+    stages: buildMockProgramStages(1, false, 2026),
     proposals: [
       {
         no: 1,
@@ -608,6 +760,7 @@ export const MOCK_PROGRAMS: ProgramItem[] = [
     total_proposal_count: 10,
     current_stage_order: 10,
     deskripsi: "Konsorsium riset multinasional Asia Tenggara untuk penanganan bencana hidrometeorologi dan keanekaragaman hayati maritim.",
+    stages: buildMockProgramStages(9, true, 2026),
     proposals: [
       {
         no: 1,
@@ -775,7 +928,7 @@ export const MOCK_PROGRAMS: ProgramItem[] = [
     id: "prog-005",
     nama_program: "Riset Unggulan Strategis AI & Semikonduktor Nasional",
     direktorat: "DPPM",
-    sumber_dana: "DA",
+    sumber_dana: "DAPT",
     status: "Selesai",
     progress_percentage: 100.0,
     is_overdue: false,
@@ -784,6 +937,7 @@ export const MOCK_PROGRAMS: ProgramItem[] = [
     total_proposal_count: 10,
     current_stage_order: 15,
     deskripsi: "Kemandirian teknologi komponen mikroelektronika, chip semikonduktor, dan model bahasa dasar kecerdasan buatan Indonesia.",
+    stages: buildMockProgramStages(15, false, 2026),
     proposals: [
       {
         no: 1,
@@ -949,7 +1103,42 @@ export const MOCK_PROGRAMS: ProgramItem[] = [
   }
 ];
 
-export function getProgramStages(currentOrder: number, isOverdue: boolean): ProgramStage[] {
+export function getProgramStages(
+  progOrOrder: ProgramItem | number,
+  isOverdueFlag?: boolean
+): ProgramStage[] {
+  if (typeof progOrOrder === 'object') {
+    if (progOrOrder.stages && progOrOrder.stages.length > 0) {
+      return progOrOrder.stages;
+    }
+    const currentOrder = progOrOrder.current_stage_order;
+    const isOverdue = progOrOrder.is_overdue;
+    return MASTER_PROGRAM_STAGES.map((s) => {
+      let status: 'COMPLETED' | 'IN_PROGRESS' | 'PENDING' = 'PENDING';
+      let actualDate: string | null = null;
+      let overdueFlag = false;
+
+      if (s.order < currentOrder) {
+        status = 'COMPLETED';
+        actualDate = s.targetDate;
+      } else if (s.order === currentOrder) {
+        status = 'IN_PROGRESS';
+        actualDate = null;
+        if (isOverdue) overdueFlag = true;
+      }
+
+      return {
+        ...s,
+        status,
+        actualDate,
+        isOverdue: overdueFlag,
+      };
+    });
+  }
+
+  const currentOrder = progOrOrder;
+  const isOverdue = !!isOverdueFlag;
+
   return MASTER_PROGRAM_STAGES.map((s) => {
     let status: 'COMPLETED' | 'IN_PROGRESS' | 'PENDING' = 'PENDING';
     let actualDate: string | null = null;
