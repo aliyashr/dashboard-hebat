@@ -1,0 +1,60 @@
+import React from 'react';
+import { TableStateRow } from '../../../components/ui/TableStateRow';
+import type { ProgramListItem } from '../../../types/api';
+import { ProgramTableRow } from './ProgramTableRow';
+
+const COLUMNS: { label: string; className?: string }[] = [
+  { label: 'No', className: 'w-12 text-center' },
+  { label: 'Nama Program' },
+  { label: 'Direktorat' },
+  { label: 'Sumber Dana' },
+  { label: 'Total Anggaran' },
+  { label: 'Status' },
+  { label: 'Progress', className: 'w-28' },
+  { label: 'Aksi', className: 'text-center' },
+];
+
+export const ProgramTable: React.FC<{
+  programs: ProgramListItem[];
+  isLoading: boolean;
+  error: unknown;
+  onRetry: () => void;
+  onOpen: (program: ProgramListItem) => void;
+}> = ({ programs, isLoading, error, onRetry, onOpen }) => {
+  const stateRow = (
+    <TableStateRow
+      colSpan={COLUMNS.length}
+      isLoading={isLoading}
+      error={error}
+      onRetry={onRetry}
+      isEmpty={programs.length === 0}
+      loadingLabel="Memuat daftar program..."
+      emptyClassName="px-6 py-12 text-center text-slate-400"
+      emptyContent="Tidak ada data program yang sesuai dengan filter pencarian."
+    />
+  );
+  const showRows = !isLoading && !error && programs.length > 0;
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-xs">
+            <tr>
+              {COLUMNS.map((col) => (
+                <th key={col.label} className={`px-4 py-3.5${col.className ? ` ${col.className}` : ''}`}>
+                  {col.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {showRows
+              ? programs.map((prog, index) => <ProgramTableRow key={prog.id} program={prog} index={index} onOpen={onOpen} />)
+              : stateRow}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};

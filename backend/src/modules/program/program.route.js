@@ -1,0 +1,24 @@
+// File: program.route.js
+const express = require('express');
+const router = express.Router();
+const programController = require('./program.controller');
+const { verifyToken } = require('../../middlewares/auth.middleware');
+
+router.use(verifyToken);
+
+// ROUTES: PROGRAM DASHBOARD (MODUL 1)
+
+// 1. GET /api/programs/summary - Ringkasan metrik dashboard, grafik direktorat & realisasi
+router.get('/summary', programController.getSummary);
+
+// 2. GET /api/programs - Daftar direktori program tabel bawah (?search, ?direktorat, ?status, ?sumber_dana)
+router.get('/', programController.getProgramsList);
+router.get('/list', programController.getProgramsList); // Alias untuk kompatibilitas
+
+// 3. GET /api/programs/:id/detail - Informasi dasar & total proposal
+router.get('/:id/detail', programController.getProgramDetail);
+
+// 4. GET /api/programs/:id/stages - Timeline vertikal tahapan & lampiran dokumen stage
+router.get('/:id/stages', programController.getProgramStages);
+
+module.exports = router;

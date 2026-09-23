@@ -1,0 +1,435 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ENUMS (Standarisasi Nilai)
+
+enum Role {
+  SUPERVISOR 
+  UPDATER    
+}
+
+enum SumberDana {
+  DAPT 
+  DAPL 
+}
+
+enum ProgramFase {
+  PERUMUSAN
+  BERJALAN
+  SELESAI
+}
+
+enum OutputType {
+  PATEN
+  PUBLIKASI_JURNAL
+  PROTOTIPE
+  LAINNYA
+}
+
+enum TahapPencairan {
+  TAHAP_1 // 70%
+  TAHAP_2 // 30%
+}
+
+// REVISI 1: tidak ada lagi proses "pengajuan" — proposal yang lolos didanai
+// tinggal menunggu jadwal pencairan, tanpa mengajukan permohonan dulu.
+enum StatusPencairan {
+  MENUNGGU_PENCAIRAN
+  VERIFIKASI_PMO
+  DIKEMBALIKAN_PMO
+  VERIFIKASI_LPDP
+  DIKEMBALIKAN_LPDP
+  CAIR_KE_PT
+  CAIR_KE_PENELITI
+}
+
+enum ImportStatus {
+  PROCESSING
+  SUCCESS
+  FAILED
+}
+
+// REVISI 1: pemisah tahap Program vs tahap Proposal — dua daftar tahap
+// yang urutannya beda, disimpan di tabel StageMaster yang sama tapi
+// dibedakan lewat field ini (lihat @@unique([scope, order]) di StageMaster).
+enum StageScope {
+  PROGRAM
+  PROPOSAL
+}
+
+// REVISI 4: jenis dokumen program (KAK, Juknis, RAB)
+enum DocumentType {
+  RAB
+  JUKNIS
+  KAK
+  LAINNYA
+}
+
+// REVISI 4: 3 tahapan dokumen yang bisa diupdate Admin Updater
+enum DocumentStatus {
+  DRAFTING
+  REVIEWED
+  ACCEPTED
+}
+
+// AUTH, USER & LOGGING
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relasi jejak audit
+  dataImports               DataImport[]            @relation("UploadedBy")
+  scheduleRevisions         ProgramStageSchedule[]  @relation("RevisedBy")
+  proposalScheduleRevisions ProposalStageSchedule[] @relation("ProposalScheduleRevisedBy") // REVISI 3
+  proposalStageLogs         ProposalStageHistory[]  @relation("MovedBy")
+  pencairanLogs             Pencairan[]             @relation("UpdatedBy")
+  programStageLogs          ProgramStageHistory[]   @relation("ProgramStageMovedBy")
+  @@map("users")
+}
+
+model DataImport {
+  id           String       @id @default(uuid())
+  filename     String       
+  fileUrl      String?      
+  status       ImportStatus @default(PROCESSING)
+  
+  totalRows    Int          @default(0)
+  // REVISI 5: counter hasil per baris, supaya updater langsung tahu berapa
+  // proposal yang berhasil masuk vs gagal (mis. kolom wajib kosong), tanpa
+  // harus buka errorLog satu-satu.
+  successRows  Int          @default(0)
+  failedRows   Int          @default(0)
+  errorLog     String?      @db.Text    
+
+  // REVISI 5: import selalu untuk satu program tertentu, dan proposal-proposal
+  // yang dihasilkan dari batch ini bisa ditelusuri balik lewat relasi `proposals`.
+  programId    String?
+  program      Program?     @relation(fields: [programId], references: [id], onDelete: SetNull)
+  proposals    Proposal[]
+  
+  uploadedById String
+  uploadedBy   User         @relation("UploadedBy", fields: [uploadedById], references: [id])
+  
+  createdAt    DateTime     @default(now())
+
+  @@index([status])
+  @@index([programId])
+  @@map("data_imports")
+}
+
+// MASTER DATA
+
+// REVISI 1: order sekarang unik PER SCOPE, bukan unik global (lihat
+// @@unique di bawah). Stage master PROGRAM pakai order 2-14, ditambah
+// order 15 "Pelaksanaan" dan order 16 "Selesai". Stage master PROPOSAL
+// pakai order 15-19 (diakhiri "Laporan Akhir" di order 19). Angka 15 & 16
+// boleh muncul di kedua scope karena maknanya beda — program dianggap
+// benar-benar SELESAI hanya kalau proposal-proposalnya sudah mencapai
+// tahap proposal terakhir (Laporan Akhir), bukan sekadar tahap program
+// "Selesai" tercapai sendiri.
+model StageMaster {
+  id       Int        @id @default(autoincrement())
+  order    Int
+  name     String
+  category String?
+  scope    StageScope
+
+  programSchedules  ProgramStageSchedule[]
+  proposalSchedules ProposalStageSchedule[]
+
+  proposalsAtStage Proposal[] @relation("CurrentStage")
+
+  programCurrentStage  Program[] @relation("CurrentProgramStage")
+  programStageHistory  ProgramStageHistory[]
+  proposalHistory      ProposalStageHistory[]
+
+  @@unique([scope, order])
+  @@map("stage_masters")
+}
+
+model ProgramStageHistory {
+  id            String      @id @default(uuid())
+  programId     String
+  program       Program     @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  stageMasterId Int
+  stageMaster   StageMaster @relation(fields: [stageMasterId], references: [id])
+
+  enteredAt DateTime @default(now())
+  exitedAt  DateTime?
+
+  movedById String?
+  movedBy   User? @relation("ProgramStageMovedBy", fields: [movedById], references: [id])
+
+  @@index([programId])
+  @@map("program_stage_histories")
+}
+
+model PerguruanTinggi {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  isPTNBH   Boolean  @default(false)
+  province  String?
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime @default(now())
+
+  proposals Proposal[]
+
+  @@map("perguruan_tinggis")
+}
+
+model ResearchTag {
+  id   String @id @default(uuid())
+  name String @unique
+
+  proposals ProposalTag[]
+
+  @@map("research_tags")
+}
+
+// PROGRAM & JADWAL 
+
+model Program {
+  id             String      @id @default(uuid())
+  name           String
+  direktorat     String
+  sumberDana     SumberDana
+  tahunAnggaran  Int
+  fase           ProgramFase @default(PERUMUSAN)
+  // Pagu anggaran resmi program (opsional). Jika kosong, dashboard memakai
+  // jumlah dana disetujui seluruh proposal sebagai pendekatan.
+  pagu           Decimal?    @db.Decimal(18, 2)
+  deskripsi      String?     @db.Text
+
+  currentStageId         Int?
+  currentStage           StageMaster? @relation("CurrentProgramStage", fields: [currentStageId], references: [id])
+  currentStageEnteredAt  DateTime?
+
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  documents      ProgramDocument[]
+  stageSchedules ProgramStageSchedule[]
+  stageHistory   ProgramStageHistory[]
+  proposals      Proposal[]
+  dataImports    DataImport[]
+
+  @@index([sumberDana])
+  @@index([fase])
+  @@index([tahunAnggaran])
+  @@index([currentStageId])
+  @@map("programs")
+}
+
+// REVISI 4: pelacakan dokumen RAB, Juknis, KAK per program, dengan status
+// drafting -> reviewed -> accepted yang diupdate Admin Updater.
+model ProgramDocument {
+  id        String         @id @default(uuid())
+  programId String
+  program   Program        @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  type      DocumentType
+  status    DocumentStatus @default(DRAFTING)
+  fileUrl   String?
+
+  updatedAt DateTime       @updatedAt
+
+  @@unique([programId, type]) // satu program hanya 1 dokumen aktif per jenis
+  @@map("program_documents")
+}
+
+model ProgramStageSchedule {
+  id            String       @id @default(uuid())
+  programId     String
+  program       Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  stageMasterId Int?
+  stageMaster   StageMaster? @relation(fields: [stageMasterId], references: [id])
+
+  // Kolom dukungan tahapan kustom / tambahan mandiri
+  isCustom       Boolean      @default(false)
+  customName     String?
+  customCategory String?
+  customOrder    Int?
+
+  plannedStart  DateTime
+  plannedEnd    DateTime
+  actualStart   DateTime?
+  actualEnd     DateTime?
+
+  isRevised       Boolean   @default(false)
+  revisionReason  String?
+  revisedAt       DateTime?
+  revisedById     String?
+  revisedBy       User?     @relation("RevisedBy", fields: [revisedById], references: [id])
+
+  attachedDocument StageDocument?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Postgres mengizinkan banyak NULL, jadi tahapan kustom (stageMasterId null)
+  // tetap boleh lebih dari satu per program.
+  @@unique([programId, stageMasterId])
+  @@map("program_stage_schedules")
+}
+
+model StageDocument {
+  id              String               @id @default(uuid())
+  stageScheduleId String               @unique
+  stageSchedule   ProgramStageSchedule @relation(fields: [stageScheduleId], references: [id], onDelete: Cascade)
+  fileName        String
+  fileUrl         String
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@map("stage_documents")
+}
+
+// PROPOSAL & PENDANAAN
+
+model Proposal {
+  id                String   @id @default(uuid())
+  programId         String
+  program           Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  perguruanTinggiId String
+  perguruanTinggi   PerguruanTinggi @relation(fields: [perguruanTinggiId], references: [id])
+
+  judulRiset      String
+  namaPeneliti    String
+  // REVISI 2: danaDiajukan dihapus — tidak ada proses pengajuan dana
+  danaDisetujui   Decimal  @db.Decimal(18, 2)
+  abstrak         String?  @db.Text
+
+  // REVISI 5: field terstruktur di atas tetap dipakai untuk pencarian/filter/
+  // peta. sourceRowData menyimpan SELURUH kolom asli baris Excel apa adanya
+  // (termasuk kolom yang belum punya field khusus, mis. NIDN, fakultas),
+  // supaya halaman proposal bisa langsung tampilkan semua kolom yang ada di
+  // file tanpa updater input ulang satu-satu.
+  sourceRowData   Json?
+  importId        String?
+  import          DataImport? @relation(fields: [importId], references: [id], onDelete: SetNull)
+
+  currentStageId  Int
+  currentStage    StageMaster @relation("CurrentStage", fields: [currentStageId], references: [id])
+  currentStageEnteredAt DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  outputs        ProposalOutput[]
+  tags           ProposalTag[]
+  stageHistory   ProposalStageHistory[]
+  stageSchedules ProposalStageSchedule[] // REVISI 3: jadwal deadline per tahap proposal
+  pencairans     Pencairan[]
+
+  @@index([programId])
+  @@index([currentStageId])
+  @@index([importId])
+  @@map("proposals")
+}
+
+// REVISI 3: jadwal deadline per tahap PROPOSAL — konsepnya sama persis
+// dengan ProgramStageSchedule: updater set plannedEnd waktu proposal
+// "masuk" ke suatu tahap, lalu isi actualStart/actualEnd saat proposal
+// benar-benar pindah tahap. Kalau masih di bawah plannedEnd -> aman/on
+// track. Kalau proposal masih "mogok" di tahap itu setelah plannedEnd
+// lewat -> telat. Revisi deadline (analog NCE) wajib ada alasan.
+model ProposalStageSchedule {
+  id            String      @id @default(uuid())
+  proposalId    String
+  proposal      Proposal    @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  stageMasterId Int
+  stageMaster   StageMaster @relation(fields: [stageMasterId], references: [id])
+
+  plannedStart  DateTime?
+  plannedEnd    DateTime // batas akhir tahap ini untuk proposal
+  actualStart   DateTime?
+  actualEnd     DateTime?
+
+  isRevised      Boolean   @default(false)
+  revisionReason String?
+  revisedAt      DateTime?
+  revisedById    String?
+  revisedBy      User?     @relation("ProposalScheduleRevisedBy", fields: [revisedById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([proposalId, stageMasterId])
+  @@map("proposal_stage_schedules")
+}
+
+model ProposalOutput {
+  id          String     @id @default(uuid())
+  proposalId  String
+  proposal    Proposal   @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  type        OutputType
+  description String?
+
+  @@map("proposal_outputs")
+}
+
+model ProposalTag {
+  proposalId String
+  proposal   Proposal    @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  tagId      String
+  tag        ResearchTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([proposalId, tagId])
+  @@map("proposal_tags")
+}
+
+model ProposalStageHistory {
+  id            String      @id @default(uuid())
+  proposalId    String
+  proposal      Proposal    @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  stageMasterId Int
+  stageMaster   StageMaster @relation(fields: [stageMasterId], references: [id])
+
+  enteredAt DateTime  @default(now())
+  exitedAt  DateTime?
+
+  movedById String?
+  movedBy   User?    @relation("MovedBy", fields: [movedById], references: [id])
+
+  @@index([proposalId])
+  @@map("proposal_stage_histories")
+}
+
+model Pencairan {
+  id         String          @id @default(uuid())
+  proposalId String
+  proposal   Proposal        @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  tahap      TahapPencairan
+  jumlah     Decimal         @db.Decimal(18, 2)
+  status     StatusPencairan @default(MENUNGGU_PENCAIRAN)
+
+  // REVISI 2: tanggalPengajuan dihapus — tidak ada proses pengajuan
+  tanggalCair      DateTime?
+  catatan          String?
+
+  updatedById String?
+  updatedBy   User?    @relation("UpdatedBy", fields: [updatedById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([proposalId, tahap])
+  @@map("pencairans")
+}
