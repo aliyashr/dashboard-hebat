@@ -14,7 +14,7 @@ export const ProposalSummaryCards: React.FC<{ summary?: ProposalSummary; isLoadi
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {cards.map((card) => (
-        <div key={card.label} className="p-5 rounded-2xl shadow-sm text-white flex flex-col justify-between h-32 bg-blue-700">
+        <div key={card.label} className="p-5 rounded-2xl shadow-sm text-white flex flex-col justify-between h-32 bg-gradient-to-br from-[#164fd1] via-[#123da8] to-[#0b286f]">
           <div>
             <span className="text-[11px] font-bold tracking-wider uppercase text-blue-100">{card.label}</span>
             <div className="text-4xl font-extrabold mt-1">{card.value}</div>
