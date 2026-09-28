@@ -124,6 +124,7 @@ describe('Custom Stage Admin Services Testing', () => {
         id: 'sch-stage-1',
         programId: 'prog-1',
         stageMasterId: 1,
+        actualEnd: new Date('2026-01-10'),
       });
 
       prisma.stageDocument.upsert.mockResolvedValue({
@@ -141,6 +142,23 @@ describe('Custom Stage Admin Services Testing', () => {
       expect(prisma.stageDocument.upsert).toHaveBeenCalled();
       expect(result.fileName).toBe('BAK_Kesepakatan_2026.pdf');
       expect(result.fileUrl).toBe('/uploads/BAK_Kesepakatan_2026.pdf');
+    });
+
+    it('FAILED: Menolak unggahan selama tahapan belum selesai', async () => {
+      prisma.programStageSchedule.findFirst.mockResolvedValue({
+        id: 'sch-stage-1',
+        programId: 'prog-1',
+        stageMasterId: 1,
+        actualEnd: null,
+      });
+
+      await expect(
+        adminService.uploadStageDocument('prog-1', 1, {
+          fileName: 'Bukti.pdf',
+          fileUrl: '/uploads/bukti.pdf',
+        })
+      ).rejects.toThrow('Berkas hanya dapat diunggah setelah tahapan selesai.');
+      expect(prisma.stageDocument.upsert).not.toHaveBeenCalled();
     });
 
     it('FAILED: Error jika fileName tidak diberikan', async () => {

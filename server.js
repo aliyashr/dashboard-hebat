@@ -8,6 +8,7 @@ const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const { assertAuthConfiguration } = require('./backend/src/config/auth');
+const prisma = require('./backend/src/config/prisma');
 
 assertAuthConfiguration();
 
@@ -48,6 +49,25 @@ app.use('/api/knowledge', require('./backend/src/modules/knowledge/knowledge.rou
 app.use('/api', (req, res) => res.status(404).json({ message: 'Endpoint tidak ditemukan' }));
 
 // --- Berkas unggahan ----------------------------------------------------------
+app.use('/uploads', async (req, res, next) => {
+  const fileName = path.basename(req.path);
+  if (!fileName || fileName === '.' || fileName === '..') {
+    return res.status(404).json({ message: 'Berkas tidak ditemukan' });
+  }
+
+  try {
+    const document = await prisma.stageDocument.findFirst({
+      where: { fileUrl: `/uploads/${fileName}` },
+      select: { stageSchedule: { select: { actualEnd: true } } },
+    });
+    if (!document?.stageSchedule?.actualEnd) {
+      return res.status(404).json({ message: 'Berkas tidak tersedia sebelum tahapan selesai.' });
+    }
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+});
 app.use('/uploads', express.static(UPLOAD_DIR));
 app.use('/uploads', (req, res) => res.status(404).json({ message: 'Berkas tidak ditemukan' }));
 

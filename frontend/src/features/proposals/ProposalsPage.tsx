@@ -42,7 +42,8 @@ export const ProposalsPage: React.FC = () => {
 
   return (
     <DashboardLayout>
-      <div className="font-scale-up">
+      <div>
+        <div className="font-scale-up">
       <div className="mb-6">
         <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Dashboard & Direktori Proposal Kegiatan</h1>
         <p className="text-xs text-slate-500 mt-1">
@@ -65,10 +66,11 @@ export const ProposalsPage: React.FC = () => {
           <StageStatusCard stages={summary?.stage_stats ?? []} isLoading={summaryQuery.isLoading} />
         </div>
       </section>
+      </div>
 
       {/* 2. Direktori proposal */}
       <section className="mt-8 rounded-3xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6">
-        <div className="text-xs font-bold text-slate-500 tracking-wider uppercase mb-4">PROPOSAL DIRECTORY</div>
+        <div className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-500">PROPOSAL DIRECTORY</div>
         <ProposalFilters
           value={filters}
           onChange={updateFilters}

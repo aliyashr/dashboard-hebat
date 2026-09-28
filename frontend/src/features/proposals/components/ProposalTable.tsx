@@ -7,12 +7,12 @@ import { ProposalTableRow } from './ProposalTableRow';
 const COLUMNS: { label: string; className?: string }[] = [
   { label: 'No', className: 'w-12 text-center' },
   { label: 'Judul Proposal & Ringkasan', className: 'min-w-[280px]' },
-  { label: 'Perguruan Tinggi' },
-  { label: 'Program' },
-  { label: 'Dana Disetujui' },
-  { label: 'Luaran' },
-  { label: 'Status' },
-  { label: 'Aksi', className: 'text-center' },
+  { label: 'Perguruan Tinggi', className: 'min-w-[170px]' },
+  { label: 'Program', className: 'min-w-[150px]' },
+  { label: 'Dana Disetujui', className: 'min-w-[130px]' },
+  { label: 'Luaran', className: 'min-w-[130px]' },
+  { label: 'Status', className: 'w-[220px] min-w-[220px]' },
+  { label: 'Aksi', className: 'w-24 text-center' },
 ];
 
 export const ProposalTable: React.FC<{
@@ -32,8 +32,8 @@ export const ProposalTable: React.FC<{
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
+        <table className="w-full min-w-[1120px] text-left text-sm">
+          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-xs">
             <tr>
               {COLUMNS.map((col) => (
                 <th key={col.label} className={`px-4 py-3.5${col.className ? ` ${col.className}` : ''}`}>

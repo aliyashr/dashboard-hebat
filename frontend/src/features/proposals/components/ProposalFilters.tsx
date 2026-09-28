@@ -18,7 +18,7 @@ export interface ProposalFilterOptions {
 
 const DEFAULT_LUARAN: OutputType[] = ['PATEN', 'PROTOTIPE', 'PUBLIKASI_JURNAL', 'LAINNYA'];
 const selectClass =
-  'bg-white border border-slate-200 text-slate-700 text-xs rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm';
+  'bg-white border border-slate-200 text-slate-700 text-sm rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm';
 
 const FilterSelect: React.FC<{
   value: string;
@@ -54,7 +54,7 @@ export const ProposalFilters: React.FC<{
           placeholder="Cari judul, abstrak, peneliti, PT, program..."
           value={value.search}
           onChange={(e) => onChange({ search: e.target.value })}
-          className="w-full bg-white border border-slate-200 text-slate-800 text-sm rounded-xl pl-9 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+          className="w-full bg-white border border-slate-200 text-slate-800 text-base rounded-xl pl-9 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
         />
         <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3.5" />
       </div>
@@ -81,7 +81,7 @@ export const ProposalFilters: React.FC<{
       />
     </div>
 
-    <div className="w-full text-xs font-semibold text-slate-500 sm:w-auto">
+    <div className="w-full text-sm font-semibold text-slate-500 sm:w-auto">
       Menampilkan <strong className="text-slate-800">{shownCount}</strong> dari {totalCount} proposal
     </div>
   </div>

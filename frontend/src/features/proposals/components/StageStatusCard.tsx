@@ -12,11 +12,11 @@ export const StageStatusCard: React.FC<{ stages: ProposalSummary['stage_stats'];
     {isLoading && <LoadingState />}
     <div className="space-y-2 text-xs">
       {stages.map((stg, i) => (
-        <div key={stg.stage_id} className="flex items-center justify-between gap-3">
-          <span className="text-slate-600 font-medium">
+        <div key={stg.stage_id} className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3">
+          <span className="min-w-0 break-words text-slate-600 font-medium">
             Tahap {i + 1}: {stg.tahap}
           </span>
-          <span className="flex items-center gap-1.5 shrink-0">
+          <span className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
             <span className="font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md" title="Sudah melewati tahap ini">
               {stg.selesai} selesai
             </span>

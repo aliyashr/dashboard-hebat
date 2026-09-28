@@ -941,6 +941,9 @@ async function uploadStageDocument(programId, stageIdentifier, { fileName, fileU
   }
 
   const schedule = await findProgramSchedule(programId, stageIdentifier);
+  if (!schedule.actualEnd) {
+    throw badRequest('Berkas hanya dapat diunggah setelah tahapan selesai.');
+  }
   const previousUrl = schedule.attachedDocument?.fileUrl || null;
 
   const doc = await prisma.stageDocument.upsert({

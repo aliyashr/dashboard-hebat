@@ -1,69 +1,73 @@
 import React from 'react';
 import type { DirektoratProgress } from '../lib/programStats';
 
-/** Satu baris bar bertumpuk: perumusan (merah), pelaksanaan (kuning), selesai (hijau). */
+const STATUS_ITEMS = [
+  {
+    key: 'perumusan',
+    label: 'Perumusan',
+    color: 'bg-gradient-to-r from-[#e64545] via-[#bd2028] to-[#780f19]',
+  },
+  {
+    key: 'pelaksanaan',
+    label: 'Pelaksanaan',
+    color: 'bg-gradient-to-r from-[#d5d936] via-[#a8a914] to-[#626400]',
+  },
+  {
+    key: 'selesai',
+    label: 'Selesai',
+    color: 'bg-gradient-to-r from-[#10b963] via-[#078545] to-[#03572f]',
+  },
+] as const;
+
+/** Bar proporsional dengan jumlah status yang sejajar pada kolom tetap. */
 export const DirektoratProgressRow: React.FC<{ dir: DirektoratProgress; onDetail: () => void }> = ({ dir, onDetail }) => {
-  const pct = (n: number) => (n / dir.total) * 100;
-  const pPerumusan = pct(dir.perumusan);
-  const pPelaksanaan = pct(dir.pelaksanaan);
-  const pSelesai = pct(dir.selesai);
+  const items = STATUS_ITEMS.map((item) => ({ ...item, count: dir[item.key] }));
+  const firstActive = items.findIndex((item) => item.count > 0);
+  const lastActive = items.reduce((lastIndex, item, index) => (item.count > 0 ? index : lastIndex), -1);
 
   return (
-    <div className="flex items-center gap-3">
-      <div className="w-40 sm:w-44 shrink-0 bg-[#0044ee] text-white text-sm font-bold px-3.5 py-1.5 rounded-full text-center truncate shadow-sm">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[minmax(6rem,8rem)_minmax(0,1fr)_auto] sm:gap-x-3">
+      <div className="col-start-1 row-start-1 min-w-0 rounded-full bg-[#0044ee] px-2 py-1.5 text-center text-xs font-bold text-white shadow-sm sm:px-3 sm:text-sm">
         {dir.name}
       </div>
 
-      <div className="flex-1 flex flex-col">
-        <div className="relative w-full h-7 bg-[#0044ee] rounded-full p-1 flex items-center shadow-inner">
-          {dir.perumusan > 0 && (
+      <div className="col-span-2 row-start-2 relative h-7 min-w-0 overflow-hidden rounded-full bg-slate-100 shadow-inner sm:col-span-1 sm:col-start-2 sm:row-start-1">
+        <div className="flex h-full w-full">
+          {items.map((item, index) => (
             <div
-              className="h-full bg-[#ef4444] rounded-l-full flex items-center justify-center text-xs font-black transition-all"
-              style={{ width: `${pPerumusan}%` }}
-              title={`Perumusan: ${dir.perumusan} program`}
-            ></div>
-          )}
-          {dir.pelaksanaan > 0 && (
-            <div
-              className={`h-full bg-[#eab308] flex items-center justify-center text-xs font-black transition-all ${
-                dir.perumusan === 0 ? 'rounded-l-full' : ''
-              } ${dir.selesai === 0 ? 'rounded-r-full' : ''}`}
-              style={{ width: `${pPelaksanaan}%` }}
-              title={`Pelaksanaan: ${dir.pelaksanaan} program`}
-            ></div>
-          )}
-          {dir.selesai > 0 && (
-            <div
-              className="h-full bg-[#22c55e] rounded-r-full flex items-center justify-center text-xs font-black transition-all"
-              style={{ width: `${pSelesai}%` }}
-              title={`Selesai: ${dir.selesai} program`}
-            ></div>
-          )}
-          <div className="absolute right-3 text-white font-extrabold text-sm">{dir.total}</div>
+              key={item.key}
+              className={`h-full min-w-0 transition-all ${item.color} ${
+                index === firstActive ? 'rounded-l-full' : ''
+              } ${index === lastActive ? 'rounded-r-full' : ''}`}
+              style={{ width: `${dir.total > 0 ? (item.count / dir.total) * 100 : 0}%` }}
+              title={`${item.label}: ${item.count} program`}
+            />
+          ))}
         </div>
-
-        {/* Angka di bawah tiap segmen */}
-        <div className="flex text-xs font-bold text-slate-700 px-2 mt-0.5">
-          {[
-            [dir.perumusan, pPerumusan],
-            [dir.pelaksanaan, pPelaksanaan],
-            [dir.selesai, pSelesai],
-          ].map(([count, width], i) =>
-            count > 0 ? (
-              <div key={i} style={{ width: `${width}%` }} className="text-center">
-                {count}
-              </div>
-            ) : null,
-          )}
+        <div className="absolute inset-y-0 right-0 flex items-center bg-slate-900/15 px-2 text-xs font-extrabold tabular-nums text-white">
+          {dir.total}
         </div>
       </div>
 
       <button
+        type="button"
         onClick={onDetail}
-        className="shrink-0 cursor-pointer rounded-md bg-white px-2 py-1 text-sm font-bold text-[#174699] hover:bg-[#102f78] hover:text-white"
+        className="col-start-2 row-start-1 shrink-0 cursor-pointer rounded-md bg-white px-1.5 py-1 text-xs font-bold text-[#174699] hover:bg-[#102f78] hover:text-white sm:col-start-3 sm:row-span-2 sm:px-2 sm:text-sm"
       >
         Detail &rarr;
       </button>
+
+      <div className="col-span-2 row-start-3 grid grid-cols-3 gap-1 sm:col-span-1 sm:col-start-2 sm:row-start-2">
+        {items.map((item) => (
+          <div key={item.key} className="min-w-0 text-center">
+            <div className="flex items-center justify-center gap-1 text-[9px] font-semibold leading-tight text-slate-500 sm:text-[10px]">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${item.color}`} aria-hidden="true" />
+              <span className="truncate">{item.label}</span>
+            </div>
+            <div className="text-xs font-bold tabular-nums text-slate-800">{item.count}</div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 };

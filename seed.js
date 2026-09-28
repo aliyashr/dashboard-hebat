@@ -37,9 +37,10 @@ const PROGRAM_STAGES = [
 const PROPOSAL_STAGES = [
   { order: 16, name: 'Kontrak Pendanaan', category: 'Penetapan' },
   { order: 17, name: 'Pencairan Tahap I (70%)', category: 'Pelaksanaan' },
-  { order: 18, name: 'Pelaksanaan Program & Laporan Kemajuan', category: 'Pelaksanaan' },
-  { order: 19, name: 'Monitoring & Pencairan Tahap II (30%)', category: 'Pelaksanaan' },
-  { order: 20, name: 'Laporan Akhir & Review Keberlanjutan', category: 'Pelaksanaan' },
+  { order: 18, name: 'Pelaksanaan Program', category: 'Pelaksanaan' },
+  { order: 19, name: 'Laporan Kemajuan & Monitoring', category: 'Pelaksanaan' },
+  { order: 20, name: 'Pencairan Tahap II (30%)', category: 'Pelaksanaan' },
+  { order: 21, name: 'Laporan Akhir', category: 'Pelaksanaan' },
 ];
 
 // =========================================================================
@@ -99,7 +100,7 @@ const DUMMY_PROGRAMS = [
   },
   {
     name: 'Pengembangan SDM Peneliti Unggulan',
-    direktorat: 'Bina Talenta Litbang',
+    direktorat: 'DBTPP',
     sumberDana: 'DAPL',
     tahunAnggaran: 2026,
     fase: 'BERJALAN', // Ongoing di tahap 14
@@ -121,7 +122,7 @@ const DUMMY_PROGRAMS = [
   },
   {
     name: 'Hilirisasi Produk Riset ke Industri',
-    direktorat: 'Hilirisasi & Kemitraan',
+    direktorat: 'DHK',
     sumberDana: 'DAPT',
     tahunAnggaran: 2026,
     fase: 'PERUMUSAN', // Tahap Perumusan (Order 2)

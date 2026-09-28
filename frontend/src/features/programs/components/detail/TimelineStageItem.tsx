@@ -57,13 +57,13 @@ export const TimelineStageItem: React.FC<{ stage: ProgramStage; today: string }>
 
       <div className={`p-4 rounded-2xl border transition-all ${cardClass(status)}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-900">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="min-w-0 break-words text-xs font-bold text-slate-900">
               Tahap {stage.stage_no}: {stage.stage_name}
             </span>
-            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">{stage.category}</span>
+            <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{stage.category}</span>
             {stage.is_custom && (
-              <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-extrabold">Tahap Tambahan</span>
+              <span className="shrink-0 rounded bg-purple-100 px-2 py-0.5 text-[10px] font-extrabold text-purple-700">Tahap Tambahan</span>
             )}
           </div>
           <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${badgeClass}`}>{badgeLabel}</span>
@@ -91,7 +91,7 @@ export const TimelineStageItem: React.FC<{ stage: ProgramStage; today: string }>
           <p className="text-xs text-amber-700 mt-2">Target direvisi: {stage.revision_reason}</p>
         )}
 
-        <StageDocumentInfo doc={stage.attached_document} />
+        <StageDocumentInfo doc={stage.attached_document} isCompleted={status.isCompleted} />
       </div>
     </div>
   );

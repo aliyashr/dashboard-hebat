@@ -3,18 +3,17 @@ import { createPortal } from 'react-dom';
 import { useMutation } from '@tanstack/react-query';
 import { Pencil, X } from 'lucide-react';
 import { ErrorState, LoadingState } from '../../../../components/ui/QueryState';
-import { useProgramDetail } from '../../../../hooks/queries';
+import { useProgramDetail, useProgramStages } from '../../../../hooks/queries';
 import { useDirektoratOptions } from '../../../../hooks/useDirektoratOptions';
 import { useInvalidateDashboard } from '../../../../hooks/useInvalidateDashboard';
 import { getErrorMessage } from '../../../../lib/api';
-import { updateProgram, type UpdateProgramInput } from '../../../../services/admin';
+import { updateProgram, updateProgramSchedule, type UpdateProgramInput } from '../../../../services/admin';
+import type { ProgramStage } from '../../../../types/api';
 import { EditProgramForm } from './EditProgramForm';
 import { buildChanges, formFromDetail, validateForm, type ProgramFormState } from './programForm';
 
 /**
- * Modal edit detail induk program (nama, direktorat, sumber dana, tahun, pagu, deskripsi).
- * Hanya field yang berubah yang dikirim ke server (PATCH).
- * Tahapan & status tidak diedit di sini: status dihitung otomatis dari realisasi tahapan.
+ * Modal edit detail program dan progres realisasi setiap tahap.
  */
 export const EditProgramModal: React.FC<{
   programId: string;
@@ -23,6 +22,7 @@ export const EditProgramModal: React.FC<{
   onError?: (message: string) => void;
 }> = ({ programId, onClose, onSaved, onError }) => {
   const detailQuery = useProgramDetail(programId);
+  const stagesQuery = useProgramStages(programId);
   const detail = detailQuery.data;
   const invalidate = useInvalidateDashboard();
   const direktoratOptions = useDirektoratOptions(detail?.direktorat);
@@ -55,6 +55,21 @@ export const EditProgramModal: React.FC<{
     },
   });
 
+  const progressMutation = useMutation({
+    mutationFn: (vars: { stage: ProgramStage; actualEnd: string | null }) =>
+      updateProgramSchedule(programId, vars.stage.schedule_id, { actualEnd: vars.actualEnd }),
+    onSuccess: async (_data, { stage }) => {
+      await invalidate();
+      setError(null);
+      onSaved?.(`Realisasi tahap "${stage.stage_name}" berhasil diperbarui.`);
+    },
+    onError: (err) => {
+      const msg = getErrorMessage(err);
+      setError(msg);
+      onError?.(msg);
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form || !detail) return;
@@ -69,6 +84,12 @@ export const EditProgramModal: React.FC<{
   const setField = <K extends keyof ProgramFormState>(key: K, value: ProgramFormState[K]) => {
     setError(null);
     setForm((f) => (f ? { ...f, [key]: value } : f));
+  };
+
+  const updateStageProgress = (stage: ProgramStage, actualEnd: string | null) => {
+    if (actualEnd === (stage.actual_end?.slice(0, 10) ?? null)) return;
+    setError(null);
+    progressMutation.mutate({ stage, actualEnd });
   };
 
   return createPortal(
@@ -105,9 +126,16 @@ export const EditProgramModal: React.FC<{
             form={form}
             onFieldChange={setField}
             direktoratOptions={direktoratOptions}
+            stages={stagesQuery.data ?? []}
+            stagesLoading={stagesQuery.isLoading}
+            stagesError={stagesQuery.error}
+            onRetryStages={() => stagesQuery.refetch()}
+            savingStageId={progressMutation.variables?.stage.schedule_id ?? null}
+            savingStage={progressMutation.isPending}
+            onUpdateStageProgress={updateStageProgress}
             totalDanaProposal={detail.total_dana_proposal}
             error={error}
-            saving={mutation.isPending}
+            saving={mutation.isPending || progressMutation.isPending}
             onSubmit={handleSubmit}
             onCancel={onClose}
           />

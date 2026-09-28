@@ -409,7 +409,7 @@ async function getProgramStages(programId) {
     }
 
     const doc = schedule.attachedDocument;
-    const attachedDocument = doc
+    const attachedDocument = actualEnd && doc
       ? {
           id: doc.id,
           file_name: doc.fileName,

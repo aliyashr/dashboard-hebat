@@ -34,11 +34,17 @@ export const StageEditorCard: React.FC<{ stage: ProgramStage; today: string; act
         onReviseTarget={(v) => actions.reviseTarget(stage, v)}
         onSetActual={(v) => actions.setActualEnd(stage, v)}
       />
-      <StageDocumentBar
-        doc={stage.attached_document}
-        onUpload={(file) => actions.uploadDocument(stage, file)}
-        onDelete={() => actions.deleteDocument(stage)}
-      />
+      {status.isCompleted ? (
+        <StageDocumentBar
+          doc={stage.attached_document}
+          onUpload={(file) => actions.uploadDocument(stage, file)}
+          onDelete={() => actions.deleteDocument(stage)}
+        />
+      ) : (
+        <p className="mt-3 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+          Berkas bukti tersedia setelah tahap selesai.
+        </p>
+      )}
     </div>
   );
 };

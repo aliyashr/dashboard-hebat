@@ -48,12 +48,12 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
         },
         {
           id: 'prog-2',
-          direktorat: 'Bina Talenta Litbang',
+          direktorat: 'DBTPP',
           proposals: [{ danaDisetujui: 13700000000 }],
         },
         {
           id: 'prog-3',
-          direktorat: 'Hilirisasi & Kemitraan',
+          direktorat: 'DHK',
           proposals: [{ danaDisetujui: 9900000000 }],
         },
       ]);
@@ -72,8 +72,8 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
         status_count: { total: 8, perumusan: 2, ongoing: 4, finished: 2 },
         direktorat_stats: [
           { name: 'DPPM', count: 1, anggaran: 15100000000 },
-          { name: 'Bina Talenta Litbang', count: 1, anggaran: 13700000000 },
-          { name: 'Hilirisasi & Kemitraan', count: 1, anggaran: 9900000000 },
+          { name: 'DBTPP', count: 1, anggaran: 13700000000 },
+          { name: 'DHK', count: 1, anggaran: 9900000000 },
         ],
         anggaran_overlay: {
           total_pagu: 38700000000,
@@ -246,7 +246,11 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
             plannedEnd: yesterday, // Overdue
             actualStart: new Date('2024-03-01'),
             actualEnd: null,
-            attachedDocument: null,
+            attachedDocument: {
+              id: 'doc-uuid-2',
+              fileName: 'Review_APIP.pdf',
+              fileUrl: '/uploads/review_apip.pdf',
+            },
           },
         ],
       };

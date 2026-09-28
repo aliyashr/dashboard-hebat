@@ -91,7 +91,11 @@ describe('Modul Proposal - Unit Testing', () => {
       // Mock stage master scope PROPOSAL
       prisma.stageMaster.findMany.mockResolvedValueOnce([
         { id: 16, order: 16, name: 'Kontrak Pendanaan' },
-        { id: 17, order: 17, name: 'Pencairan Tahap I' },
+        { id: 17, order: 17, name: 'Pencairan Tahap I (70%)' },
+        { id: 18, order: 18, name: 'Pelaksanaan Program' },
+        { id: 19, order: 19, name: 'Laporan Kemajuan & Monitoring' },
+        { id: 21, order: 20, name: 'Pencairan Tahap II (30%)' },
+        { id: 20, order: 21, name: 'Laporan Akhir' },
       ]);
 
       // Mock proposals list for stage calculation
@@ -122,7 +126,11 @@ describe('Modul Proposal - Unit Testing', () => {
         },
         stage_stats: [
           { tahap: 'Kontrak Pendanaan', stage_id: 16, order: 16, selesai: 1, berjalan: 0 },
-          { tahap: 'Pencairan Tahap I', stage_id: 17, order: 17, selesai: 0, berjalan: 1 },
+          { tahap: 'Pencairan Tahap I (70%)', stage_id: 17, order: 17, selesai: 0, berjalan: 1 },
+          { tahap: 'Pelaksanaan Program', stage_id: 18, order: 18, selesai: 0, berjalan: 0 },
+          { tahap: 'Laporan Kemajuan & Monitoring', stage_id: 19, order: 19, selesai: 0, berjalan: 0 },
+          { tahap: 'Pencairan Tahap II (30%)', stage_id: 21, order: 20, selesai: 0, berjalan: 0 },
+          { tahap: 'Laporan Akhir', stage_id: 20, order: 21, selesai: 0, berjalan: 0 },
         ],
       });
     });
@@ -151,7 +159,7 @@ describe('Modul Proposal - Unit Testing', () => {
           },
           currentStage: {
             order: 17,
-            name: 'Pencairan Tahap I',
+            name: 'Pencairan Tahap I (70%)',
           },
         },
       ];

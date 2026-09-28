@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useProgramSummary } from './queries';
 
-export const DEFAULT_DIREKTORAT = ['DPPM', 'Hilirisasi & Kemitraan', 'Bina Talenta Litbang'];
+export const DEFAULT_DIREKTORAT = ['DPPM', 'DBTPP', 'DHK'];
 
 /** Daftar direktorat bawaan + yang sudah ada di database, tanpa duplikat. */
 export function useDirektoratOptions(extra?: string) {

@@ -182,6 +182,22 @@ async function main() {
   });
   assert(bad.status === 400, 'tolak tipe berkas', bad);
 
+  const prematureForm = new FormData();
+  prematureForm.append('file', new Blob(['%PDF-1.4 uji'], { type: 'application/pdf' }), 'Bukti.pdf');
+  const prematureUpload = await call(baseUrl, `/admin/programs/${programId}/stages/${s1.schedule_id}/document`, {
+    method: 'POST',
+    token,
+    form: prematureForm,
+  });
+  assert(prematureUpload.status === 400, 'tolak unggahan sebelum tahap selesai', prematureUpload);
+
+  const completeForUpload = await call(baseUrl, `/admin/programs/${programId}/schedules/${s1.schedule_id}`, {
+    method: 'PUT',
+    token,
+    json: { actualEnd: '2026-01-10' },
+  });
+  assert(completeForUpload.status === 200, 'selesaikan tahap sebelum unggah bukti', completeForUpload.data);
+
   const pdfForm = new FormData();
   pdfForm.append('file', new Blob(['%PDF-1.4 uji'], { type: 'application/pdf' }), 'Bukti RAB.pdf');
   const uploaded = await call(baseUrl, `/admin/programs/${programId}/stages/${s1.schedule_id}/document`, {
@@ -194,6 +210,17 @@ async function main() {
   assert(fs.existsSync(storedPath), 'berkas tersimpan di disk', storedPath);
   const served = await fetch(`${baseUrl.replace('/api', '')}${uploaded.data.data.fileUrl}`);
   assert(served.status === 200, 'berkas bisa diunduh', served.status);
+
+  const reopenStage = await call(baseUrl, `/admin/programs/${programId}/schedules/${s1.schedule_id}`, {
+    method: 'PUT',
+    token,
+    json: { actualEnd: null },
+  });
+  assert(reopenStage.status === 200, 'buka kembali tahap', reopenStage.data);
+  const reopenedTimeline = await call(baseUrl, `/programs/${programId}/stages`, { token });
+  assert(reopenedTimeline.data[0].attached_document === null, 'dokumen disembunyikan untuk tahap yang belum selesai', reopenedTimeline.data[0]);
+  const hiddenDownload = await fetch(`${baseUrl.replace('/api', '')}${uploaded.data.data.fileUrl}`);
+  assert(hiddenDownload.status === 404, 'unduhan ditolak setelah tahap dibuka kembali', hiddenDownload.status);
 
   const removed = await call(baseUrl, `/admin/programs/${programId}/stages/${s1.schedule_id}/document`, {
     method: 'DELETE',

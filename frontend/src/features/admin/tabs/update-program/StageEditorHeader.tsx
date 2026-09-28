@@ -10,24 +10,24 @@ export const StageEditorHeader: React.FC<{
   badgeLabel: string;
   onDeleteCustom: () => void;
 }> = ({ stage: stg, isCompleted, dotClass, badgeClass, badgeLabel, onDeleteCustom }) => (
-  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5 mb-3">
-    <div className="flex items-center gap-2.5">
+    <div className="flex flex-col gap-2 border-b border-slate-100 pb-2.5 mb-3 sm:flex-row sm:items-start sm:justify-between">
+    <div className="flex min-w-0 items-start gap-2.5">
       <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${dotClass}`}>
         {isCompleted ? '✓' : stg.stage_no}
       </span>
-      <div>
-        <span className="text-xs font-extrabold text-slate-900">
+      <div className="min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <span className="break-words text-xs font-extrabold text-slate-900">
           Tahap {stg.stage_no}: {stg.stage_name}
         </span>
-        <span className="ml-2 px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">{stg.category}</span>
+        <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{stg.category}</span>
         {stg.is_custom && (
-          <span className="ml-1.5 px-2 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-extrabold">
+          <span className="shrink-0 rounded bg-purple-100 px-2 py-0.5 text-[10px] font-extrabold text-purple-700">
             Tahap Tambahan
           </span>
         )}
         {stg.is_revised && (
           <span
-            className="ml-1.5 px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold"
+            className="shrink-0 rounded bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800"
             title={stg.revision_reason ?? undefined}
           >
             Target Direvisi
@@ -36,7 +36,7 @@ export const StageEditorHeader: React.FC<{
       </div>
     </div>
 
-    <div className="flex items-center gap-2 self-start sm:self-auto">
+    <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
       <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${badgeClass}`}>{badgeLabel}</span>
       {stg.is_custom && (
         <button
