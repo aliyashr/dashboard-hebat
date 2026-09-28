@@ -9,8 +9,8 @@ export const ResearchFilters: React.FC<{
   onOutputChange: (value: string) => void;
   total: number;
 }> = ({ search, onSearchChange, output, onOutputChange, total }) => (
-  <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-    <div className="relative min-w-[280px] flex-1 max-w-md">
+  <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="relative w-full min-w-0 max-w-md flex-1 sm:min-w-[280px]">
       <input
         type="text"
         placeholder="Cari riset, kata kunci, inovasi, peneliti..."
@@ -21,11 +21,11 @@ export const ResearchFilters: React.FC<{
       <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3.5" />
     </div>
 
-    <div className="flex items-center gap-3">
+    <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-start">
       <select
         value={output}
         onChange={(e) => onOutputChange(e.target.value)}
-        className="bg-white border border-slate-200 text-slate-700 text-xs rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+        className="min-w-0 flex-1 bg-white border border-slate-200 text-slate-700 text-xs rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm sm:flex-none"
       >
         <option value="ALL">Semua Luaran Inovasi</option>
         {Object.entries(OUTPUT_LABELS).map(([value, label]) => (

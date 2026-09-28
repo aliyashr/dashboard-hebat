@@ -6,5 +6,57 @@
   body {
     @apply bg-slate-50 text-slate-900 antialiased selection:bg-brand-500 selection:text-white;
   }
+
+  html,
+  body,
+  #root {
+    @apply min-h-full;
+  }
+
+  body {
+    @apply overflow-x-hidden;
+  }
+}
+
+@layer components {
+  .font-scale-up [class*='text-xs'] {
+    font-size: 0.875rem !important;
+  }
+
+  .font-scale-up [class*='text-[9px]'] {
+    font-size: 0.75rem !important;
+  }
+
+  .font-scale-up [class*='text-[10px]'] {
+    font-size: 0.875rem !important;
+  }
+
+  .font-scale-up [class*='text-[11px]'] {
+    font-size: 1rem !important;
+  }
+
+  .font-scale-up [class*='text-sm'] {
+    font-size: 1rem !important;
+  }
+
+  .font-scale-up [class*='text-base'] {
+    font-size: 1.125rem !important;
+  }
+
+  .font-scale-up [class*='text-lg'] {
+    font-size: 1.25rem !important;
+  }
+
+  .font-scale-up [class*='text-xl'] {
+    font-size: 1.5rem !important;
+  }
+
+  .font-scale-up [class*='text-2xl'] {
+    font-size: 1.875rem !important;
+  }
+
+  .font-scale-up [class*='text-3xl'] {
+    font-size: 2.25rem !important;
+  }
 }
 

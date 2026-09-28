@@ -36,8 +36,9 @@ export const KnowledgePage: React.FC = () => {
 
   return (
     <DashboardLayout>
+      <div className="font-scale-up">
       <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Peta & Knowledge Base Penelitian Strategis</h1>
+        <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Peta & Knowledge Base Penelitian Strategis</h1>
         <p className="text-xs text-slate-500 mt-1">
           Sebaran Institusi Perguruan Tinggi, Pemetaan Topik Riset, dan Direktori Luaran Inovasi
         </p>
@@ -66,7 +67,7 @@ export const KnowledgePage: React.FC = () => {
       <TopicChips topics={topicsQuery.data} selected={selectedTag} onSelect={setSelectedTag} />
 
       {/* 3. Kartu riset */}
-      <section className="bg-slate-200/60 p-6 rounded-3xl border border-slate-200">
+      <section className="rounded-3xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6">
         <ResearchFilters
           search={searchQuery}
           onSearchChange={setSearchQuery}
@@ -87,6 +88,7 @@ export const KnowledgePage: React.FC = () => {
       </section>
 
       {selectedResearch && <ResearchDetailModal research={selectedResearch} onClose={() => setSelectedResearch(null)} />}
+      </div>
     </DashboardLayout>
   );
 };

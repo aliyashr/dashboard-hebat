@@ -1,5 +1,6 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Menu, X } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { SidebarBrand } from './sidebar/SidebarBrand';
 import { SidebarFooter } from './sidebar/SidebarFooter';
@@ -9,6 +10,8 @@ import { SidebarNav } from './sidebar/SidebarNav';
 export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -17,17 +20,54 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
 
   const showAdmin = user?.role === 'UPDATER' || (user?.role as string) === 'ADMIN';
 
+  useEffect(() => {
+    setIsSidebarOpen(false);
+  }, [location.pathname]);
+
   return (
     <div className="flex min-h-screen bg-slate-100/90 text-slate-800 antialiased font-sans">
-      <aside className="w-[292px] bg-gradient-to-b from-[#0d2f78] via-[#174699] to-[#a7d7f4] flex flex-col justify-between shrink-0 z-20 min-h-screen sticky top-0 h-screen overflow-y-auto text-white">
+      <button
+        type="button"
+        aria-label="Tutup menu navigasi"
+        onClick={() => setIsSidebarOpen(false)}
+        className={`fixed inset-0 z-30 bg-slate-950/40 transition-opacity lg:hidden ${
+          isSidebarOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      />
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-[min(292px,85vw)] flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#0d2f78] via-[#174699] to-[#a7d7f4] text-white transition-transform duration-200 lg:sticky lg:top-0 lg:z-20 lg:min-h-screen lg:h-screen lg:w-[292px] lg:shrink-0 lg:translate-x-0 ${
+          isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
         <div className="p-4">
+          <button
+            type="button"
+            aria-label="Tutup menu navigasi"
+            onClick={() => setIsSidebarOpen(false)}
+            className="mb-2 ml-auto flex rounded-lg p-2 text-white/80 transition hover:bg-white/10 hover:text-white lg:hidden"
+          >
+            <X className="h-5 w-5" />
+          </button>
           <SidebarBrand />
           <SidebarNav showAdmin={showAdmin} />
         </div>
         <SidebarFooter user={user} onLogout={handleLogout} />
       </aside>
 
-      <main className="flex-1 min-w-0 p-8 overflow-y-auto">{children}</main>
+      <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <div className="mb-4 flex items-center lg:hidden">
+          <button
+            type="button"
+            aria-label="Buka menu navigasi"
+            onClick={() => setIsSidebarOpen(true)}
+            className="rounded-lg bg-white p-2 text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+        </div>
+        {children}
+      </main>
     </div>
   );
 };

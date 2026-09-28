@@ -42,8 +42,9 @@ export const ProposalsPage: React.FC = () => {
 
   return (
     <DashboardLayout>
+      <div className="font-scale-up">
       <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Dashboard & Direktori Proposal Kegiatan</h1>
+        <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Dashboard & Direktori Proposal Kegiatan</h1>
         <p className="text-xs text-slate-500 mt-1">
           Kementerian Pendidikan Tinggi, Sains, dan Teknologi × Lembaga Pengelola Dana Pendidikan
         </p>
@@ -66,7 +67,7 @@ export const ProposalsPage: React.FC = () => {
       </section>
 
       {/* 2. Direktori proposal */}
-      <section className="mt-8 bg-slate-200/60 p-6 rounded-3xl border border-slate-200">
+      <section className="mt-8 rounded-3xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6">
         <div className="text-xs font-bold text-slate-500 tracking-wider uppercase mb-4">PROPOSAL DIRECTORY</div>
         <ProposalFilters
           value={filters}
@@ -90,6 +91,7 @@ export const ProposalsPage: React.FC = () => {
       </section>
 
       {selectedProposal && <ProposalDetailModal proposal={selectedProposal} onClose={() => setSelectedProposal(null)} />}
+      </div>
     </DashboardLayout>
   );
 };

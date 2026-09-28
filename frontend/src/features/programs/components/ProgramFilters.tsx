@@ -19,9 +19,9 @@ export const ProgramFilters: React.FC<{
   shownCount: number;
   totalCount: number;
 }> = ({ value, onChange, direktoratOptions, shownCount, totalCount }) => (
-  <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-    <div className="flex flex-wrap items-center gap-3 flex-1">
-      <div className="relative min-w-[280px] flex-1 max-w-md">
+  <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+    <div className="flex w-full flex-1 flex-wrap items-center gap-3 sm:w-auto">
+      <div className="relative w-full min-w-0 max-w-md flex-1 sm:min-w-[280px]">
         <input
           type="text"
           placeholder="Cari nama program, deskripsi, direktorat..."
@@ -35,7 +35,7 @@ export const ProgramFilters: React.FC<{
       <select
         value={value.direktorat}
         onChange={(e) => onChange({ direktorat: e.target.value })}
-        className="bg-white border border-slate-200 text-sm rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+        className="w-full bg-white border border-slate-200 text-sm rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm sm:w-auto"
       >
         <option value="ALL">Semua Direktorat</option>
         {direktoratOptions.map((dir) => (
@@ -59,7 +59,7 @@ export const ProgramFilters: React.FC<{
       </select>
     </div>
 
-    <div className="text-sm text-slate-500 font-semibold">
+    <div className="w-full text-sm font-semibold text-slate-500 sm:w-auto">
       Menampilkan <strong className="text-slate-800">{shownCount}</strong> dari {totalCount} program
     </div>
   </div>

@@ -27,10 +27,12 @@ export const AdminUpdaterPage: React.FC = () => {
 
   return (
     <DashboardLayout>
+      <div className="font-scale-up">
       <AdminHeader />
       {notification && <AdminNotification notification={notification} onDismiss={dismiss} />}
       <AdminTabNav tabs={TABS} active={activeTab} onChange={setActiveTab} />
       <ActiveTab notify={notify} />
+      </div>
     </DashboardLayout>
   );
 };

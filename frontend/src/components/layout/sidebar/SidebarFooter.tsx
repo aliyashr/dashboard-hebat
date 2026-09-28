@@ -44,12 +44,9 @@ export const SidebarFooter: React.FC<{ user: AuthUser | null; onLogout: () => vo
 
     <UserCard user={user} />
 
-    <div className="pt-2 text-[10px] text-slate-400 space-y-5 border-t border-slate-100">
-      <p className="font-bold text-slate-600 text-sm">Direktorat Jenderal Riset dan Pengembangan</p>
-      <p className="font-extrabold text-blue-900 text-[10px] leading-tight mt-1 text-lg">
-        Kementerian Pendidikan Tinggi, Sains, dan Teknologi
-      </p>
-      <div className="pt-1 flex items-center gap-5"></div>
+    <div className="flex items-center justify-center gap-4 border-t border-slate-100 pt-4">
+      <img src="/logos/risbang.png" alt="Ditjen Risbang" className="h-10 w-auto max-w-[110px] object-contain" />
+      <img src="/logos/lpdp.png" alt="LPDP" className="h-10 w-auto max-w-[110px] object-contain" />
     </div>
   </div>
 );

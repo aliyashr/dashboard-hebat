@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { ErrorState } from '../../components/ui/QueryState';
 import { usePrograms, useProgramSummary } from '../../hooks/queries';
@@ -22,6 +22,7 @@ export const ProgramsPage: React.FC = () => {
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [modalTab, setModalTab] = useState<ProgramDetailTab>('timeline');
+  const directoryRef = useRef<HTMLElement>(null);
 
   const summaryQuery = useProgramSummary();
   const allProgramsQuery = usePrograms();
@@ -49,10 +50,15 @@ export const ProgramsPage: React.FC = () => {
     setModalTab('timeline');
   };
 
+  const scrollToDirectory = (patch: Partial<ProgramFilterState>) => {
+    updateFilters(patch);
+    directoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <DashboardLayout>
       <div className="mb-6">
-        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Dashboard & Direktori Program</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Dashboard & Direktori Program</h1>
       </div>
 
       {/* 1. Kartu metrik & widget */}
@@ -66,8 +72,8 @@ export const ProgramsPage: React.FC = () => {
         <ProgramSummaryCards
           summary={summary}
           isLoading={summaryQuery.isLoading}
-          onShowAll={() => updateFilters({ status: 'ALL', direktorat: 'ALL' })}
-          onFilterStatus={(status) => updateFilters({ status })}
+          onShowAll={() => scrollToDirectory({ status: 'ALL', direktorat: 'ALL' })}
+          onFilterStatus={(status) => scrollToDirectory({ status })}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -82,13 +88,13 @@ export const ProgramsPage: React.FC = () => {
             isSuccess={allProgramsQuery.isSuccess}
             error={allProgramsQuery.error}
             onRetry={() => allProgramsQuery.refetch()}
-            onSelectDirektorat={(direktorat) => updateFilters({ direktorat })}
+            onSelectDirektorat={(direktorat) => scrollToDirectory({ direktorat })}
           />
         </div>
       </section>
 
       {/* 2. Direktori program */}
-      <section className="mt-8 bg-slate-200/60 p-6 rounded-3xl border border-slate-200">
+      <section ref={directoryRef} className="mt-8 scroll-mt-4 rounded-3xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6">
         <div className="text-sm font-bold text-slate-500 tracking-wider uppercase mb-4">PROGRAM DIRECTORY</div>
         <ProgramFilters
           value={filters}
