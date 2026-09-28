@@ -26,9 +26,9 @@
     "xlsx": "^0.18.5"
   },
   "scripts": {
-    "prestart": "node scripts/build-frontend.js",
+    "prestart": "prisma generate && node scripts/build-frontend.js",
     "start": "node server.js",
-    "build": "node scripts/build-frontend.js --force",
+    "build": "prisma generate && node scripts/build-frontend.js --force",
     "dev": "node server.js",
     "dev:frontend": "npm --prefix frontend run dev",
     "db:migrate": "prisma migrate deploy",
