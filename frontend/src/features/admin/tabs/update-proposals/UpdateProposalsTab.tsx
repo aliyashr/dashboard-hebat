@@ -39,7 +39,7 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
   if (stagesQuery.isError) return <ErrorState error={stagesQuery.error} onRetry={() => stagesQuery.refetch()} />;
 
   return (
-    <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm max-w-5xl space-y-6">
+    <div className="w-full max-w-none space-y-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
