@@ -46,7 +46,7 @@ function buildProposalWhere(filters = {}) {
     output,
     tahun,
   } = filters;
-  const where = {};
+  const where = { archivedAt: null };
   const andConditions = [];
 
   // Filter: search (Global Search dengan operator OR case-insensitive)
@@ -338,8 +338,8 @@ async function getProposalDetail(proposalId) {
     throw badRequest('Proposal ID wajib disertakan.');
   }
 
-  const proposal = await prisma.proposal.findUnique({
-    where: { id: proposalId },
+  const proposal = await prisma.proposal.findFirst({
+    where: { id: proposalId, archivedAt: null },
     include: {
       program: true,
       perguruanTinggi: true,
@@ -435,7 +435,7 @@ async function getProposalFilterOptions() {
       orderBy: { name: 'asc' },
     }),
     prisma.perguruanTinggi.findMany({
-      where: { proposals: { some: {} } },
+      where: { proposals: { some: { archivedAt: null } } },
       select: { name: true },
       orderBy: { name: 'asc' },
     }),

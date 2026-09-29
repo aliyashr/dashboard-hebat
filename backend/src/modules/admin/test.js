@@ -13,7 +13,7 @@ jest.mock('../../config/prisma', () => ({
   proposalStageSchedule: { findUnique: jest.fn(), update: jest.fn(), create: jest.fn(), updateMany: jest.fn() },
   proposalStageHistory: { updateMany: jest.fn(), create: jest.fn() },
   dataImport: { create: jest.fn(), update: jest.fn() },
-  proposal: { count: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+  proposal: { count: jest.fn(), findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
   pencairan: { upsert: jest.fn() },
   programDocument: { upsert: jest.fn() }
 }));
@@ -108,6 +108,39 @@ describe('Admin Services Testing', () => {
     it('404 jika program tidak ditemukan', async () => {
       prisma.program.findUnique.mockResolvedValueOnce(null);
       await expect(adminService.archiveProgram('missing', 'updater-1')).rejects.toMatchObject({ statusCode: 404 });
+    });
+  });
+
+  describe('archiveProposal', () => {
+    it('mengarsipkan proposal tanpa menghapus pencairan atau riwayatnya', async () => {
+      prisma.$transaction.mockImplementation((callback) => callback(prisma));
+      prisma.proposal.findUnique.mockResolvedValueOnce({ id: 'proposal-1', archivedAt: null, archivedById: null });
+      prisma.proposal.updateMany.mockResolvedValueOnce({ count: 1 });
+
+      const result = await adminService.archiveProposal('proposal-1', 'updater-1');
+
+      expect(prisma.proposal.updateMany).toHaveBeenCalledWith({
+        where: { id: 'proposal-1', archivedAt: null },
+        data: expect.objectContaining({ archivedById: 'updater-1', archivedAt: expect.any(Date) }),
+      });
+      expect(result).toMatchObject({ id: 'proposal-1', archivedById: 'updater-1' });
+    });
+
+    it('memperlakukan arsip berulang secara idempoten', async () => {
+      prisma.$transaction.mockImplementation((callback) => callback(prisma));
+      const archivedAt = new Date('2026-09-29T00:00:00.000Z');
+      prisma.proposal.findUnique.mockResolvedValueOnce({ id: 'proposal-1', archivedAt, archivedById: 'updater-1' });
+
+      await expect(adminService.archiveProposal('proposal-1', 'updater-2')).resolves.toEqual({
+        id: 'proposal-1', archivedAt, archivedById: 'updater-1',
+      });
+      expect(prisma.proposal.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('404 jika proposal tidak ditemukan', async () => {
+      prisma.$transaction.mockImplementation((callback) => callback(prisma));
+      prisma.proposal.findUnique.mockResolvedValueOnce(null);
+      await expect(adminService.archiveProposal('missing', 'updater-1')).rejects.toMatchObject({ statusCode: 404 });
     });
   });
 

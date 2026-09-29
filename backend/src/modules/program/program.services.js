@@ -118,6 +118,7 @@ async function getSummary(filters = {}) {
       direktorat: true,
       pagu: true,
       proposals: {
+        where: { archivedAt: null },
         select: {
           danaDisetujui: true,
           pencairans: {
@@ -161,6 +162,7 @@ async function getSummary(filters = {}) {
     where: {
       status: { in: CAIR_STATUSES },
       proposal: {
+        archivedAt: null,
         program: {
           archivedAt: null,
           ...(filters.tahunAnggaran ? { tahunAnggaran: Number(filters.tahunAnggaran) } : {}),
@@ -282,7 +284,7 @@ async function getProgramsList(filter = {}) {
       stageSchedules: {
         include: { stageMaster: { select: { order: true, name: true } } },
       },
-      proposals: { select: { danaDisetujui: true } },
+      proposals: { where: { archivedAt: null }, select: { danaDisetujui: true } },
     },
     orderBy: { createdAt: 'desc' },
   });
@@ -329,6 +331,7 @@ async function getProgramDetail(programId) {
     where: { id: programId, archivedAt: null },
     include: {
       proposals: {
+        where: { archivedAt: null },
         select: {
           id: true,
           danaDisetujui: true,

@@ -13,6 +13,8 @@ import { ProposalDetailModal } from './components/detail/ProposalDetailModal';
 import { PAGE_SIZE } from './lib/proposalStyles';
 import { AdminNotification } from '../admin/components/AdminNotification';
 import { useNotification } from '../admin/hooks/useNotification';
+import { useArchiveProposal } from './useArchiveProposal';
+import { getErrorMessage } from '../../lib/api';
 
 const INITIAL_FILTERS: ProposalFilterState = {
   search: '',
@@ -31,9 +33,9 @@ export const ProposalsPage: React.FC = () => {
 
   const [page, setPage] = useState(1);
   const [selectedProposal, setSelectedProposal] = useState<ProposalListItem | null>(null);
-  const [mockDeletedProposalId, setMockDeletedProposalId] = useState<string | null>(null);
 
   const { notification, notify, dismiss } = useNotification();
+  const archiveMutation = useArchiveProposal();
 
   // Kembali ke halaman 1 setiap kali filter berubah
   useEffect(() => {
@@ -55,30 +57,13 @@ export const ProposalsPage: React.FC = () => {
   const summary = summaryQuery.data;
   const meta = listQuery.data?.meta;
 
-  const visibleProposals = (listQuery.data?.data ?? []).filter(
-    (proposal) => proposal.id !== mockDeletedProposalId
-  );
-
-  const visibleShownCount = Math.max(
-    0,
-    (meta?.total_data ?? 0) - (mockDeletedProposalId ? 1 : 0)
-  );
-
-  const visibleTotalCount = Math.max(
-    0,
-    (summary?.top_stats.total_proposal ?? 0) - (mockDeletedProposalId ? 1 : 0)
-  );
-
-  const handleMockDeleteProposal = (proposal: ProposalListItem) => {
-    setMockDeletedProposalId(proposal.id);
-    setSelectedProposal(null);
-
-    notify('success', 'Proposal berhasil dihapus', {
-      label: 'Undo',
-      onClick: () => {
-        setMockDeletedProposalId(null);
-        notify('success', 'Penghapusan proposal dibatalkan');
+  const handleArchiveProposal = (proposal: ProposalListItem) => {
+    archiveMutation.mutate(proposal.id, {
+      onSuccess: () => {
+        setSelectedProposal(null);
+        notify('success', `Proposal "${proposal.judul_proposal}" berhasil diarsipkan.`);
       },
+      onError: (error) => notify('error', getErrorMessage(error)),
     });
   };
 
@@ -141,12 +126,12 @@ export const ProposalsPage: React.FC = () => {
             value={filters}
             onChange={updateFilters}
             options={optionsQuery.data}
-            shownCount={visibleShownCount}
-            totalCount={visibleTotalCount}
+            shownCount={meta?.total_data ?? 0}
+            totalCount={summary?.top_stats.total_proposal ?? 0}
           />
 
           <ProposalTable
-            proposals={visibleProposals}
+            proposals={listQuery.data?.data ?? []}
             firstRowNumber={(page - 1) * PAGE_SIZE + 1}
             isLoading={listQuery.isLoading}
             isRefreshing={listQuery.isFetching && !listQuery.isLoading}
@@ -163,7 +148,8 @@ export const ProposalsPage: React.FC = () => {
           <ProposalDetailModal
             proposal={selectedProposal}
             onClose={() => setSelectedProposal(null)}
-            onDelete={() => handleMockDeleteProposal(selectedProposal)}
+            onDelete={() => handleArchiveProposal(selectedProposal)}
+            isDeleting={archiveMutation.isPending}
           />
         )}
       </div>

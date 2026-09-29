@@ -14,19 +14,14 @@ export const ProposalDetailModal: React.FC<{
   proposal: ProposalListItem;
   onClose: () => void;
   onDelete: () => void;
-}> = ({ proposal, onClose, onDelete }) => {
+  isDeleting?: boolean;
+}> = ({ proposal, onClose, onDelete, isDeleting = false }) => {
   const detailQuery = useProposalDetail(proposal.id);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const detail = detailQuery.data;
   const info = detail?.informasi;
 
-  const handleMockDelete = () => {
-    console.log('[MOCK DELETE PROPOSAL]', {
-      proposalId: proposal.id,
-      proposalTitle: proposal.judul_proposal,
-    });
-
-    setDeleteOpen(false);
+  const handleArchive = () => {
     onDelete();
   };
 
@@ -71,16 +66,16 @@ export const ProposalDetailModal: React.FC<{
         title="Hapus Proposal?"
         message={
           <>
-            Apakah Anda ingin menghapus proposal{' '}
+            Proposal{' '}
             <strong className="font-bold text-slate-700">
               {proposal.judul_proposal}
-            </strong>
-            ?
+            </strong>{' '}akan diarsipkan dari daftar aktif. Data pencairan dan riwayatnya tetap tersimpan.
           </>
         }
         confirmLabel="Hapus Proposal"
-        onConfirm={handleMockDelete}
+        onConfirm={handleArchive}
         onCancel={() => setDeleteOpen(false)}
+        busy={isDeleting}
       />
     </>
   );

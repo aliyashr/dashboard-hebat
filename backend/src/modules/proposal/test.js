@@ -10,6 +10,7 @@ jest.mock('../../config/prisma', () => ({
     groupBy: jest.fn(),
     findMany: jest.fn(),
     findUnique: jest.fn(),
+    findFirst: jest.fn(),
   },
   stageMaster: {
     findMany: jest.fn(),
@@ -32,6 +33,7 @@ describe('Modul Proposal - Unit Testing', () => {
       const where = proposalService.buildProposalWhere({ search: 'Tempe' });
 
       expect(where).toEqual({
+        archivedAt: null,
         AND: [
           {
             OR: [
@@ -237,7 +239,7 @@ describe('Modul Proposal - Unit Testing', () => {
         ],
       };
 
-      prisma.proposal.findUnique.mockResolvedValueOnce(mockProposal);
+      prisma.proposal.findFirst.mockResolvedValueOnce(mockProposal);
 
       prisma.stageMaster.findMany.mockResolvedValueOnce([
         { id: 16, order: 16, name: 'Kontrak Pendanaan' },
@@ -270,7 +272,7 @@ describe('Modul Proposal - Unit Testing', () => {
     });
 
     it('FAILED: Melempar error 404 jika proposal tidak ditemukan', async () => {
-      prisma.proposal.findUnique.mockResolvedValueOnce(null);
+      prisma.proposal.findFirst.mockResolvedValueOnce(null);
 
       await expect(proposalService.getProposalDetail('unknown-id')).rejects.toThrow(
         'Proposal tidak ditemukan.'

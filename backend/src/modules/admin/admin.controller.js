@@ -14,6 +14,16 @@ async function createProgram(req, res) {
   }
 }
 
+async function archiveProposal(req, res) {
+  try {
+    const result = await adminService.archiveProposal(req.params.proposalId, req.user.userId);
+    res.status(200).json({ message: 'Proposal berhasil diarsipkan', data: result });
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
+  }
+}
+
 // a2. EDIT DETAIL PROGRAM
 async function updateProgram(req, res) {
   try {
@@ -291,6 +301,7 @@ module.exports = {
   createProgram,
   updateProgram,
   archiveProgram,
+  archiveProposal,
   uploadProposals,
   updateProgramStage,
   updateProgramStageRealisasi,

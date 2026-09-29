@@ -121,6 +121,43 @@ async function createProgram({
   });
 }
 
+async function archiveProposal(proposalId, archivedById) {
+  if (!proposalId) throw badRequest('Proposal ID wajib disertakan.');
+
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.proposal.findUnique({
+      where: { id: proposalId },
+      select: { id: true, archivedAt: true, archivedById: true },
+    });
+    if (!existing) throw notFound('Proposal tidak ditemukan.');
+
+    if (existing.archivedAt) {
+      return { id: existing.id, archivedAt: existing.archivedAt, archivedById: existing.archivedById };
+    }
+
+    const archivedAt = new Date();
+    const result = await tx.proposal.updateMany({
+      where: { id: proposalId, archivedAt: null },
+      data: { archivedAt, archivedById },
+    });
+
+    if (result.count === 0) {
+      const archivedProposal = await tx.proposal.findUnique({
+        where: { id: proposalId },
+        select: { id: true, archivedAt: true, archivedById: true },
+      });
+      if (!archivedProposal) throw notFound('Proposal tidak ditemukan.');
+      return {
+        id: archivedProposal.id,
+        archivedAt: archivedProposal.archivedAt,
+        archivedById: archivedProposal.archivedById,
+      };
+    }
+
+    return { id: proposalId, archivedAt, archivedById };
+  });
+}
+
 function buildStageSchedules({ scheduleMode, startDate, stages, stageMasters }) {
   const stageMasterByOrder = new Map(stageMasters.map((sm) => [sm.order, sm]));
 
@@ -1160,6 +1197,7 @@ module.exports = {
   createProgram,
   updateProgram,
   archiveProgram,
+  archiveProposal,
   uploadProposals,
   updateProgramStage,
   updateProgramStageRealisasi,

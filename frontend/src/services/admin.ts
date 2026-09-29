@@ -50,6 +50,11 @@ export async function archiveProgram(programId: string) {
   return data.data as { id: string; archivedAt: string; archivedById: string };
 }
 
+export async function archiveProposal(proposalId: string) {
+  const { data } = await api.delete(`/admin/proposals/${proposalId}`);
+  return data.data as { id: string; archivedAt: string; archivedById: string };
+}
+
 export async function updateProgramSchedule(
   programId: string,
   scheduleId: string,

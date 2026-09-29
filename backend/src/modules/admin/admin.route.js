@@ -39,6 +39,7 @@ router.put('/programs/:programId/documents/:type', adminController.upsertProgram
 // ==========================================
 // ROUTES: PROPOSAL
 // ==========================================
+router.delete('/proposals/:proposalId', adminController.archiveProposal);
 router.put('/proposals/:proposalId/stage', adminController.updateProposalStage);
 router.put('/proposals/bulk-stage', adminController.bulkUpdateProposalStage);
 

@@ -22,6 +22,7 @@ model User {
   proposalStageLogs         ProposalStageHistory[]  @relation("MovedBy")
   proposalScheduleRevisions ProposalStageSchedule[] @relation("ProposalScheduleRevisedBy")
   archivedPrograms          Program[]               @relation("ProgramArchivedBy")
+  archivedProposals         Proposal[]              @relation("ProposalArchivedBy")
 
   @@map("users")
 }
@@ -248,6 +249,8 @@ model Proposal {
   importId              String?
   currentStageId        Int
   currentStageEnteredAt DateTime                @default(now())
+  archivedAt            DateTime?
+  archivedById          String?
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
   pencairans            Pencairan[]
@@ -256,6 +259,7 @@ model Proposal {
   stageSchedules        ProposalStageSchedule[]
   tags                  ProposalTag[]
   currentStage          StageMaster             @relation("CurrentStage", fields: [currentStageId], references: [id])
+  archivedBy            User?                   @relation("ProposalArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
   import                DataImport?             @relation(fields: [importId], references: [id])
   perguruanTinggi       PerguruanTinggi         @relation(fields: [perguruanTinggiId], references: [id])
   program               Program                 @relation(fields: [programId], references: [id], onDelete: Cascade)
@@ -263,6 +267,7 @@ model Proposal {
   @@index([programId])
   @@index([currentStageId])
   @@index([importId])
+  @@index([archivedAt])
   @@map("proposals")
 }
 
