@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { Clock, PlusCircle } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, ArrowRight, Clock, PlusCircle, Search } from 'lucide-react';
 import { ConfirmModal } from '../../../../components/ui/ConfirmModal';
 import { EmptyState, ErrorState, LoadingState } from '../../../../components/ui/QueryState';
 import { usePrograms, useProgramStages } from '../../../../hooks/queries';
 import { formatIndoDate, todayISO } from '../../../../lib/format';
 import { EditProgramModal } from '../../../programs/components/edit/EditProgramModal';
 import { useArchiveProgram } from '../../../programs/useArchiveProgram';
-import { CustomStageModal, type CustomStageDraft, type Notify, ProgramSelect } from '../../shared';
+import { CustomStageModal, type CustomStageDraft, type Notify } from '../../shared';
 import { SelectedProgramCard } from './SelectedProgramCard';
 import { StageEditorCard } from './StageEditorCard';
 import { useProgramStageActions } from './useProgramStageActions';
@@ -19,18 +19,18 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
   const programs = programsQuery.data ?? [];
 
   const [selectedProgramId, setSelectedProgramId] = useState('');
+  const [programSearch, setProgramSearch] = useState('');
   const [customModal, setCustomModal] = useState<CustomStageDraft | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const archiveMutation = useArchiveProgram();
 
-  useEffect(() => {
-    if (!selectedProgramId && programs.length) {
-      setSelectedProgramId(programs[0].id);
-    }
-  }, [programs, selectedProgramId]);
-
   const program = programs.find((p) => p.id === selectedProgramId);
+  const normalizedSearch = programSearch.trim().toLocaleLowerCase('id');
+  const matchingPrograms = programs.filter((item) =>
+    [item.nama_program, item.direktorat, item.sumber_dana, String(item.tahun_pelaksanaan)]
+      .some((value) => value.toLocaleLowerCase('id').includes(normalizedSearch)),
+  );
 
   const stagesQuery = useProgramStages(program?.id);
   const stages = stagesQuery.data ?? [];
@@ -88,25 +88,79 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
         <div>
           <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
             <Clock className="h-5 w-5 text-blue-600" />
-            Update Timeline & Progres Pelaksanaan Program
+            {program ? 'Update Timeline & Progres Program' : 'Pilih Program untuk Diupdate'}
           </h3>
 
           <p className="mt-0.5 text-xs text-slate-500">
-            Status <strong>overdue dihitung otomatis</strong> dari tanggal target.
-            Perubahan target wajib disertai alasan revisi.
+            {program
+              ? <>Status <strong>overdue dihitung otomatis</strong> dari tanggal target. Perubahan target wajib disertai alasan revisi.</>
+              : 'Cari program berdasarkan nama, direktorat, sumber dana, atau tahun anggaran.'}
           </p>
         </div>
 
-        <ProgramSelect
-          programs={programs}
-          value={selectedProgramId}
-          onChange={setSelectedProgramId}
-          label="Pilih Program:"
-        />
+        {program && (
+          <button
+            type="button"
+            onClick={() => setSelectedProgramId('')}
+            className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 sm:self-auto"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Pilih Program Lain
+          </button>
+        )}
       </div>
 
-      {!program && (
-        <EmptyState label="Belum ada program. Buat program baru di tab pertama." />
+      {!program && programs.length === 0 && (
+        <EmptyState label="Belum ada program aktif. Buat program baru di tab pertama." />
+      )}
+
+      {!program && programs.length > 0 && (
+        <section aria-label="Pilih program untuk diupdate" className="space-y-4">
+          <label className="relative block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <span className="sr-only">Cari program</span>
+            <input
+              type="search"
+              value={programSearch}
+              onChange={(event) => setProgramSearch(event.target.value)}
+              placeholder="Cari nama program, direktorat, atau tahun..."
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
+            />
+          </label>
+
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <span className="font-semibold">Program aktif</span>
+            <span>{matchingPrograms.length} dari {programs.length}</span>
+          </div>
+
+          {matchingPrograms.length === 0 ? (
+            <EmptyState label="Tidak ada program yang cocok dengan pencarian." />
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {matchingPrograms.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelectedProgramId(item.id)}
+                  className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-blue-300 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-bold text-slate-900 group-hover:text-blue-800">
+                      {item.nama_program}
+                    </span>
+                    <span className="mt-1 block text-xs text-slate-500">
+                      {item.direktorat} <span aria-hidden="true">·</span> {item.sumber_dana} <span aria-hidden="true">·</span> TA {item.tahun_pelaksanaan}
+                    </span>
+                    <span className="mt-1 block truncate text-xs text-slate-500">
+                      Tahap {item.tahap_aktif?.nomor ?? '-'}: {item.tahap_aktif?.nama ?? 'Belum ada tahapan'}
+                    </span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600" />
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       {program && (
