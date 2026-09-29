@@ -1,25 +1,42 @@
 import React from 'react';
-import { Save } from 'lucide-react';
+import { Save, Trash2 } from 'lucide-react';
 import type { StageMaster } from '../../../../types/api';
 import { StageOptions } from './StageOptions';
 
-/** Bar aksi massal: pilih semua, jumlah terpilih, tahap tujuan, tombol terapkan. */
+/** Bar aksi massal: pilih semua, jumlah terpilih, hapus, tahap tujuan, tombol terapkan. */
 export const BulkActionBar: React.FC<{
   selectedCount: number;
   allSelected: boolean;
   hasProposals: boolean;
   onToggleAll: () => void;
+  onDelete: () => void;
+  deleteDisabled?: boolean;
   stages: StageMaster[];
   stageId: number | '';
   onStageChange: (id: number) => void;
   busy: boolean;
   saving: boolean;
   onApply: () => void;
-}> = ({ selectedCount, allSelected, hasProposals, onToggleAll, stages, stageId, onStageChange, busy, saving, onApply }) => {
+}> = ({
+  selectedCount,
+  allSelected,
+  hasProposals,
+  onToggleAll,
+  onDelete,
+  deleteDisabled = false,
+  stages,
+  stageId,
+  onStageChange,
+  busy,
+  saving,
+  onApply,
+}) => {
   const canApply = selectedCount > 0 && !busy;
+
   return (
     <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-3">
+      {/* Kelompok pilih + hapus */}
+      <div className="flex items-center">
         <button
           onClick={onToggleAll}
           disabled={!hasProposals}
@@ -27,11 +44,23 @@ export const BulkActionBar: React.FC<{
         >
           {allSelected ? 'Batal Pilih Semua' : 'Pilih Semua Proposal'}
         </button>
-        <span className="text-xs font-semibold text-slate-500">
+
+        <span className="px-3 text-xs font-semibold text-slate-500">
           <strong className="text-blue-700">{selectedCount}</strong> proposal dipilih
         </span>
+
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={deleteDisabled}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-red-300 text-xs font-bold text-red-700 hover:bg-red-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          Hapus Proposal
+        </button>
       </div>
 
+      {/* Kelompok update tahap */}
       <div className="flex items-center gap-2">
         <select
           value={stageId}
@@ -40,11 +69,14 @@ export const BulkActionBar: React.FC<{
         >
           <StageOptions stages={stages} />
         </select>
+
         <button
           onClick={onApply}
           disabled={!canApply}
           className={`px-4 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm ${
-            canApply ? 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+            canApply
+              ? 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer'
+              : 'bg-slate-200 text-slate-400 cursor-not-allowed'
           }`}
         >
           <Save className="w-3.5 h-3.5" />

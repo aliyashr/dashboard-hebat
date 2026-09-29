@@ -7,10 +7,16 @@ const Chip: React.FC<{ className: string; children: React.ReactNode }> = ({ clas
   <span className={`px-2.5 py-0.5 rounded-lg ${className} text-xs font-bold`}>{children}</span>
 );
 
-export const ProposalDetailHeader: React.FC<{ proposal: ProposalListItem; tahun?: string; onClose: () => void }> = ({
+export const ProposalDetailHeader: React.FC<{
+  proposal: ProposalListItem;
+  tahun?: string;
+  onClose: () => void;
+  onDelete: () => void;
+}> = ({
   proposal,
   tahun,
   onClose,
+  onDelete,
 }) => (
   <div className="p-6 border-b border-slate-100 flex items-start justify-between bg-slate-50/70">
     <div className="space-y-1">
@@ -30,6 +36,12 @@ export const ProposalDetailHeader: React.FC<{ proposal: ProposalListItem; tahun?
       </div>
       <h2 className="text-base sm:text-lg font-extrabold text-slate-900 mt-2 leading-snug">{proposal.judul_proposal}</h2>
     </div>
+    <button
+      onClick={onDelete}
+      className="px-3 py-2 rounded-xl bg-white border border-red-300 text-red-700 hover:bg-red-50 text-xs font-bold flex items-center gap-1.5 transition"
+    >
+      Hapus
+    </button>
     <button
       onClick={onClose}
       aria-label="Tutup"
