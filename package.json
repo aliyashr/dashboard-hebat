@@ -15,7 +15,7 @@
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
-    "bcrypt": "^6.0.0",
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
@@ -36,9 +36,7 @@
     "test": "jest",
     "test:api": "node tests/api.smoke.js",
     "test:flow": "node tests/api.frontend-flow.js",
-    "postinstall": "prisma generate --schema=backend/src/prisma/schema.prisma",
-    "prestart": "node scripts/build-frontend.js",
-    "start": "node server.js"
+    "postinstall": "prisma generate --schema=backend/src/prisma/schema.prisma"
   },
   "jest": {
     "testPathIgnorePatterns": [
