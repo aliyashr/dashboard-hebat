@@ -12,11 +12,15 @@ import { ProgramSummaryCards } from './components/ProgramSummaryCards';
 import { ProgramTable } from './components/ProgramTable';
 import { ProgramDetailModal, type ProgramDetailTab } from './components/detail/ProgramDetailModal';
 import { buildBudgetStats, buildDirektoratProgress } from './lib/programStats';
+import { AdminNotification } from '../admin/components/AdminNotification';
+import { useNotification } from '../admin/hooks/useNotification';
 
 const INITIAL_FILTERS: ProgramFilterState = { search: '', direktorat: 'ALL', sumberDana: 'ALL', status: 'ALL' };
 
 export const ProgramsPage: React.FC = () => {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const { notification, notify, dismiss } = useNotification();
+  const [mockDeletedProgramId, setMockDeletedProgramId] = useState<string | null>(null);
   const updateFilters = (patch: Partial<ProgramFilterState>) => setFilters((f) => ({ ...f, ...patch }));
   const debouncedSearch = useDebounce(filters.search.trim());
 
@@ -36,6 +40,13 @@ export const ProgramsPage: React.FC = () => {
   const summary = summaryQuery.data;
   const programs = allProgramsQuery.data ?? [];
   const filteredPrograms = filteredQuery.data ?? [];
+  const visiblePrograms = programs.filter(
+    (program) => program.id !== mockDeletedProgramId
+  );
+
+  const visibleFilteredPrograms = filteredPrograms.filter(
+    (program) => program.id !== mockDeletedProgramId
+  ); 
 
   const direktoratOptions = useMemo(() => Array.from(new Set(programs.map((p) => p.direktorat))).sort(), [programs]);
   const budgetStats = useMemo(() => buildBudgetStats(summary), [summary]);
@@ -50,6 +61,19 @@ export const ProgramsPage: React.FC = () => {
     setModalTab('timeline');
   };
 
+  const handleMockDeleteProgram = (program: ProgramListItem) => {
+    setMockDeletedProgramId(program.id);
+    setSelectedId(null);
+
+    notify('success', 'Program berhasil dihapus', {
+      label: 'Undo',
+      onClick: () => {
+        setMockDeletedProgramId(null);
+        notify('success', 'Penghapusan program dibatalkan');
+      },
+    });
+  };
+
   const scrollToDirectory = (patch: Partial<ProgramFilterState>) => {
     updateFilters(patch);
     directoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -57,6 +81,12 @@ export const ProgramsPage: React.FC = () => {
 
   return (
     <DashboardLayout>
+      {notification && (
+        <AdminNotification
+          notification={notification}
+          onDismiss={dismiss}
+        />
+      )}
       <div className="mb-6">
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Dashboard & Direktori Program</h1>
       </div>
@@ -100,11 +130,11 @@ export const ProgramsPage: React.FC = () => {
           value={filters}
           onChange={updateFilters}
           direktoratOptions={direktoratOptions}
-          shownCount={filteredPrograms.length}
-          totalCount={programs.length}
+          shownCount={visibleFilteredPrograms.length}
+          totalCount={visiblePrograms.length}
         />
         <ProgramTable
-          programs={filteredPrograms}
+          programs={visibleFilteredPrograms}
           isLoading={filteredQuery.isLoading}
           error={filteredQuery.error}
           onRetry={() => filteredQuery.refetch()}
@@ -119,6 +149,7 @@ export const ProgramsPage: React.FC = () => {
           tab={modalTab}
           onTabChange={setModalTab}
           onClose={() => setSelectedId(null)}
+          onDelete={() => handleMockDeleteProgram(selectedProgram)}
         />
       )}
     </DashboardLayout>

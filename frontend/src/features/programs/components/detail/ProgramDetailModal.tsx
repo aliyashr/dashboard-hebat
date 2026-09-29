@@ -34,7 +34,8 @@ export const ProgramDetailModal: React.FC<{
   tab: ProgramDetailTab;
   onTabChange: (tab: ProgramDetailTab) => void;
   onClose: () => void;
-}> = ({ program, tab, onTabChange, onClose }) => {
+  onDelete: () => void;
+}> = ({ program, tab, onTabChange, onClose, onDelete }) => {
   const { user } = useAuth();
 
   const [editOpen, setEditOpen] = useState(false);
@@ -51,6 +52,7 @@ export const ProgramDetailModal: React.FC<{
     });
 
     setDeleteOpen(false);
+    onDelete();
   };
 
   return (
