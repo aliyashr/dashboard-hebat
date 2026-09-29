@@ -7,9 +7,12 @@ export default defineConfig({
   schema: "backend/src/prisma/schema.prisma",
   migrations: {
     path: "backend/src/prisma/migrations",
+    seed: "node seed.js",
   },
   datasource: {
     url: process.env["DATABASE_URL"],
   },
 });
+
+
 
