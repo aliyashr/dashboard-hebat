@@ -17,11 +17,12 @@ const FRONTEND_DIST = path.join(__dirname, 'frontend', 'dist'); // hasil `npm ru
 const UPLOAD_DIR = path.join(__dirname, 'uploads'); // berkas unggahan updater + contoh dari seed
 
 const app = express();
+app.set('trust proxy', 1);
 
 // --- CORS -------------------------------------------------------------------
 // Origin di CORS_ORIGIN diizinkan (mis. Vite dev server :5173). Permintaan dari
 // origin yang sama dengan server (UI React yang disajikan Express) selalu diizinkan.
-const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:3000,http://localhost:5173')
+const allowedOrigins = (process.env.CORS_ORIGIN || 'https://golden-sawine-cced66.netlify.app/login')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);

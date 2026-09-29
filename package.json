@@ -35,7 +35,10 @@
     "db:seed": "node seed.js",
     "test": "jest",
     "test:api": "node tests/api.smoke.js",
-    "test:flow": "node tests/api.frontend-flow.js"
+    "test:flow": "node tests/api.frontend-flow.js",
+    "postinstall": "prisma generate --schema=backend/src/prisma/schema.prisma",
+    "prestart": "node scripts/build-frontend.js",
+    "start": "node server.js"
   },
   "jest": {
     "testPathIgnorePatterns": [
