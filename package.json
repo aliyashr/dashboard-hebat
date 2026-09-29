@@ -28,7 +28,7 @@
   "scripts": {
     "prestart": "node scripts/build-frontend.js",
     "start": "node server.js",
-    "build": "prisma generate && prisma migrate deploy && node seed.js && npm --prefix frontend install && npm --prefix frontend run build && node scripts/build-frontend.js --force",
+    "build": "node scripts/build-frontend.js --force",
     "dev": "node server.js",
     "dev:frontend": "npm --prefix frontend run dev",
     "db:migrate": "prisma migrate deploy",
