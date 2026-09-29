@@ -270,26 +270,26 @@ async function main() {
   const updaterPass = await bcrypt.hash('updater123', 10);
 
   const supervisor = await prisma.user.upsert({
-    where: { email: 'supervisor@lpdp.go.id' },
-    update: {},
-    create: {
-      name: 'Admin Supervisor',
-      email: 'supervisor@lpdp.go.id',
-      passwordHash: supervisorPass,
-      role: 'SUPERVISOR',
-    },
-  });
+  where: { email: 'supervisor@lpdp.go.id' },
+  update: { passwordHash: supervisorPass, name: 'Admin Supervisor', role: 'SUPERVISOR', isActive: true },
+  create: {
+    name: 'Admin Supervisor',
+    email: 'supervisor@lpdp.go.id',
+    passwordHash: supervisorPass,
+    role: 'SUPERVISOR',
+  },
+});
 
-  const updater = await prisma.user.upsert({
-    where: { email: 'updater@lpdp.go.id' },
-    update: {},
-    create: {
-      name: 'Admin Updater',
-      email: 'updater@lpdp.go.id',
-      passwordHash: updaterPass,
-      role: 'UPDATER',
-    },
-  });
+const updater = await prisma.user.upsert({
+  where: { email: 'updater@lpdp.go.id' },
+  update: { passwordHash: updaterPass, name: 'Admin Updater', role: 'UPDATER', isActive: true },
+  create: {
+    name: 'Admin Updater',
+    email: 'updater@lpdp.go.id',
+    passwordHash: updaterPass,
+    role: 'UPDATER',
+  },
+});
 
   // 3. Seed Master PT
   console.log('3. Seeding Perguruan Tinggi...');
