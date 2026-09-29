@@ -20,6 +20,7 @@ router.get('/stage-masters', adminController.getStageMasters);
 // ==========================================
 router.post('/programs', adminController.createProgram);
 router.patch('/programs/:programId', adminController.updateProgram);
+router.delete('/programs/:programId', adminController.archiveProgram);
 router.post('/programs/:programId/custom-stage', adminController.addCustomProgramStage);
 router.delete('/programs/:programId/custom-stage/:stageScheduleId', adminController.deleteCustomProgramStage);
 router.post('/programs/:programId/proposals/upload', excelUpload, adminController.uploadProposals);

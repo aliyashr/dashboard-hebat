@@ -45,6 +45,11 @@ export async function updateProgram(programId: string, input: UpdateProgramInput
   return data.data as { id: string; name: string };
 }
 
+export async function archiveProgram(programId: string) {
+  const { data } = await api.delete(`/admin/programs/${programId}`);
+  return data.data as { id: string; archivedAt: string; archivedById: string };
+}
+
 export async function updateProgramSchedule(
   programId: string,
   scheduleId: string,

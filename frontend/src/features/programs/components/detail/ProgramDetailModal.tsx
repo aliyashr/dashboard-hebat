@@ -35,7 +35,8 @@ export const ProgramDetailModal: React.FC<{
   onTabChange: (tab: ProgramDetailTab) => void;
   onClose: () => void;
   onDelete: () => void;
-}> = ({ program, tab, onTabChange, onClose, onDelete }) => {
+  isDeleting?: boolean;
+}> = ({ program, tab, onTabChange, onClose, onDelete, isDeleting = false }) => {
   const { user } = useAuth();
 
   const [editOpen, setEditOpen] = useState(false);
@@ -45,13 +46,7 @@ export const ProgramDetailModal: React.FC<{
 
   const canEdit = user?.role === 'UPDATER';
 
-  const handleMockDelete = () => {
-    console.log('[MOCK DELETE PROGRAM]', {
-      programId: program.id,
-      programName: program.nama_program,
-    });
-
-    setDeleteOpen(false);
+  const handleArchive = () => {
     onDelete();
   };
 
@@ -119,16 +114,16 @@ export const ProgramDetailModal: React.FC<{
         title="Hapus Program?"
         message={
           <>
-            Apakah Anda ingin menghapus program{' '}
+            Program{' '}
             <strong className="font-bold text-slate-700">
               {program.nama_program}
-            </strong>
-            ?
+            </strong>{' '}akan diarsipkan dan disembunyikan dari daftar aktif serta katalog publik. Data dan riwayatnya tetap tersimpan.
           </>
         }
         confirmLabel="Hapus Program"
-        onConfirm={handleMockDelete}
+        onConfirm={handleArchive}
         onCancel={() => setDeleteOpen(false)}
+        busy={isDeleting}
       />
     </>
   );

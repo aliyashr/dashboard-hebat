@@ -96,7 +96,7 @@ function resolveAnggaran(program) {
  */
 async function getSummary(filters = {}) {
   const now = new Date();
-  const where = {};
+  const where = { archivedAt: null };
 
   if (filters.tahunAnggaran) {
     where.tahunAnggaran = Number(filters.tahunAnggaran);
@@ -160,9 +160,12 @@ async function getSummary(filters = {}) {
     _sum: { jumlah: true },
     where: {
       status: { in: CAIR_STATUSES },
-      ...(filters.tahunAnggaran
-        ? { proposal: { program: { tahunAnggaran: Number(filters.tahunAnggaran) } } }
-        : {}),
+      proposal: {
+        program: {
+          archivedAt: null,
+          ...(filters.tahunAnggaran ? { tahunAnggaran: Number(filters.tahunAnggaran) } : {}),
+        },
+      },
     },
   });
 
@@ -242,7 +245,7 @@ function evaluateSchedules(schedules, now = new Date()) {
 async function getProgramsList(filter = {}) {
   const { search, direktorat, status, sumber_dana, sumberDana, tahunAnggaran } = filter;
   const now = new Date();
-  const where = {};
+  const where = { archivedAt: null };
 
   if (search) {
     where.OR = [
@@ -322,8 +325,8 @@ async function getProgramDetail(programId) {
     throw badRequest('Program ID wajib disertakan.');
   }
 
-  const program = await prisma.program.findUnique({
-    where: { id: programId },
+  const program = await prisma.program.findFirst({
+    where: { id: programId, archivedAt: null },
     include: {
       proposals: {
         select: {
@@ -366,8 +369,8 @@ async function getProgramStages(programId) {
 
   const now = new Date();
 
-  const program = await prisma.program.findUnique({
-    where: { id: programId },
+  const program = await prisma.program.findFirst({
+    where: { id: programId, archivedAt: null },
     include: {
       stageSchedules: {
         include: {

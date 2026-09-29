@@ -21,6 +21,7 @@ model User {
   scheduleRevisions         ProgramStageSchedule[]  @relation("RevisedBy")
   proposalStageLogs         ProposalStageHistory[]  @relation("MovedBy")
   proposalScheduleRevisions ProposalStageSchedule[] @relation("ProposalScheduleRevisedBy")
+  archivedPrograms          Program[]               @relation("ProgramArchivedBy")
 
   @@map("users")
 }
@@ -106,19 +107,24 @@ model Program {
   sumberDana            SumberDana
   tahunAnggaran         Int
   fase                  ProgramFase            @default(PERUMUSAN)
+  archivedAt            DateTime?
+  archivedById          String?
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
   currentStageEnteredAt DateTime?
   currentStageId        Int?
   pagu                  Decimal?               @db.Decimal(18, 2)
   deskripsi             String?
+  catalog               ProgramCatalog?
   dataImports           DataImport[]
   documents             ProgramDocument[]
   stageHistory          ProgramStageHistory[]
   stageSchedules        ProgramStageSchedule[]
+  archivedBy            User?                  @relation("ProgramArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
   currentStage          StageMaster?           @relation("CurrentProgramStage", fields: [currentStageId], references: [id])
   proposals             Proposal[]
 
+  @@index([archivedAt])
   @@index([sumberDana])
   @@index([fase])
   @@index([tahunAnggaran])
@@ -139,30 +145,82 @@ model ProgramDocument {
   @@map("program_documents")
 }
 
+model ProgramCatalog {
+  id                  String                   @id @default(uuid())
+  programId           String                   @unique
+  publicationStatus   CatalogPublicationStatus @default(DRAFT)
+  organizer           CatalogOrganizer?
+  organizerUnit       String?
+  categoryId          String?
+  summary             String?                  @db.Text
+  fundingDescription  String?                  @db.Text
+  durationDescription String?
+  applicationChannel  String?
+  applicationUrl      String?
+  guideUrl            String?
+  publishedAt         DateTime?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+  program             Program                  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  category            ProgramCatalogCategory?  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  items               ProgramCatalogItem[]
+
+  @@index([publicationStatus])
+  @@index([organizer])
+  @@index([categoryId])
+  @@map("program_catalogs")
+}
+
+model ProgramCatalogCategory {
+  id        String           @id @default(uuid())
+  name      String           @unique
+  slug      String           @unique
+  sortOrder Int              @default(0)
+  isActive  Boolean          @default(true)
+  catalogs  ProgramCatalog[]
+
+  @@index([isActive, sortOrder])
+  @@map("program_catalog_categories")
+}
+
+model ProgramCatalogItem {
+  id        String                 @id @default(uuid())
+  catalogId String
+  type      ProgramCatalogItemType
+  content   String                 @db.Text
+  sortOrder Int                    @default(0)
+  catalog   ProgramCatalog         @relation(fields: [catalogId], references: [id], onDelete: Cascade)
+
+  @@unique([catalogId, type, sortOrder])
+  @@map("program_catalog_items")
+}
+
 model ProgramStageSchedule {
-  id               String         @id @default(uuid())
-  programId        String
-  stageMasterId    Int?
-  plannedStart     DateTime
-  plannedEnd       DateTime
-  actualStart      DateTime?
-  actualEnd        DateTime?
-  isRevised        Boolean        @default(false)
-  revisionReason   String?
-  revisedAt        DateTime?
-  revisedById      String?
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
-  isCustom         Boolean        @default(false)
-  customName       String?
-  customCategory   String?
-  customOrder      Int?
-  program          Program        @relation(fields: [programId], references: [id], onDelete: Cascade)
-  revisedBy        User?          @relation("RevisedBy", fields: [revisedById], references: [id])
-  stageMaster      StageMaster?   @relation(fields: [stageMasterId], references: [id])
-  attachedDocument StageDocument?
+  id                 String         @id @default(uuid())
+  programId          String
+  stageMasterId      Int?
+  plannedStart       DateTime
+  plannedEnd         DateTime
+  applicationOpensAt DateTime?
+  actualStart        DateTime?
+  actualEnd          DateTime?
+  isRevised          Boolean        @default(false)
+  revisionReason     String?
+  revisedAt          DateTime?
+  revisedById        String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  isCustom           Boolean        @default(false)
+  customName         String?
+  customCategory     String?
+  customOrder        Int?
+  program            Program        @relation(fields: [programId], references: [id], onDelete: Cascade)
+  revisedBy          User?          @relation("RevisedBy", fields: [revisedById], references: [id])
+  stageMaster        StageMaster?   @relation(fields: [stageMasterId], references: [id])
+  attachedDocument   StageDocument?
 
   @@unique([programId, stageMasterId])
+  @@index([stageMasterId, plannedStart, plannedEnd])
   @@map("program_stage_schedules")
 }
 
@@ -343,4 +401,21 @@ enum DocumentStatus {
   DRAFTING
   REVIEWED
   ACCEPTED
+}
+
+enum CatalogPublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum CatalogOrganizer {
+  RISBANG
+  BRIN
+}
+
+enum ProgramCatalogItemType {
+  OBJECTIVE
+  OUTPUT
+  REQUIREMENT
 }

@@ -8,6 +8,7 @@ jest.mock('../backend/src/config/prisma', () => ({
     count: jest.fn(),
     findMany: jest.fn(),
     findUnique: jest.fn(),
+    findFirst: jest.fn(),
   },
   proposal: {
     aggregate: jest.fn(),
@@ -133,6 +134,7 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
       expect(prisma.program.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
+            archivedAt: null,
             sumberDana: 'DAPT',
           }),
         })
@@ -185,7 +187,7 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
         ],
       };
 
-      prisma.program.findUnique.mockResolvedValueOnce(mockProgram);
+      prisma.program.findFirst.mockResolvedValueOnce(mockProgram);
 
       const result = await programService.getProgramDetail('prog-uuid-1');
 
@@ -203,7 +205,7 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
     });
 
     it('FAILED: Melempar error 404 jika program tidak ditemukan', async () => {
-      prisma.program.findUnique.mockResolvedValueOnce(null);
+      prisma.program.findFirst.mockResolvedValueOnce(null);
 
       await expect(programService.getProgramDetail('unknown-id')).rejects.toThrow(
         'Program tidak ditemukan.'
@@ -247,7 +249,7 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
         ],
       };
 
-      prisma.program.findUnique.mockResolvedValueOnce(mockProgram);
+      prisma.program.findFirst.mockResolvedValueOnce(mockProgram);
 
       const result = await programService.getProgramStages('prog-1');
 

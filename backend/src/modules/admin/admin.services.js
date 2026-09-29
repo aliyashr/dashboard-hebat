@@ -249,6 +249,48 @@ async function updateProgram(programId, body = {}) {
   return { ...updated, pagu: updated.pagu === null ? null : Number(updated.pagu) };
 }
 
+async function archiveProgram(programId, archivedById) {
+  if (!programId) throw badRequest('Program ID wajib disertakan.');
+
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.program.findUnique({
+      where: { id: programId },
+      select: { id: true, archivedAt: true, archivedById: true },
+    });
+    if (!existing) throw notFound('Program tidak ditemukan.');
+
+    if (existing.archivedAt) {
+      return { id: existing.id, archivedAt: existing.archivedAt, archivedById: existing.archivedById };
+    }
+
+    const archivedAt = new Date();
+    const result = await tx.program.updateMany({
+      where: { id: programId, archivedAt: null },
+      data: { archivedAt, archivedById },
+    });
+
+    if (result.count === 0) {
+      const archivedProgram = await tx.program.findUnique({
+        where: { id: programId },
+        select: { id: true, archivedAt: true, archivedById: true },
+      });
+      if (!archivedProgram) throw notFound('Program tidak ditemukan.');
+      return {
+        id: archivedProgram.id,
+        archivedAt: archivedProgram.archivedAt,
+        archivedById: archivedProgram.archivedById,
+      };
+    }
+
+    await tx.programCatalog.updateMany({
+      where: { programId, publicationStatus: 'PUBLISHED' },
+      data: { publicationStatus: 'ARCHIVED' },
+    });
+
+    return { id: programId, archivedAt, archivedById };
+  });
+}
+
 // ----------------------------------------------------------------------------
 // b. UPLOAD DAFTAR PROPOSAL (Excel)
 // ----------------------------------------------------------------------------
@@ -1117,6 +1159,7 @@ module.exports = {
   deleteStageDocument,
   createProgram,
   updateProgram,
+  archiveProgram,
   uploadProposals,
   updateProgramStage,
   updateProgramStageRealisasi,

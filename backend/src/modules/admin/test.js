@@ -7,7 +7,8 @@ const XLSX = require('xlsx');
 jest.mock('../../config/prisma', () => ({
   $transaction: jest.fn(),
   stageMaster: { findMany: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn() },
-  program: { findUnique: jest.fn(), update: jest.fn() },
+  program: { findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+  programCatalog: { updateMany: jest.fn() },
   programStageSchedule: { findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
   proposalStageSchedule: { findUnique: jest.fn(), update: jest.fn(), create: jest.fn(), updateMany: jest.fn() },
   proposalStageHistory: { updateMany: jest.fn(), create: jest.fn() },
@@ -70,6 +71,43 @@ describe('Admin Services Testing', () => {
       await expect(adminService.updateProgram('p1', { sumberDana: 'APBN' })).rejects.toMatchObject({ statusCode: 400 });
       await expect(adminService.updateProgram('p1', { tahunAnggaran: 1990 })).rejects.toMatchObject({ statusCode: 400 });
       expect(prisma.program.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('archiveProgram', () => {
+    it('mengarsipkan program tanpa menghapus data turunan', async () => {
+      prisma.$transaction.mockImplementation((callback) => callback(prisma));
+      prisma.program.findUnique.mockResolvedValueOnce({ id: 'p1', archivedAt: null, archivedById: null });
+      prisma.program.updateMany.mockResolvedValueOnce({ count: 1 });
+      prisma.programCatalog.updateMany.mockResolvedValueOnce({ count: 1 });
+
+      const result = await adminService.archiveProgram('p1', 'updater-1');
+
+      expect(prisma.program.updateMany).toHaveBeenCalledWith({
+        where: { id: 'p1', archivedAt: null },
+        data: expect.objectContaining({ archivedById: 'updater-1', archivedAt: expect.any(Date) }),
+      });
+      expect(prisma.programCatalog.updateMany).toHaveBeenCalledWith({
+        where: { programId: 'p1', publicationStatus: 'PUBLISHED' },
+        data: { publicationStatus: 'ARCHIVED' },
+      });
+      expect(result).toMatchObject({ id: 'p1', archivedById: 'updater-1' });
+    });
+
+    it('memperlakukan arsip berulang secara idempoten', async () => {
+      prisma.$transaction.mockImplementation((callback) => callback(prisma));
+      const archivedAt = new Date('2026-09-29T00:00:00.000Z');
+      prisma.program.findUnique.mockResolvedValueOnce({ id: 'p1', archivedAt, archivedById: 'updater-1' });
+
+      await expect(adminService.archiveProgram('p1', 'updater-2')).resolves.toEqual({
+        id: 'p1', archivedAt, archivedById: 'updater-1',
+      });
+      expect(prisma.program.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('404 jika program tidak ditemukan', async () => {
+      prisma.program.findUnique.mockResolvedValueOnce(null);
+      await expect(adminService.archiveProgram('missing', 'updater-1')).rejects.toMatchObject({ statusCode: 404 });
     });
   });
 

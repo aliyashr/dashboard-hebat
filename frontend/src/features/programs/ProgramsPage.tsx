@@ -14,13 +14,15 @@ import { ProgramDetailModal, type ProgramDetailTab } from './components/detail/P
 import { buildBudgetStats, buildDirektoratProgress } from './lib/programStats';
 import { AdminNotification } from '../admin/components/AdminNotification';
 import { useNotification } from '../admin/hooks/useNotification';
+import { useArchiveProgram } from './useArchiveProgram';
+import { getErrorMessage } from '../../lib/api';
 
 const INITIAL_FILTERS: ProgramFilterState = { search: '', direktorat: 'ALL', sumberDana: 'ALL', status: 'ALL' };
 
 export const ProgramsPage: React.FC = () => {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const { notification, notify, dismiss } = useNotification();
-  const [mockDeletedProgramId, setMockDeletedProgramId] = useState<string | null>(null);
+  const archiveMutation = useArchiveProgram();
   const updateFilters = (patch: Partial<ProgramFilterState>) => setFilters((f) => ({ ...f, ...patch }));
   const debouncedSearch = useDebounce(filters.search.trim());
 
@@ -40,13 +42,8 @@ export const ProgramsPage: React.FC = () => {
   const summary = summaryQuery.data;
   const programs = allProgramsQuery.data ?? [];
   const filteredPrograms = filteredQuery.data ?? [];
-  const visiblePrograms = programs.filter(
-    (program) => program.id !== mockDeletedProgramId
-  );
-
-  const visibleFilteredPrograms = filteredPrograms.filter(
-    (program) => program.id !== mockDeletedProgramId
-  ); 
+  const visiblePrograms = programs;
+  const visibleFilteredPrograms = filteredPrograms;
 
   const direktoratOptions = useMemo(() => Array.from(new Set(programs.map((p) => p.direktorat))).sort(), [programs]);
   const budgetStats = useMemo(() => buildBudgetStats(summary), [summary]);
@@ -61,16 +58,13 @@ export const ProgramsPage: React.FC = () => {
     setModalTab('timeline');
   };
 
-  const handleMockDeleteProgram = (program: ProgramListItem) => {
-    setMockDeletedProgramId(program.id);
-    setSelectedId(null);
-
-    notify('success', 'Program berhasil dihapus', {
-      label: 'Undo',
-      onClick: () => {
-        setMockDeletedProgramId(null);
-        notify('success', 'Penghapusan program dibatalkan');
+  const handleArchiveProgram = (program: ProgramListItem) => {
+    archiveMutation.mutate(program.id, {
+      onSuccess: () => {
+        setSelectedId(null);
+        notify('success', `Program "${program.nama_program}" berhasil diarsipkan.`);
       },
+      onError: (error) => notify('error', getErrorMessage(error)),
     });
   };
 
@@ -149,7 +143,8 @@ export const ProgramsPage: React.FC = () => {
           tab={modalTab}
           onTabChange={setModalTab}
           onClose={() => setSelectedId(null)}
-          onDelete={() => handleMockDeleteProgram(selectedProgram)}
+          onDelete={() => handleArchiveProgram(selectedProgram)}
+          isDeleting={archiveMutation.isPending}
         />
       )}
     </DashboardLayout>

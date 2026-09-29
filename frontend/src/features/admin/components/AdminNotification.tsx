@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import type { Notification } from '../hooks/useNotification';
 
 export const AdminNotification: React.FC<{
@@ -15,8 +15,9 @@ export const AdminNotification: React.FC<{
 
   return (
     <div
-      role="status"
-      className={`sticky top-2 z-40 mb-6 p-4 rounded-2xl border flex items-center justify-between gap-4 shadow-sm animate-fadeIn ${
+      role={success ? 'status' : 'alert'}
+      aria-live={success ? 'polite' : 'assertive'}
+      className={`fixed left-4 right-4 top-4 z-[70] mx-auto flex w-auto max-w-xl items-center justify-between gap-4 rounded-2xl border p-4 shadow-lg animate-fadeIn sm:left-auto sm:right-4 sm:w-[min(32rem,calc(100vw-2rem))] ${
         success
           ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
           : 'bg-red-50 border-red-300 text-red-900'
@@ -49,9 +50,9 @@ export const AdminNotification: React.FC<{
           type="button"
           onClick={onDismiss}
           aria-label="Tutup notifikasi"
-          className="text-xs opacity-60 hover:opacity-100 font-bold"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full opacity-60 transition hover:bg-black/5 hover:opacity-100"
         >
-          ✕
+          <X className="h-4 w-4" />
         </button>
       </div>
     </div>

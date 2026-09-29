@@ -5,10 +5,12 @@ import { EmptyState, ErrorState, LoadingState } from '../../../../components/ui/
 import { usePrograms, useProgramStages } from '../../../../hooks/queries';
 import { formatIndoDate, todayISO } from '../../../../lib/format';
 import { EditProgramModal } from '../../../programs/components/edit/EditProgramModal';
+import { useArchiveProgram } from '../../../programs/useArchiveProgram';
 import { CustomStageModal, type CustomStageDraft, type Notify, ProgramSelect } from '../../shared';
 import { SelectedProgramCard } from './SelectedProgramCard';
 import { StageEditorCard } from './StageEditorCard';
 import { useProgramStageActions } from './useProgramStageActions';
+import { getErrorMessage } from '../../../../lib/api';
 
 /** Tab 2: update target, realisasi, berkas bukti, dan tahap kustom per program. */
 export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
@@ -20,6 +22,7 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
   const [customModal, setCustomModal] = useState<CustomStageDraft | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const archiveMutation = useArchiveProgram();
 
   useEffect(() => {
     if (!selectedProgramId && programs.length) {
@@ -66,22 +69,17 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
         1,
     });
 
-  /**
-   * MOCK DELETE
-   *
-   * Backend delete belum dibuat.
-   * Untuk sekarang hanya mencatat data yang dipilih
-   * ke console dan menutup modal konfirmasi.
-   */
-  const handleMockDelete = () => {
+  const handleArchive = () => {
     if (!program) return;
 
-    console.log('[MOCK DELETE PROGRAM]', {
-      programId: program.id,
-      programName: program.nama_program,
+    archiveMutation.mutate(program.id, {
+      onSuccess: () => {
+        setDeleteOpen(false);
+        setSelectedProgramId('');
+        notify('success', `Program "${program.nama_program}" berhasil diarsipkan.`);
+      },
+      onError: (error) => notify('error', getErrorMessage(error)),
     });
-
-    setDeleteOpen(false);
   };
 
   return (
@@ -199,16 +197,16 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
         title="Hapus Program?"
         message={
           <>
-            Apakah Anda ingin menghapus program{' '}
+            Program{' '}
             <strong className="font-bold text-slate-700">
               {program?.nama_program}
-            </strong>
-            ?
+            </strong>{' '}akan diarsipkan dan disembunyikan dari daftar aktif serta katalog publik. Data dan riwayatnya tetap tersimpan.
           </>
         }
         confirmLabel="Hapus Program"
-        onConfirm={handleMockDelete}
+        onConfirm={handleArchive}
         onCancel={() => setDeleteOpen(false)}
+        busy={archiveMutation.isPending}
       />
     </div>
   );
