@@ -25,8 +25,8 @@
     "pg": "^8.23.0",
     "xlsx": "^0.18.5"
   },
-"scripts": {
-    "prestart": "prisma generate && node scripts/build-frontend.js",
+  "scripts": {
+    "prestart": "node scripts/build-frontend.js",
     "start": "node server.js",
     "build": "prisma generate && prisma migrate deploy && node seed.js && npm --prefix frontend install && npm --prefix frontend run build && node scripts/build-frontend.js --force",
     "dev": "node server.js",
@@ -35,7 +35,10 @@
     "db:seed": "node seed.js",
     "test": "jest",
     "test:api": "node tests/api.smoke.js",
-    "test:flow": "node tests/api.frontend-flow.js"
+    "test:flow": "node tests/api.frontend-flow.js",
+    "postinstall": "prisma generate --schema=backend/src/prisma/schema.prisma",
+    "prestart": "node scripts/build-frontend.js",
+    "start": "node server.js"
   },
   "jest": {
     "testPathIgnorePatterns": [
