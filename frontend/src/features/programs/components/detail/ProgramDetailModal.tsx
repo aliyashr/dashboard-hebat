@@ -98,7 +98,7 @@ export const ProgramDetailModal: React.FC<{
             onEdit={() => setEditOpen(true)}
             onDelete={() => setDeleteOpen(true)}
             onRelease={() => setReleaseOpen(true)}
-            onClose={onClose}
+            onBack={onClose}
           />
 
           {editOpen && (
