@@ -23,6 +23,7 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
   const [customModal, setCustomModal] = useState<CustomStageDraft | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [mockDeletedIds, setMockDeletedIds] = useState<string[]>([]);
   const archiveMutation = useArchiveProgram();
 
   const program = programs.find((p) => p.id === selectedProgramId);
@@ -72,15 +73,31 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
   const handleArchive = () => {
     if (!program) return;
 
+    const deletedProgramId = program.id;
+
     archiveMutation.mutate(program.id, {
       onSuccess: () => {
         setDeleteOpen(false);
         setSelectedProgramId('');
-        notify('success', `Program "${program.nama_program}" berhasil diarsipkan.`);
+
+        notify('success', 'Program berhasil dihapus', {
+          label: 'Undo',
+          onClick: () => {
+            setMockDeletedIds((prev) =>
+              prev.filter((id) => id !== deletedProgramId)
+            );
+
+            notify('success', 'Penghapusan program dibatalkan');
+          },
+        });
       },
       onError: (error) => notify('error', getErrorMessage(error)),
     });
   };
+
+  const visiblePrograms = programs.filter(
+    (item) => !mockDeletedIds.includes(item.id),
+  );
 
   return (
     <div className="w-full max-w-none space-y-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
@@ -142,20 +159,28 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedProgramId(item.id)}
-                  className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-blue-300 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-blue-200 bg-gradient-to-r from-blue-900/95 via-blue-800/90 to-blue-700/85 px-4 py-3 text-left text-white shadow-sm transition hover:from-blue-900 hover:via-blue-800 hover:to-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-bold text-slate-900 group-hover:text-blue-800">
+                    <span className="block truncate text-base font-bold text-white">
                       {item.nama_program}
                     </span>
-                    <span className="mt-1 block text-xs text-slate-500">
-                      {item.direktorat} <span aria-hidden="true">·</span> {item.sumber_dana} <span aria-hidden="true">·</span> TA {item.tahun_pelaksanaan}
+
+                    <span className="mt-1 block text-xs text-blue-100">
+                      {item.direktorat}{' '}
+                      <span aria-hidden="true">·</span>{' '}
+                      {item.sumber_dana}{' '}
+                      <span aria-hidden="true">·</span>{' '}
+                      TA {item.tahun_pelaksanaan}
                     </span>
-                    <span className="mt-1 block truncate text-xs text-slate-500">
-                      Tahap {item.tahap_aktif?.nomor ?? '-'}: {item.tahap_aktif?.nama ?? 'Belum ada tahapan'}
+
+                    <span className="mt-1 block truncate text-xs text-blue-100">
+                      Tahap {item.tahap_aktif?.nomor ?? '-'}:{' '}
+                      {item.tahap_aktif?.nama ?? 'Belum ada tahapan'}
                     </span>
                   </span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600" />
+
+                  <ArrowRight className="h-4 w-4 shrink-0 text-blue-200 transition group-hover:translate-x-0.5 group-hover:text-white" />
                 </button>
               ))}
             </div>
@@ -251,10 +276,11 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
         title="Hapus Program?"
         message={
           <>
-            Program{' '}
+            Apakah Anda yakin ingin menghapus{' '}
             <strong className="font-bold text-slate-700">
               {program?.nama_program}
-            </strong>{' '}akan diarsipkan dan disembunyikan dari daftar aktif serta katalog publik. Data dan riwayatnya tetap tersimpan.
+            </strong>
+            ?
           </>
         }
         confirmLabel="Hapus Program"

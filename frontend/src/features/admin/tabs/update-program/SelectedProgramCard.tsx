@@ -31,27 +31,27 @@ export const SelectedProgramCard: React.FC<{
     : '-';
 
   const meta: [string, string, React.ReactNode][] = [
-    ['Direktorat', 'text-slate-800', program.direktorat],
-    ['Sumber Dana', 'text-blue-700', program.sumber_dana],
-    ['Anggaran', 'text-slate-800', formatRupiah(program.total_anggaran)],
-    ['Posisi', 'text-blue-700', posisi],
-    ['Progress', 'text-emerald-700', `${program.progress_percentage}%`],
-    ['Status', 'text-slate-800', program.status],
+    ['Direktorat', 'text-blue-200', program.direktorat],
+    ['Sumber Dana', 'text-blue-200', program.sumber_dana],
+    ['Anggaran', 'text-blue-200', formatRupiah(program.total_anggaran)],
+    ['Posisi', 'text-blue-200', posisi],
+    ['Progress', 'text-blue-200', `${program.progress_percentage}%`],
+    ['Status', 'text-blue-200', program.status],
   ];
 
   return (
     <div className="space-y-3">
-      <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className= "rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-900/95 via-blue-800/90 to-blue-700/85 px-5 py-4 text-white shadow-sm2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="min-w-0">
-          <span className="text-[10px] font-bold tracking-wider text-blue-700 uppercase">
+          <span className="text-[10px] font-bold tracking-wider text-blue-200 uppercase">
             PROGRAM TERPILIH
           </span>
 
-          <h4 className="font-extrabold text-sm text-slate-900">
+          <h4 className="font-extrabold text-l text-white">
             {program.nama_program}
           </h4>
 
-          <div className="text-xs text-slate-500 flex flex-wrap items-center gap-3 mt-1">
+          <div className="text-xs text-white flex flex-wrap items-center gap-3 mt-1">
             {meta.map(([label, valueClass, value], i) => (
               <React.Fragment key={label}>
                 {i > 0 && <span>•</span>}
