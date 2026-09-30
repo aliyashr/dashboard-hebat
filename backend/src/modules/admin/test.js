@@ -72,16 +72,6 @@ describe('Admin Services Testing', () => {
       await expect(adminService.updateProgram('p1', { tahunAnggaran: 1990 })).rejects.toMatchObject({ statusCode: 400 });
       expect(prisma.program.update).not.toHaveBeenCalled();
     });
-
-    it('operator tidak dapat memindahkan program ke direktorat lain', async () => {
-      prisma.program.findUnique.mockResolvedValue({ id: 'p1', direktorat: 'DPPM' });
-
-      await expect(adminService.updateProgram('p1', { direktorat: 'DHK' }, {
-        role: 'OPERATOR',
-        operatorDirektorat: 'DPPM',
-      })).rejects.toMatchObject({ statusCode: 403 });
-      expect(prisma.program.update).not.toHaveBeenCalled();
-    });
   });
 
   describe('archiveProgram', () => {
@@ -118,22 +108,6 @@ describe('Admin Services Testing', () => {
     it('404 jika program tidak ditemukan', async () => {
       prisma.program.findUnique.mockResolvedValueOnce(null);
       await expect(adminService.archiveProgram('missing', 'updater-1')).rejects.toMatchObject({ statusCode: 404 });
-    });
-
-    it('operator tidak dapat mengarsipkan program direktorat lain', async () => {
-      prisma.$transaction.mockImplementation((callback) => callback(prisma));
-      prisma.program.findUnique.mockResolvedValueOnce({
-        id: 'other-program',
-        direktorat: 'DHK',
-        archivedAt: null,
-        archivedById: null,
-      });
-
-      await expect(adminService.archiveProgram('other-program', 'operator-1', {
-        role: 'OPERATOR',
-        operatorDirektorat: 'DPPM',
-      })).rejects.toMatchObject({ statusCode: 404 });
-      expect(prisma.program.updateMany).not.toHaveBeenCalled();
     });
   });
 
@@ -201,25 +175,6 @@ describe('Admin Services Testing', () => {
       const result = await adminService.createProgram(mockInput);
       expect(prisma.stageMaster.findMany).toHaveBeenCalled();
       expect(result).toHaveProperty('id', 'prog-1');
-    });
-
-    it('operator selalu membuat program pada direktorat dari akun, bukan dari body', async () => {
-      prisma.stageMaster.findMany.mockResolvedValue([{ id: 1, order: 1 }]);
-      const create = jest.fn().mockResolvedValue({ id: 'operator-program' });
-      const findUnique = jest.fn().mockResolvedValue({ id: 'operator-program', stageSchedules: [] });
-      prisma.$transaction.mockImplementation((callback) => callback({
-        program: { create, findUnique },
-        programStageSchedule: { createMany: jest.fn() },
-      }));
-
-      await adminService.createProgram({ ...mockInput, direktorat: 'DHK' }, {
-        role: 'OPERATOR',
-        operatorDirektorat: 'DPPM',
-      });
-
-      expect(create).toHaveBeenCalledWith(expect.objectContaining({
-        data: expect.objectContaining({ direktorat: 'DPPM' }),
-      }));
     });
 
     it('FAILED: Seharusnya gagal jika StageMaster kosong (belum di seed)', async () => {

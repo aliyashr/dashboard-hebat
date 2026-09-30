@@ -63,12 +63,7 @@ async function createProgram({
   stages,
   pagu,
   deskripsi,
-}, actor = {}) {
-  const operatorDirectorate = actor.role === 'OPERATOR' ? actor.operatorDirektorat : null;
-  if (actor.role === 'OPERATOR' && !['DPPM', 'DHK', 'DBTPP'].includes(operatorDirectorate)) {
-    throw badRequest('Direktorat akun operator tidak valid.');
-  }
-  if (operatorDirectorate) direktorat = operatorDirectorate;
+}) {
   if (!name || !String(name).trim()) throw badRequest('Nama program wajib diisi.');
   if (!direktorat || !String(direktorat).trim()) throw badRequest('Direktorat wajib diisi.');
   if (!SUMBER_DANA.includes(sumberDana)) throw badRequest('sumberDana harus DAPT atau DAPL.');
@@ -233,20 +228,9 @@ function addDays(date, days) {
 // ----------------------------------------------------------------------------
 const EDITABLE_PROGRAM_FIELDS = ['name', 'direktorat', 'sumberDana', 'tahunAnggaran', 'pagu', 'deskripsi'];
 
-async function updateProgram(programId, body = {}, actor = {}) {
-  const existing = await prisma.program.findUnique({
-    where: { id: programId },
-    select: { id: true, direktorat: true },
-  });
+async function updateProgram(programId, body = {}) {
+  const existing = await prisma.program.findUnique({ where: { id: programId }, select: { id: true } });
   if (!existing) throw notFound('Program tidak ditemukan.');
-  if (actor.role === 'OPERATOR' && existing.direktorat !== actor.operatorDirektorat) {
-    throw notFound('Program tidak ditemukan.');
-  }
-  if (actor.role === 'OPERATOR' && body.direktorat !== undefined && body.direktorat !== actor.operatorDirektorat) {
-    const error = new Error('Operator tidak dapat memindahkan program ke direktorat lain.');
-    error.statusCode = 403;
-    throw error;
-  }
 
   const provided = EDITABLE_PROGRAM_FIELDS.filter((f) => body[f] !== undefined);
   if (provided.length === 0) {
@@ -302,18 +286,15 @@ async function updateProgram(programId, body = {}, actor = {}) {
   return { ...updated, pagu: updated.pagu === null ? null : Number(updated.pagu) };
 }
 
-async function archiveProgram(programId, archivedById, actor = {}) {
+async function archiveProgram(programId, archivedById) {
   if (!programId) throw badRequest('Program ID wajib disertakan.');
 
   return prisma.$transaction(async (tx) => {
     const existing = await tx.program.findUnique({
       where: { id: programId },
-        select: { id: true, direktorat: true, archivedAt: true, archivedById: true },
+      select: { id: true, archivedAt: true, archivedById: true },
     });
     if (!existing) throw notFound('Program tidak ditemukan.');
-    if (actor.role === 'OPERATOR' && existing.direktorat !== actor.operatorDirektorat) {
-      throw notFound('Program tidak ditemukan.');
-    }
 
     if (existing.archivedAt) {
       return { id: existing.id, archivedAt: existing.archivedAt, archivedById: existing.archivedById };
@@ -321,11 +302,7 @@ async function archiveProgram(programId, archivedById, actor = {}) {
 
     const archivedAt = new Date();
     const result = await tx.program.updateMany({
-      where: {
-        id: programId,
-        archivedAt: null,
-        ...(actor.role === 'OPERATOR' ? { direktorat: actor.operatorDirektorat } : {}),
-      },
+      where: { id: programId, archivedAt: null },
       data: { archivedAt, archivedById },
     });
 
@@ -490,13 +467,16 @@ async function updateProgramStageRealisasi(programId, stageMasterId, { actualSta
   });
   if (!schedule) throw notFound('Jadwal tahap tidak ditemukan untuk program ini.');
 
-  return prisma.programStageSchedule.update({
+  const updated = await prisma.programStageSchedule.update({
     where: { id: schedule.id },
     data: {
-      ...(actualStart ? { actualStart: new Date(actualStart) } : {}),
-      ...(actualEnd ? { actualEnd: new Date(actualEnd) } : {}),
+      ...(actualStart !== undefined ? { actualStart: actualStart ? new Date(actualStart) : null } : {}),
+      ...(actualEnd !== undefined ? { actualEnd: actualEnd ? new Date(actualEnd) : null } : {}),
     },
   });
+
+  await recomputeProgramState(prisma, programId);
+  return updated;
 }
 
 async function reviseDeadline(programId, stageMasterId, { plannedStart, plannedEnd, reason, revisedById }) {
@@ -765,33 +745,6 @@ async function updateProgramStage(
 
     const oldStageId = program.currentStageId;
 
-    // Stage "SELESAI" tidak boleh dipilih sembarangan.
-    if (newStage.order === 15) {
-      const lastProposalStage = await tx.stageMaster.findFirst({
-        where: { scope: 'PROPOSAL' },
-        orderBy: { order: 'desc' },
-      });
-
-      if (!lastProposalStage) {
-        throw badRequest('Master tahap PROPOSAL belum di-seed atau tidak ditemukan.');
-      }
-
-      const unfinished = await tx.proposal.count({
-        where: {
-          programId,
-          currentStageId: {
-            not: lastProposalStage.id,
-          },
-        },
-      });
-
-      if (unfinished > 0) {
-        throw badRequest(
-          'Program belum dapat ditandai selesai karena masih ada proposal yang belum mencapai Laporan Akhir.'
-        );
-      }
-    }
-
     const enteredDate = new Date(enteredAt);
 
     // Tutup stage sebelumnya
@@ -843,11 +796,9 @@ async function updateProgramStage(
     // Tentukan fase program
     let fase = 'PERUMUSAN';
 
-    if (newStage.order === 14) {
+    if (newStage.order > 11 && newStage.order < 15) {
       fase = 'BERJALAN';
-    }
-
-    if (newStage.order === 15) {
+    } else if (newStage.order >= 15) {
       fase = 'SELESAI';
     }
 
@@ -1135,9 +1086,9 @@ async function updateProgramSchedule(programId, scheduleId, { plannedEnd, actual
 /**
  * Hitung ulang tahap aktif & fase program berdasarkan jadwal:
  * tahap aktif = tahap standar pertama yang belum selesai.
- * - order < 14  -> PERUMUSAN
- * - order >= 14 -> BERJALAN
- * - semua tahap selesai & semua proposal sudah Laporan Akhir -> SELESAI
+ * - jika tahap 15 selesai (actualEnd terisi) atau semua tahap standar selesai -> SELESAI
+ * - jika sudah melewati tahap 11 (Penetapan Penerima) -> BERJALAN (Pelaksanaan)
+ * - jika belum melewati tahap 11 (order <= 11) -> PERUMUSAN
  */
 async function recomputeProgramState(tx, programId, movedById) {
   const schedules = await tx.programStageSchedule.findMany({
@@ -1151,29 +1102,25 @@ async function recomputeProgramState(tx, programId, movedById) {
     .filter((s) => s.stageMaster)
     .sort((a, b) => a.stageMaster.order - b.stageMaster.order);
   const current = standard.find((s) => !s.actualEnd) || null;
-  const allDone = schedules.every((s) => s.actualEnd);
+  const allDone = standard.length > 0 && standard.every((s) => s.actualEnd);
+
+  const stage15 = standard.find((s) => s.stageMaster.order === 15);
+  const stage15Finished = stage15 ? Boolean(stage15.actualEnd) : false;
 
   let fase = 'PERUMUSAN';
   let currentStageId = program.currentStageId;
 
-  if (current) {
+  if (stage15Finished || allDone) {
+    fase = 'SELESAI';
+    currentStageId = stage15 ? stage15.stageMasterId : (standard[standard.length - 1]?.stageMasterId || currentStageId);
+  } else if (current) {
     currentStageId = current.stageMasterId;
-    fase = current.stageMaster.order >= 14 ? 'BERJALAN' : 'PERUMUSAN';
+    const stage11 = standard.find((s) => s.stageMaster.order === 11);
+    const passedStage11 = (stage11 && stage11.actualEnd) || current.stageMaster.order > 11;
+    fase = passedStage11 ? 'BERJALAN' : 'PERUMUSAN';
   } else if (standard.length) {
     currentStageId = standard[standard.length - 1].stageMasterId;
-    fase = 'BERJALAN';
-    if (allDone) {
-      const lastProposalStage = await tx.stageMaster.findFirst({
-        where: { scope: 'PROPOSAL' },
-        orderBy: { order: 'desc' },
-      });
-      const unfinished = lastProposalStage
-        ? await tx.proposal.count({
-            where: { programId, currentStageId: { not: lastProposalStage.id } },
-          })
-        : 0;
-      fase = unfinished === 0 ? 'SELESAI' : 'BERJALAN';
-    }
+    fase = 'SELESAI';
   }
 
   const stageChanged = currentStageId !== program.currentStageId;

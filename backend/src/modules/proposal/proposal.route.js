@@ -2,10 +2,10 @@
 const express = require('express');
 const router = express.Router();
 const proposalController = require('./proposal.controller');
-const { verifyToken, isSupervisorOrUpdater } = require('../../middlewares/auth.middleware');
+const { verifyToken } = require('../../middlewares/auth.middleware');
 
 // Seluruh data proposal (nama peneliti, dana, pencairan) hanya untuk pengguna login.
-router.use(verifyToken, isSupervisorOrUpdater);
+router.use(verifyToken);
 
 // ==========================================
 // ROUTES: PROPOSAL DASHBOARD (MODUL 2)

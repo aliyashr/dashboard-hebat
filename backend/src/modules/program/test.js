@@ -145,24 +145,6 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
       );
     });
 
-    it('operator hanya mendapat program dari direktorat pada token', async () => {
-      prisma.program.findMany.mockResolvedValueOnce([]);
-
-      await programService.getProgramsList({ operatorDirektorat: 'DPPM', direktorat: 'DPPM' });
-
-      expect(prisma.program.findMany).toHaveBeenCalledWith(expect.objectContaining({
-        where: expect.objectContaining({ archivedAt: null, direktorat: 'DPPM' }),
-      }));
-    });
-
-    it('filter direktorat dari request tidak dapat memperluas scope operator', async () => {
-      await expect(programService.getProgramsList({
-        operatorDirektorat: 'DPPM',
-        direktorat: 'DHK',
-      })).resolves.toEqual([]);
-      expect(prisma.program.findMany).not.toHaveBeenCalled();
-    });
-
     it('SUCCESS: Menghitung progress_percentage dengan benar', async () => {
       prisma.stageMaster.count.mockResolvedValue(4);
 

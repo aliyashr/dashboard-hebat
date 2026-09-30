@@ -42,6 +42,40 @@ function mapFaseToStatus(fase) {
 }
 
 /**
+ * Menentukan fase program berdasarkan status jadwal tahap:
+ * - jika tahap 15 selesai (actualEnd terisi) atau semua tahap standar selesai -> SELESAI
+ * - jika sudah melewati tahap 11 (Penetapan Penerima) -> BERJALAN (Pelaksanaan)
+ * - jika belum melewati tahap 11 -> PERUMUSAN
+ */
+function resolveProgramFase(program, schedules) {
+  const scheds = schedules || program?.stageSchedules || [];
+  if (!scheds.length) return program?.fase || 'PERUMUSAN';
+
+  const standard = scheds
+    .filter((s) => s.stageMaster)
+    .sort((a, b) => a.stageMaster.order - b.stageMaster.order);
+
+  if (!standard.length) return program?.fase || 'PERUMUSAN';
+
+  const stage15 = standard.find((s) => s.stageMaster.order === 15);
+  const allDone = standard.length > 0 && standard.every((s) => s.actualEnd);
+
+  if ((stage15 && stage15.actualEnd) || allDone) {
+    return 'SELESAI';
+  }
+
+  const stage11 = standard.find((s) => s.stageMaster.order === 11);
+  const current = standard.find((s) => !s.actualEnd);
+  const passedStage11 = (stage11 && stage11.actualEnd) || (current && current.stageMaster.order > 11);
+
+  if (passedStage11) {
+    return 'BERJALAN';
+  }
+
+  return 'PERUMUSAN';
+}
+
+/**
  * Normalisasi string status dari query param ke ProgramFase enum
  */
 function mapStatusToFase(status) {
@@ -97,10 +131,6 @@ function resolveAnggaran(program) {
 async function getSummary(filters = {}) {
   const now = new Date();
   const where = { archivedAt: null };
-
-  if (filters.operatorDirektorat) {
-    where.direktorat = filters.operatorDirektorat;
-  }
 
   if (filters.tahunAnggaran) {
     where.tahunAnggaran = Number(filters.tahunAnggaran);
@@ -169,7 +199,6 @@ async function getSummary(filters = {}) {
         archivedAt: null,
         program: {
           archivedAt: null,
-          ...(filters.operatorDirektorat ? { direktorat: filters.operatorDirektorat } : {}),
           ...(filters.tahunAnggaran ? { tahunAnggaran: Number(filters.tahunAnggaran) } : {}),
         },
       },
@@ -250,7 +279,7 @@ function evaluateSchedules(schedules, now = new Date()) {
  * Query filter: ?search=keyword&direktorat=DPPM&status=Ongoing&sumber_dana=DAPT
  */
 async function getProgramsList(filter = {}) {
-  const { search, direktorat, status, sumber_dana, sumberDana, tahunAnggaran, operatorDirektorat } = filter;
+  const { search, direktorat, status, sumber_dana, sumberDana, tahunAnggaran } = filter;
   const now = new Date();
   const where = { archivedAt: null };
 
@@ -263,12 +292,7 @@ async function getProgramsList(filter = {}) {
   }
 
   if (direktorat) {
-    if (operatorDirektorat && String(direktorat).trim().toUpperCase() !== operatorDirektorat) return [];
     where.direktorat = { equals: direktorat, mode: 'insensitive' };
-  }
-
-  if (operatorDirektorat) {
-    where.direktorat = operatorDirektorat;
   }
 
   const requestedFase = mapStatusToFase(status);
@@ -332,13 +356,13 @@ async function getProgramsList(filter = {}) {
  * 3. GET /api/programs/:id/detail
  * Menarik informasi dasar program & total_proposal_count
  */
-async function getProgramDetail(programId, operatorDirektorat) {
+async function getProgramDetail(programId) {
   if (!programId) {
     throw badRequest('Program ID wajib disertakan.');
   }
 
   const program = await prisma.program.findFirst({
-    where: { id: programId, archivedAt: null, ...(operatorDirektorat ? { direktorat: operatorDirektorat } : {}) },
+    where: { id: programId, archivedAt: null },
     include: {
       proposals: {
         where: { archivedAt: null },
@@ -375,7 +399,7 @@ async function getProgramDetail(programId, operatorDirektorat) {
  * 4. GET /api/programs/:id/stages
  * Menampilkan timeline vertikal tahapan program beserta dokumen terlampir pada stage
  */
-async function getProgramStages(programId, operatorDirektorat) {
+async function getProgramStages(programId) {
   if (!programId) {
     throw badRequest('Program ID wajib disertakan.');
   }
@@ -383,7 +407,7 @@ async function getProgramStages(programId, operatorDirektorat) {
   const now = new Date();
 
   const program = await prisma.program.findFirst({
-    where: { id: programId, archivedAt: null, ...(operatorDirektorat ? { direktorat: operatorDirektorat } : {}) },
+    where: { id: programId, archivedAt: null },
     include: {
       stageSchedules: {
         include: {

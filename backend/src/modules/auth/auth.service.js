@@ -3,8 +3,6 @@ const jwt = require('jsonwebtoken');
 const prisma = require('../../config/prisma');
 const { getJwtSecret, getJwtSignOptions } = require('../../config/auth');
 
-const OPERATOR_DIREKTORAT = ['DPPM', 'DHK', 'DBTPP'];
-
 class InvalidCredentialsError extends Error {
   constructor() {
     super('Email atau password salah.');
@@ -56,26 +54,15 @@ async function login({ email, password }) {
     throw new InvalidCredentialsError();
   }
 
-  if (user.role === 'OPERATOR' && !OPERATOR_DIREKTORAT.includes(user.operatorDirektorat)) {
-    const error = new Error('Akun operator belum memiliki direktorat yang valid.');
-    error.statusCode = 403;
-    throw error;
-  }
-
   const token = jwt.sign(
-    { userId: user.id, role: user.role, operatorDirektorat: user.operatorDirektorat || null },
+    { userId: user.id, role: user.role },
     getJwtSecret(),
     getJwtSignOptions()
   );
 
   return {
     token,
-    user: {
-      email: user.email,
-      role: user.role,
-      name: user.name,
-      operatorDirektorat: user.operatorDirektorat || null,
-    },
+    user: { email: user.email, role: user.role, name: user.name },
   };
 }
 
