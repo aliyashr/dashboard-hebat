@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Clock, PlusCircle, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, PlusCircle, Search, Upload } from 'lucide-react';
 import { ConfirmModal } from '../../../../components/ui/ConfirmModal';
 import { EmptyState, ErrorState, LoadingState } from '../../../../components/ui/QueryState';
 import { usePrograms, useProgramStages } from '../../../../hooks/queries';
@@ -35,6 +35,27 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
 
   const stagesQuery = useProgramStages(program?.id);
   const stages = stagesQuery.data ?? [];
+  const [releaseOpen, setReleaseOpen] = useState(false);
+  const skDirjenStage = stages.find(
+    (stage) =>
+      stage.stage_no === 7 &&
+      stage.stage_name === 'SK Dirjen Penetapan Juknis',
+  );
+
+  const callForProposalStage = stages.find(
+    (stage) =>
+      stage.stage_no === 8 &&
+      stage.stage_name === 'Call for Proposal',
+  );
+
+  const canReleaseProgram =
+    Boolean(skDirjenStage?.actual_end) ||
+    Boolean(callForProposalStage?.is_current);
+
+  const handleMockRelease = () => {
+    setReleaseOpen(false);
+    notify('success', 'Program berhasil dirilis');
+  };
 
   const actions = useProgramStageActions(
     program?.id,
@@ -116,14 +137,30 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
         </div>
 
         {program && (
-          <button
-            type="button"
-            onClick={() => setSelectedProgramId('')}
-            className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 sm:self-auto"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Pilih Program Lain
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setReleaseOpen(true)}
+              disabled={!canReleaseProgram}
+              className={
+                canReleaseProgram
+                  ? 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#00d900] bg-[#39d573] px-3 py-2 text-xs font-bold text-slate-900 shadow-sm transition hover:from-[#00f000] hover:via-[#00e600] hover:to-[#00d000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
+                  : 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-400 cursor-not-allowed'
+              }
+            >
+              <Upload className="h-4 w-4" />
+              Rilis Program
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedProgramId('')}
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Pilih Program Lain
+            </button>
+          </div>
         )}
       </div>
 
@@ -287,6 +324,19 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
         onConfirm={handleArchive}
         onCancel={() => setDeleteOpen(false)}
         busy={archiveMutation.isPending}
+      />
+
+      <ConfirmModal
+        open={releaseOpen}
+        title="Rilis Program ke Website Publik?"
+        message={
+          <>
+            Program yang sudah dirilis dapat dilihat dan diakses oleh publik.
+          </>
+        }
+        confirmLabel="Rilis"
+        onConfirm={handleMockRelease}
+        onCancel={() => setReleaseOpen(false)}
       />
     </div>
   );

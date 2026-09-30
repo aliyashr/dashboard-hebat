@@ -144,6 +144,7 @@ export const ProgramsPage: React.FC = () => {
           onTabChange={setModalTab}
           onClose={() => setSelectedId(null)}
           onDelete={() => handleArchiveProgram(selectedProgram)}
+          notify={notify}
           isDeleting={archiveMutation.isPending}
         />
       )}

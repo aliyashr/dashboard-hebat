@@ -8,6 +8,7 @@ import { EditProgramModal } from '../edit/EditProgramModal';
 import { ProgramDetailHeader } from './ProgramDetailHeader';
 import { ProgramProposalsTab } from './ProgramProposalsTab';
 import { ProgramTimelineTab } from './ProgramTimelineTab';
+import type { Notify } from '../../../admin/shared';
 
 export type ProgramDetailTab = 'timeline' | 'proposals';
 
@@ -35,44 +36,84 @@ export const ProgramDetailModal: React.FC<{
   onTabChange: (tab: ProgramDetailTab) => void;
   onClose: () => void;
   onDelete: () => void;
+  notify: Notify;
   isDeleting?: boolean;
-}> = ({ program, tab, onTabChange, onClose, onDelete, isDeleting = false }) => {
+}> = ({
+  program,
+  tab,
+  onTabChange,
+  onClose,
+  onDelete,
+  notify,
+  isDeleting = false,
+}) => {
   const { user } = useAuth();
 
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [releaseOpen, setReleaseOpen] = useState(false);
 
-  const stageCount = useProgramStages(program.id).data?.length;
+  const stagesQuery = useProgramStages(program.id);
+  const stages = stagesQuery.data ?? [];
+
+  const stageCount = stages.length;
 
   const canEdit = user?.role === 'UPDATER' || user?.role === 'OPERATOR';
   const canViewProposals = user?.role !== 'OPERATOR';
+
+  const skDirjenStage = stages.find(
+    (stage) =>
+      stage.stage_no === 7 &&
+      stage.stage_name === 'SK Dirjen Penetapan Juknis',
+  );
+
+  const callForProposalStage = stages.find(
+    (stage) =>
+      stage.stage_no === 8 &&
+      stage.stage_name === 'Call for Proposal',
+  );
+
+  const canReleaseProgram =
+    Boolean(skDirjenStage?.actual_end) ||
+    Boolean(callForProposalStage?.is_current);
 
   const handleArchive = () => {
     onDelete();
   };
 
+  const handleMockRelease = () => {
+    setReleaseOpen(false);
+    notify('success', 'Program berhasil dirilis');
+  };
+
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-        <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+          <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
 
           <ProgramDetailHeader
             program={program}
             canEdit={canEdit}
+            canRelease={canReleaseProgram}
             onEdit={() => setEditOpen(true)}
             onDelete={() => setDeleteOpen(true)}
+            onRelease={() => setReleaseOpen(true)}
             onClose={onClose}
           />
 
           {editOpen && (
             <EditProgramModal
               programId={program.id}
-              operatorDirektorat={user?.role === 'OPERATOR' ? user.operatorDirektorat : null}
+              operatorDirektorat={
+                user?.role === 'OPERATOR'
+                  ? user.operatorDirektorat
+                  : null
+              }
               onClose={() => setEditOpen(false)}
             />
           )}
 
-          <div className="flex border-b border-slate-200 px-6 gap-6 bg-white">
+          <div className="flex border-b border-slate-200 pl-12 pr-6 gap-6 bg-white">
             <TabButton
               active={tab === 'timeline'}
               onClick={() => onTabChange('timeline')}
@@ -121,13 +162,28 @@ export const ProgramDetailModal: React.FC<{
             Program{' '}
             <strong className="font-bold text-slate-700">
               {program.nama_program}
-            </strong>{' '}akan diarsipkan dan disembunyikan dari daftar aktif serta katalog publik. Data dan riwayatnya tetap tersimpan.
+            </strong>{' '}
+            akan diarsipkan dan disembunyikan dari daftar aktif serta
+            katalog publik. Data dan riwayatnya tetap tersimpan.
           </>
         }
         confirmLabel="Hapus Program"
         onConfirm={handleArchive}
         onCancel={() => setDeleteOpen(false)}
         busy={isDeleting}
+      />
+
+      <ConfirmModal
+        open={releaseOpen}
+        title="Rilis Program ke Website Publik?"
+        message={
+          <>
+            Program yang sudah dirilis dapat dilihat dan diakses oleh publik.
+          </>
+        }
+        confirmLabel="Rilis"
+        onConfirm={handleMockRelease}
+        onCancel={() => setReleaseOpen(false)}
       />
     </>
   );
