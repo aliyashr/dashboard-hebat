@@ -5,7 +5,6 @@ import { AdminHeader } from './components/AdminHeader';
 import { AdminNotification } from './components/AdminNotification';
 import { type AdminTab, AdminTabNav } from './components/AdminTabNav';
 import { useNotification } from './hooks/useNotification';
-import { useAuth } from '../../context/AuthContext';
 import type { Notify } from './shared';
 import { CreateProgramTab } from './tabs/create-program/CreateProgramTab';
 import { UpdateProgramTab } from './tabs/update-program/UpdateProgramTab';
@@ -24,19 +23,14 @@ const TABS: (AdminTab<TabId> & { component: React.FC<{ notify: Notify }> })[] = 
 export const AdminUpdaterPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabId>('create-program');
   const { notification, notify, dismiss } = useNotification();
-  const { user } = useAuth();
-  const availableTabs = user?.role === 'OPERATOR'
-    ? TABS.filter((tab) => tab.id === 'create-program' || tab.id === 'update-program')
-    : TABS;
-  const activeConfig = availableTabs.find((tab) => tab.id === activeTab) ?? availableTabs[0];
-  const ActiveTab = activeConfig.component;
+  const ActiveTab = TABS.find((t) => t.id === activeTab)!.component;
 
   return (
     <DashboardLayout>
       <div className="font-scale-up">
       <AdminHeader />
       {notification && <AdminNotification notification={notification} onDismiss={dismiss} />}
-      <AdminTabNav tabs={availableTabs} active={activeConfig.id} onChange={setActiveTab} />
+      <AdminTabNav tabs={TABS} active={activeTab} onChange={setActiveTab} />
       <ActiveTab notify={notify} />
       </div>
     </DashboardLayout>

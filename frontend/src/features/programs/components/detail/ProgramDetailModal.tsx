@@ -44,8 +44,7 @@ export const ProgramDetailModal: React.FC<{
 
   const stageCount = useProgramStages(program.id).data?.length;
 
-  const canEdit = user?.role === 'UPDATER' || user?.role === 'OPERATOR';
-  const canViewProposals = user?.role !== 'OPERATOR';
+  const canEdit = user?.role === 'UPDATER';
 
   const handleArchive = () => {
     onDelete();
@@ -67,7 +66,6 @@ export const ProgramDetailModal: React.FC<{
           {editOpen && (
             <EditProgramModal
               programId={program.id}
-              operatorDirektorat={user?.role === 'OPERATOR' ? user.operatorDirektorat : null}
               onClose={() => setEditOpen(false)}
             />
           )}
@@ -81,15 +79,13 @@ export const ProgramDetailModal: React.FC<{
               Timeline {stageCount || program.total_tahapan} Tahapan Pelaksanaan
             </TabButton>
 
-            {canViewProposals && (
-              <TabButton
-                active={tab === 'proposals'}
-                onClick={() => onTabChange('proposals')}
-              >
-                <Layers className="w-4 h-4" />
-                Daftar Proposal Terlampir ({program.total_proposal_count})
-              </TabButton>
-            )}
+            <TabButton
+              active={tab === 'proposals'}
+              onClick={() => onTabChange('proposals')}
+            >
+              <Layers className="w-4 h-4" />
+              Daftar Proposal Terlampir ({program.total_proposal_count})
+            </TabButton>
           </div>
 
           <div className="p-6 overflow-y-auto flex-1 space-y-4">

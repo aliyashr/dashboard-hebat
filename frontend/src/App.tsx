@@ -15,14 +15,12 @@ export const App: React.FC = () => {
       {/* Protected Routes */}
       <Route element={<ProtectedRoute />}>
         <Route path="/programs" element={<ProgramsPage />} />
-      </Route>
-
-      <Route element={<ProtectedRoute allowedRoles={['SUPERVISOR', 'UPDATER']} />}>
         <Route path="/proposals" element={<ProposalsPage />} />
         <Route path="/knowledge" element={<KnowledgePage />} />
       </Route>
 
-      <Route element={<ProtectedRoute allowedRoles={['UPDATER', 'OPERATOR']} />}>
+      {/* Hanya role UPDATER yang boleh mengelola data */}
+      <Route element={<ProtectedRoute allowedRoles={['UPDATER']} />}>
         <Route path="/admin" element={<AdminUpdaterPage />} />
       </Route>
 
