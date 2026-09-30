@@ -98,6 +98,10 @@ async function getSummary(filters = {}) {
   const now = new Date();
   const where = { archivedAt: null };
 
+  if (filters.operatorDirektorat) {
+    where.direktorat = filters.operatorDirektorat;
+  }
+
   if (filters.tahunAnggaran) {
     where.tahunAnggaran = Number(filters.tahunAnggaran);
   }
@@ -165,6 +169,7 @@ async function getSummary(filters = {}) {
         archivedAt: null,
         program: {
           archivedAt: null,
+          ...(filters.operatorDirektorat ? { direktorat: filters.operatorDirektorat } : {}),
           ...(filters.tahunAnggaran ? { tahunAnggaran: Number(filters.tahunAnggaran) } : {}),
         },
       },
@@ -245,7 +250,7 @@ function evaluateSchedules(schedules, now = new Date()) {
  * Query filter: ?search=keyword&direktorat=DPPM&status=Ongoing&sumber_dana=DAPT
  */
 async function getProgramsList(filter = {}) {
-  const { search, direktorat, status, sumber_dana, sumberDana, tahunAnggaran } = filter;
+  const { search, direktorat, status, sumber_dana, sumberDana, tahunAnggaran, operatorDirektorat } = filter;
   const now = new Date();
   const where = { archivedAt: null };
 
@@ -258,7 +263,12 @@ async function getProgramsList(filter = {}) {
   }
 
   if (direktorat) {
+    if (operatorDirektorat && String(direktorat).trim().toUpperCase() !== operatorDirektorat) return [];
     where.direktorat = { equals: direktorat, mode: 'insensitive' };
+  }
+
+  if (operatorDirektorat) {
+    where.direktorat = operatorDirektorat;
   }
 
   const requestedFase = mapStatusToFase(status);
@@ -322,13 +332,13 @@ async function getProgramsList(filter = {}) {
  * 3. GET /api/programs/:id/detail
  * Menarik informasi dasar program & total_proposal_count
  */
-async function getProgramDetail(programId) {
+async function getProgramDetail(programId, operatorDirektorat) {
   if (!programId) {
     throw badRequest('Program ID wajib disertakan.');
   }
 
   const program = await prisma.program.findFirst({
-    where: { id: programId, archivedAt: null },
+    where: { id: programId, archivedAt: null, ...(operatorDirektorat ? { direktorat: operatorDirektorat } : {}) },
     include: {
       proposals: {
         where: { archivedAt: null },
@@ -365,7 +375,7 @@ async function getProgramDetail(programId) {
  * 4. GET /api/programs/:id/stages
  * Menampilkan timeline vertikal tahapan program beserta dokumen terlampir pada stage
  */
-async function getProgramStages(programId) {
+async function getProgramStages(programId, operatorDirektorat) {
   if (!programId) {
     throw badRequest('Program ID wajib disertakan.');
   }
@@ -373,7 +383,7 @@ async function getProgramStages(programId) {
   const now = new Date();
 
   const program = await prisma.program.findFirst({
-    where: { id: programId, archivedAt: null },
+    where: { id: programId, archivedAt: null, ...(operatorDirektorat ? { direktorat: operatorDirektorat } : {}) },
     include: {
       stageSchedules: {
         include: {

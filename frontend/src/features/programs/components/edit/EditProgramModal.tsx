@@ -17,6 +17,7 @@ import {
 } from '../../../../services/admin';
 
 import { EditProgramForm } from './EditProgramForm';
+import type { OperatorDirektorat } from '../../../../types/auth';
 import {
   buildChanges,
   formFromDetail,
@@ -45,16 +46,18 @@ type SavePayload = {
  */
 export const EditProgramModal: React.FC<{
   programId: string;
+  operatorDirektorat?: OperatorDirektorat | null;
   onClose: () => void;
   onSaved?: (message: string) => void;
   onError?: (message: string) => void;
-}> = ({ programId, onClose, onSaved, onError }) => {
+}> = ({ programId, operatorDirektorat, onClose, onSaved, onError }) => {
   const detailQuery = useProgramDetail(programId);
   const stagesQuery = useProgramStages(programId);
 
   const detail = detailQuery.data;
   const invalidate = useInvalidateDashboard();
-  const direktoratOptions = useDirektoratOptions(detail?.direktorat);
+  const allDirektoratOptions = useDirektoratOptions(detail?.direktorat);
+  const direktoratOptions = operatorDirektorat ? [operatorDirektorat] : allDirektoratOptions;
 
   const [form, setForm] = useState<ProgramFormState | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -231,6 +234,7 @@ export const EditProgramModal: React.FC<{
             form={form}
             onFieldChange={setField}
             direktoratOptions={direktoratOptions}
+            operatorDirektorat={operatorDirektorat}
             stages={stagesQuery.data ?? []}
             stagesLoading={stagesQuery.isLoading}
             stagesError={stagesQuery.error}

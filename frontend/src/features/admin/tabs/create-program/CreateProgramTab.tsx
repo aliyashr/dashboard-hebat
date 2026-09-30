@@ -6,6 +6,7 @@ import { useStageMasters } from '../../../../hooks/queries';
 import { useDirektoratOptions } from '../../../../hooks/useDirektoratOptions';
 import { useInvalidateDashboard } from '../../../../hooks/useInvalidateDashboard';
 import { getErrorMessage } from '../../../../lib/api';
+import { useAuth } from '../../../../context/AuthContext';
 import { createProgram } from '../../../../services/admin';
 import { CustomStageModal, type CustomStageDraft, type Notify } from '../../shared';
 import { ProgramMasterDataSection } from './ProgramMasterDataSection';
@@ -15,12 +16,18 @@ import { StageTimelineSection } from './StageTimelineSection';
 /** Tab 1: formulir pendaftaran program baru beserta timeline tahapannya. */
 export const CreateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
   const currentYear = new Date().getFullYear();
+  const { user } = useAuth();
+  const operatorDirektorat = user?.role === 'OPERATOR' ? user.operatorDirektorat : null;
   const mastersQuery = useStageMasters('PROGRAM');
   const invalidate = useInvalidateDashboard();
-  const direktoratOptions = useDirektoratOptions();
+  const allDirektoratOptions = useDirektoratOptions();
+  const direktoratOptions = operatorDirektorat ? [operatorDirektorat] : allDirektoratOptions;
   const masters = mastersQuery.data ?? [];
 
-  const [program, setProgram] = useState(emptyProgram(currentYear));
+  const [program, setProgram] = useState(() => ({
+    ...emptyProgram(currentYear),
+    ...(operatorDirektorat ? { direktorat: operatorDirektorat } : {}),
+  }));
   const [stages, setStages] = useState<FormStage[]>([]);
   const [customModal, setCustomModal] = useState<CustomStageDraft | null>(null);
 
@@ -30,7 +37,10 @@ export const CreateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
   }, [masters]);
 
   const resetAll = () => {
-    setProgram(emptyProgram(currentYear));
+    setProgram({
+      ...emptyProgram(currentYear),
+      ...(operatorDirektorat ? { direktorat: operatorDirektorat } : {}),
+    });
     setStages(defaultStages(masters, currentYear));
   };
 
@@ -95,6 +105,7 @@ export const CreateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
           onChange={(patch) => setProgram((prev) => ({ ...prev, ...patch }))}
           onYearChange={handleYearChange}
           direktoratOptions={direktoratOptions}
+          operatorDirektorat={operatorDirektorat}
         />
 
         <StageTimelineSection

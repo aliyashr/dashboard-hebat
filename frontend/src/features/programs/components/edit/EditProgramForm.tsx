@@ -14,6 +14,7 @@ import {
 } from '../../../../lib/format';
 
 import type { ProgramStage } from '../../../../types/api';
+import type { OperatorDirektorat } from '../../../../types/auth';
 import { DirektoratField } from './DirektoratField';
 import type { ProgramFormState } from './programForm';
 
@@ -148,6 +149,7 @@ export const EditProgramForm: React.FC<{
   ) => void;
 
   direktoratOptions: string[];
+  operatorDirektorat?: OperatorDirektorat | null;
 
   stages: ProgramStage[];
   stagesLoading: boolean;
@@ -170,6 +172,7 @@ export const EditProgramForm: React.FC<{
   form,
   onFieldChange: set,
   direktoratOptions,
+  operatorDirektorat,
   stages,
   stagesLoading,
   stagesError,
@@ -277,6 +280,7 @@ export const EditProgramForm: React.FC<{
         <DirektoratField
           value={form.direktorat}
           options={direktoratOptions}
+          disabled={Boolean(operatorDirektorat)}
           inputClass={inputClass}
           onChange={(v) =>
             set('direktorat', v)

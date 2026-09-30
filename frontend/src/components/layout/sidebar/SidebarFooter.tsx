@@ -5,7 +5,7 @@ import type { User as AuthUser } from '../../../types/auth';
 const UserCard: React.FC<{ user: AuthUser | null }> = ({ user }) => (
   <div className="flex items-center gap-3 p-3 bg-white border border-white rounded-xl text-slate-800">
     <div className="w-10 h-10 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">
-      {user?.role === 'SUPERVISOR' ? 'SP' : 'UP'}
+      {user?.role === 'SUPERVISOR' ? 'SP' : user?.role === 'OPERATOR' ? 'OP' : 'UP'}
     </div>
     <div className="overflow-hidden">
       <div className="font-extrabold text-xs text-slate-900 truncate leading-tight" title={user?.email}>
@@ -14,7 +14,9 @@ const UserCard: React.FC<{ user: AuthUser | null }> = ({ user }) => (
       <div className="flex items-center gap-1 mt-0.5">
         <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-bold text-[9px]">
           <ShieldCheck className="w-2.5 h-2.5 mr-0.5" />
-          {user?.role || 'SUPERVISOR'}
+          {user?.role === 'OPERATOR' && user.operatorDirektorat
+            ? `OPERATOR ${user.operatorDirektorat}`
+            : user?.role || 'SUPERVISOR'}
         </span>
       </div>
     </div>

@@ -18,7 +18,8 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
     navigate('/login');
   };
 
-  const showAdmin = user?.role === 'UPDATER' || (user?.role as string) === 'ADMIN';
+  const showAdmin = user?.role === 'UPDATER' || user?.role === 'OPERATOR';
+  const showGlobalAnalytics = user?.role !== 'OPERATOR';
 
   useEffect(() => {
     setIsSidebarOpen(false);
@@ -50,7 +51,11 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
             <X className="h-5 w-5" />
           </button>
           <SidebarBrand />
-          <SidebarNav showAdmin={showAdmin} />
+          <SidebarNav
+            showAdmin={showAdmin}
+            showGlobalAnalytics={showGlobalAnalytics}
+            operatorDirektorat={user?.role === 'OPERATOR' ? user.operatorDirektorat : null}
+          />
         </div>
         <SidebarFooter user={user} onLogout={handleLogout} />
       </aside>

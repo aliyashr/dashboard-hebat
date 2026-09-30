@@ -63,7 +63,12 @@ async function createProgram({
   stages,
   pagu,
   deskripsi,
-}) {
+}, actor = {}) {
+  const operatorDirectorate = actor.role === 'OPERATOR' ? actor.operatorDirektorat : null;
+  if (actor.role === 'OPERATOR' && !['DPPM', 'DHK', 'DBTPP'].includes(operatorDirectorate)) {
+    throw badRequest('Direktorat akun operator tidak valid.');
+  }
+  if (operatorDirectorate) direktorat = operatorDirectorate;
   if (!name || !String(name).trim()) throw badRequest('Nama program wajib diisi.');
   if (!direktorat || !String(direktorat).trim()) throw badRequest('Direktorat wajib diisi.');
   if (!SUMBER_DANA.includes(sumberDana)) throw badRequest('sumberDana harus DAPT atau DAPL.');
@@ -228,9 +233,20 @@ function addDays(date, days) {
 // ----------------------------------------------------------------------------
 const EDITABLE_PROGRAM_FIELDS = ['name', 'direktorat', 'sumberDana', 'tahunAnggaran', 'pagu', 'deskripsi'];
 
-async function updateProgram(programId, body = {}) {
-  const existing = await prisma.program.findUnique({ where: { id: programId }, select: { id: true } });
+async function updateProgram(programId, body = {}, actor = {}) {
+  const existing = await prisma.program.findUnique({
+    where: { id: programId },
+    select: { id: true, direktorat: true },
+  });
   if (!existing) throw notFound('Program tidak ditemukan.');
+  if (actor.role === 'OPERATOR' && existing.direktorat !== actor.operatorDirektorat) {
+    throw notFound('Program tidak ditemukan.');
+  }
+  if (actor.role === 'OPERATOR' && body.direktorat !== undefined && body.direktorat !== actor.operatorDirektorat) {
+    const error = new Error('Operator tidak dapat memindahkan program ke direktorat lain.');
+    error.statusCode = 403;
+    throw error;
+  }
 
   const provided = EDITABLE_PROGRAM_FIELDS.filter((f) => body[f] !== undefined);
   if (provided.length === 0) {
@@ -286,15 +302,18 @@ async function updateProgram(programId, body = {}) {
   return { ...updated, pagu: updated.pagu === null ? null : Number(updated.pagu) };
 }
 
-async function archiveProgram(programId, archivedById) {
+async function archiveProgram(programId, archivedById, actor = {}) {
   if (!programId) throw badRequest('Program ID wajib disertakan.');
 
   return prisma.$transaction(async (tx) => {
     const existing = await tx.program.findUnique({
       where: { id: programId },
-      select: { id: true, archivedAt: true, archivedById: true },
+        select: { id: true, direktorat: true, archivedAt: true, archivedById: true },
     });
     if (!existing) throw notFound('Program tidak ditemukan.');
+    if (actor.role === 'OPERATOR' && existing.direktorat !== actor.operatorDirektorat) {
+      throw notFound('Program tidak ditemukan.');
+    }
 
     if (existing.archivedAt) {
       return { id: existing.id, archivedAt: existing.archivedAt, archivedById: existing.archivedById };
@@ -302,7 +321,11 @@ async function archiveProgram(programId, archivedById) {
 
     const archivedAt = new Date();
     const result = await tx.program.updateMany({
-      where: { id: programId, archivedAt: null },
+      where: {
+        id: programId,
+        archivedAt: null,
+        ...(actor.role === 'OPERATOR' ? { direktorat: actor.operatorDirektorat } : {}),
+      },
       data: { archivedAt, archivedById },
     });
 

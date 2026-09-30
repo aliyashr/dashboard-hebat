@@ -3,6 +3,7 @@ import { FileText } from 'lucide-react';
 import { formatRupiah } from '../../../../lib/format';
 import { FormField } from '../../shared';
 import type { ProgramDraft } from './programDraft';
+import type { OperatorDirektorat } from '../../../../types/auth';
 
 const inputClass =
   'w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500';
@@ -15,7 +16,8 @@ export const ProgramMasterDataSection: React.FC<{
   onChange: (patch: Partial<ProgramDraft>) => void;
   onYearChange: (year: number) => void;
   direktoratOptions: string[];
-}> = ({ value, onChange, onYearChange, direktoratOptions }) => (
+  operatorDirektorat?: OperatorDirektorat | null;
+}> = ({ value, onChange, onYearChange, direktoratOptions, operatorDirektorat }) => (
   <div className="space-y-4 bg-slate-50/70 p-5 rounded-2xl border border-slate-200/80">
     <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
       <FileText className="w-4 h-4 text-blue-600" />
@@ -35,7 +37,12 @@ export const ProgramMasterDataSection: React.FC<{
 
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <FormField label="Direktorat Pengampu">
-        <select value={value.direktorat} onChange={(e) => onChange({ direktorat: e.target.value })} className={selectClass}>
+        <select
+          value={operatorDirektorat || value.direktorat}
+          onChange={(e) => onChange({ direktorat: e.target.value })}
+          disabled={Boolean(operatorDirektorat)}
+          className={`${selectClass} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500`}
+        >
           {direktoratOptions.map((d) => (
             <option key={d} value={d}>
               {d}

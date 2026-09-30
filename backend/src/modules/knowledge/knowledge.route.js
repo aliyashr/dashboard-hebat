@@ -2,9 +2,9 @@
 const express = require('express');
 const router = express.Router();
 const knowledgeController = require('./knowledge.controller');
-const { verifyToken } = require('../../middlewares/auth.middleware');
+const { verifyToken, isSupervisorOrUpdater } = require('../../middlewares/auth.middleware');
 
-router.use(verifyToken);
+router.use(verifyToken, isSupervisorOrUpdater);
 
 // ==========================================
 // ROUTES: KNOWLEDGE BASE & PETA RISET (MODUL 3)

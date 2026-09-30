@@ -1,6 +1,7 @@
 import React from 'react';
 import { FileText, Layers, MapPin, Settings } from 'lucide-react';
 import { SidebarNavItem, type NavItemConfig } from './SidebarNavItem';
+import type { OperatorDirektorat } from '../../../types/auth';
 
 const MAIN_MENU: NavItemConfig[] = [
   { to: '/programs', label: 'Program', description: 'Dashboard & Direktori', icon: FileText, bold: true },
@@ -17,11 +18,20 @@ const ADMIN_MENU: NavItemConfig = {
 };
 
 /** Menu utama; Panel Admin hanya untuk role UPDATER / ADMIN. */
-export const SidebarNav: React.FC<{ showAdmin: boolean }> = ({ showAdmin }) => (
+export const SidebarNav: React.FC<{
+  showAdmin: boolean;
+  showGlobalAnalytics: boolean;
+  operatorDirektorat?: OperatorDirektorat | null;
+}> = ({ showAdmin, showGlobalAnalytics, operatorDirektorat }) => (
   <nav className="space-y-2">
-    {MAIN_MENU.map((item) => (
+    {MAIN_MENU.filter((item) => showGlobalAnalytics || item.to === '/programs').map((item) => (
       <SidebarNavItem key={item.to} {...item} />
     ))}
-    {showAdmin && <SidebarNavItem {...ADMIN_MENU} />}
+    {showAdmin && (
+      <SidebarNavItem
+        {...ADMIN_MENU}
+        badge={operatorDirektorat ? `Operator ${operatorDirektorat}` : 'Updater'}
+      />
+    )}
   </nav>
 );

@@ -6,7 +6,7 @@ const { removeUploadedFile } = require('../../middlewares/upload.middleware');
 // a. BUAT PROGRAM BARU
 async function createProgram(req, res) {
   try {
-    const program = await adminService.createProgram(req.body);
+    const program = await adminService.createProgram(req.body, req.user);
     res.status(201).json({ message: 'Program berhasil dibuat', data: program });
   } catch (error) {
     const statusCode = error.statusCode || 500;
@@ -27,7 +27,7 @@ async function archiveProposal(req, res) {
 // a2. EDIT DETAIL PROGRAM
 async function updateProgram(req, res) {
   try {
-    const program = await adminService.updateProgram(req.params.programId, req.body);
+    const program = await adminService.updateProgram(req.params.programId, req.body, req.user);
     res.status(200).json({ message: 'Detail program berhasil diperbarui', data: program });
   } catch (error) {
     const statusCode = error.statusCode || 500;
@@ -37,7 +37,7 @@ async function updateProgram(req, res) {
 
 async function archiveProgram(req, res) {
   try {
-    const result = await adminService.archiveProgram(req.params.programId, req.user.userId);
+    const result = await adminService.archiveProgram(req.params.programId, req.user.userId, req.user);
     res.status(200).json({ message: 'Program berhasil diarsipkan', data: result });
   } catch (error) {
     const statusCode = error.statusCode || 500;
