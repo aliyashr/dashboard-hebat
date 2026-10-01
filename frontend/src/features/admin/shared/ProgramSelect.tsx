@@ -9,7 +9,7 @@ export const ProgramSelect: React.FC<{
   label?: string;
   showProposalCount?: boolean;
 }> = ({ programs, value, onChange, label, showProposalCount }) => (
-  <div className="min-w-[280px]">
+  <div className="w-full min-w-0 sm:min-w-[280px]">
     {label && <label className="text-[10px] font-bold text-slate-400 block mb-1 uppercase">{label}</label>}
     <select
       value={value}
