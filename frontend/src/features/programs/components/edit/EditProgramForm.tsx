@@ -295,12 +295,7 @@ export const EditProgramForm: React.FC<{
             id="ep-dana"
             className={inputClass}
             value={form.sumberDana}
-            onChange={(e) =>
-              set(
-                'sumberDana',
-                e.target.value as ProgramFormState['sumberDana'],
-              )
-            }
+            disabled
           >
             <option value="DAPT">
               DAPT (Dana Abadi Perguruan Tinggi)
@@ -309,7 +304,14 @@ export const EditProgramForm: React.FC<{
             <option value="DAPL">
               DAPL (Dana Abadi Penelitian)
             </option>
+
+            <option value="APBN">
+              APBN (Anggaran Pendapatan dan Belanja Negara)
+            </option>
           </select>
+          <span className="text-[11px] text-slate-500">
+            Sumber dana menentukan template tahapan dan tidak dapat diubah setelah program dibuat.
+          </span>
         </FormField>
       </div>
 

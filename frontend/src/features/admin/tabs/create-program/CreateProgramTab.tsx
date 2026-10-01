@@ -18,11 +18,9 @@ export const CreateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
   const currentYear = new Date().getFullYear();
   const { user } = useAuth();
   const operatorDirektorat = user?.role === 'OPERATOR' ? user.operatorDirektorat : null;
-  const mastersQuery = useStageMasters('PROGRAM');
   const invalidate = useInvalidateDashboard();
   const allDirektoratOptions = useDirektoratOptions();
   const direktoratOptions = operatorDirektorat ? [operatorDirektorat] : allDirektoratOptions;
-  const masters = mastersQuery.data ?? [];
 
   const [program, setProgram] = useState(() => ({
     ...emptyProgram(currentYear),
@@ -30,6 +28,8 @@ export const CreateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
   }));
   const [stages, setStages] = useState<FormStage[]>([]);
   const [customModal, setCustomModal] = useState<CustomStageDraft | null>(null);
+  const mastersQuery = useStageMasters(program.sumber_dana === 'APBN' ? 'PROGRAM_APBN' : 'PROGRAM');
+  const masters = mastersQuery.data ?? [];
 
   useEffect(() => {
     if (masters.length && stages.length === 0) setStages(defaultStages(masters, program.tahun_pelaksanaan));
@@ -41,7 +41,7 @@ export const CreateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
       ...emptyProgram(currentYear),
       ...(operatorDirektorat ? { direktorat: operatorDirektorat } : {}),
     });
-    setStages(defaultStages(masters, currentYear));
+    setStages(program.sumber_dana === 'APBN' ? [] : defaultStages(masters, currentYear));
   };
 
   const mutation = useMutation({
@@ -95,14 +95,19 @@ export const CreateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
           Formulir Pendaftaran Program Strategis Baru
         </h3>
         <p className="text-xs text-slate-500 mt-0.5">
-          Masukkan data induk program serta tetapkan tanggal target untuk seluruh tahapan SOP dan tahapan kustom.
+          Masukkan data induk program serta tetapkan tanggal target untuk tahapan standar dan tahapan kustom.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <ProgramMasterDataSection
           value={program}
-          onChange={(patch) => setProgram((prev) => ({ ...prev, ...patch }))}
+          onChange={(patch) => {
+            setProgram((prev) => ({ ...prev, ...patch }));
+            if (patch.sumber_dana && (patch.sumber_dana === 'APBN') !== (program.sumber_dana === 'APBN')) {
+              setStages([]);
+            }
+          }}
           onYearChange={handleYearChange}
           direktoratOptions={direktoratOptions}
           operatorDirektorat={operatorDirektorat}

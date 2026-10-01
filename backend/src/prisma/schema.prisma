@@ -362,6 +362,7 @@ enum OperatorDirektorat {
 enum SumberDana {
   DAPT
   DAPL
+  APBN
 }
 
 enum ProgramFase {
@@ -400,6 +401,7 @@ enum ImportStatus {
 
 enum StageScope {
   PROGRAM
+  PROGRAM_APBN
   PROPOSAL
 }
 

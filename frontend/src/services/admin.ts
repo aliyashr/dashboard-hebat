@@ -1,5 +1,5 @@
 import { api } from '../lib/api';
-import type { StageMaster, StatusPencairan, TahapPencairan, UploadProposalResult } from '../types/api';
+import type { StageMaster, StatusPencairan, SumberDana, TahapPencairan, UploadProposalResult } from '../types/api';
 
 export interface CreateProgramStageInput {
   stageOrder: number;
@@ -12,14 +12,14 @@ export interface CreateProgramStageInput {
 export interface CreateProgramInput {
   name: string;
   direktorat: string;
-  sumberDana: 'DAPT' | 'DAPL';
+  sumberDana: SumberDana;
   tahunAnggaran: number;
   pagu?: number | null;
   deskripsi?: string;
   stages: CreateProgramStageInput[];
 }
 
-export async function fetchStageMasters(scope: 'PROGRAM' | 'PROPOSAL'): Promise<StageMaster[]> {
+export async function fetchStageMasters(scope: StageMaster['scope']): Promise<StageMaster[]> {
   const { data } = await api.get<{ data: StageMaster[] }>('/admin/stage-masters', { params: { scope } });
   return data.data;
 }
@@ -33,7 +33,7 @@ export async function createProgram(input: CreateProgramInput) {
 export interface UpdateProgramInput {
   name?: string;
   direktorat?: string;
-  sumberDana?: 'DAPT' | 'DAPL';
+  sumberDana?: SumberDana;
   tahunAnggaran?: number;
   /** null = hapus pagu (dashboard memakai total dana proposal). */
   pagu?: number | null;

@@ -6,6 +6,9 @@ const { PrismaPg } = require('@prisma/adapter-pg');
 const bcrypt = require('bcryptjs');
 const fs = require('fs');
 const path = require('path');
+const dppmPass = await bcrypt.hash('dppm12345678', 10);
+const dhkPass = await bcrypt.hash('dhk123456789', 10);
+const dbtppPass = await bcrypt.hash('dbtpp1234567', 10);
 
 // 1. Setup koneksi database dengan Adapter PG
 const connectionString = process.env.DATABASE_URL || 'postgresql://admin:password123@localhost:5432/lpdp_db';
@@ -41,6 +44,20 @@ const PROPOSAL_STAGES = [
   { order: 19, name: 'Laporan Kemajuan & Monitoring', category: 'Pelaksanaan' },
   { order: 20, name: 'Pencairan Tahap II (30%)', category: 'Pelaksanaan' },
   { order: 21, name: 'Laporan Akhir', category: 'Pelaksanaan' },
+];
+
+const APBN_PROGRAM_STAGES = [
+  { order: 1, name: 'Penyusunan Dokumen KAK', category: 'Penyiapan Dokumen' },
+  { order: 2, name: 'Penyusunan Dokumen RAB', category: 'Penyiapan Dokumen' },
+  { order: 3, name: 'Penyusunan Dokumen Juknis', category: 'Penyiapan Dokumen' },
+  { order: 4, name: 'Panduan', category: 'Penyiapan Dokumen' },
+  { order: 5, name: 'Call for Proposal', category: 'Sosialisasi' },
+  { order: 6, name: 'Penyampaian Proposal', category: 'Penerimaan' },
+  { order: 7, name: 'Review Substansi (PMO)', category: 'Review' },
+  { order: 8, name: 'Penetapan Penerima', category: 'Penetapan' },
+  { order: 9, name: 'SK Penerima (PMO)', category: 'Penetapan' },
+  { order: 10, name: 'Pelaksanaan Program', category: 'Pelaksanaan' },
+  { order: 11, name: 'Selesai', category: 'Selesai' },
 ];
 
 // =========================================================================
@@ -263,6 +280,13 @@ async function main() {
       create: { order: s.order, name: s.name, category: s.category, scope: 'PROPOSAL' },
     });
   }
+  for (const s of APBN_PROGRAM_STAGES) {
+    await prisma.stageMaster.upsert({
+      where: { scope_order: { scope: 'PROGRAM_APBN', order: s.order } },
+      update: { name: s.name, category: s.category },
+      create: { order: s.order, name: s.name, category: s.category, scope: 'PROGRAM_APBN' },
+    });
+  }
 
   // 2. Seed Default Users
   console.log('2. Seeding Users (Supervisor & Updater)...');
@@ -288,6 +312,59 @@ const updater = await prisma.user.upsert({
     email: 'updater@lpdp.go.id',
     passwordHash: updaterPass,
     role: 'UPDATER',
+  },
+});
+
+const dppm = await prisma.user.upsert({
+  where: { email: 'dppm@gmail.com' },
+  update: {
+    passwordHash: dppmPass,
+    name: 'Operator DPPM',
+    role: 'OPERATOR',
+    operatorDirektorat: 'DPPM',
+    isActive: true,
+  },
+  create: {
+    name: 'Operator DPPM',
+    email: 'dppm@gmail.com',
+    passwordHash: dppmPass,
+    role: 'OPERATOR',
+    operatorDirektorat: 'DPPM',
+  },
+});
+
+const dhk = await prisma.user.upsert({
+  where: { email: 'dhk@gmail.com' },
+  update: {
+    passwordHash: dhkPass,
+    name: 'Operator DHK',
+    role: 'OPERATOR',
+    operatorDirektorat: 'DHK',
+    isActive: true,
+  },
+  create: {
+    name: 'Operator DHK',
+    email: 'dhk@gmail.com',
+    passwordHash: dhkPass,
+    role: 'OPERATOR',
+    operatorDirektorat: 'DHK',
+  },
+});
+
+const dbtpp = await prisma.user.upsert({
+  where: { email: 'dbtpp@gmail.com' },
+  update: {
+    passwordHash: dbtppPass,
+    name: 'Operator DBTPP',
+    role: 'OPERATOR',
+    operatorDirektorat: 'DBTPP',
+  },
+  create: {
+    name: 'Operator DBTPP',
+    email: 'dbtpp@gmail.com',
+    passwordHash: dbtppPass,
+    role: 'OPERATOR',
+    operatorDirektorat: 'DBTPP',
   },
 });
 

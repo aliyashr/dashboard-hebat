@@ -17,7 +17,7 @@ function badRequest(msg) {
 // a. BUAT PROGRAM BARU
 // ----------------------------------------------------------------------------
 
-const SUMBER_DANA = ['DAPT', 'DAPL'];
+const SUMBER_DANA = ['DAPT', 'DAPL', 'APBN'];
 const TAHAP_PENCAIRAN = { TAHAP_1: 0.7, TAHAP_2: 0.3 };
 const STATUS_PENCAIRAN = [
   'MENUNGGU_PENCAIRAN',
@@ -28,6 +28,14 @@ const STATUS_PENCAIRAN = [
   'CAIR_KE_PT',
   'CAIR_KE_PENELITI',
 ];
+
+function programStageScope(sumberDana) {
+  return sumberDana === 'APBN' ? 'PROGRAM_APBN' : 'PROGRAM';
+}
+
+function isFinalProgramStage(stage) {
+  return stage?.category === 'Selesai';
+}
 
 function parseDate(value, fieldName) {
   const d = new Date(value);
@@ -71,7 +79,7 @@ async function createProgram({
   if (operatorDirectorate) direktorat = operatorDirectorate;
   if (!name || !String(name).trim()) throw badRequest('Nama program wajib diisi.');
   if (!direktorat || !String(direktorat).trim()) throw badRequest('Direktorat wajib diisi.');
-  if (!SUMBER_DANA.includes(sumberDana)) throw badRequest('sumberDana harus DAPT atau DAPL.');
+  if (!SUMBER_DANA.includes(sumberDana)) throw badRequest('sumberDana harus DAPT, DAPL, atau APBN.');
   const tahun = Number(tahunAnggaran);
   if (!Number.isInteger(tahun) || tahun < 2000 || tahun > 2100) {
     throw badRequest('tahunAnggaran tidak valid.');
@@ -86,7 +94,7 @@ async function createProgram({
   // kalau tidak difilter bisa ke-mix sama tahap PROPOSAL yang order-nya
   // tumpang tindih (15 & 16 dipakai di kedua scope).
   const stageMasters = await prisma.stageMaster.findMany({
-    where: { scope: 'PROGRAM' },
+    where: { scope: programStageScope(sumberDana) },
     orderBy: { order: 'asc' },
   });
   if (stageMasters.length === 0) {
@@ -236,7 +244,7 @@ const EDITABLE_PROGRAM_FIELDS = ['name', 'direktorat', 'sumberDana', 'tahunAngga
 async function updateProgram(programId, body = {}, actor = {}) {
   const existing = await prisma.program.findUnique({
     where: { id: programId },
-    select: { id: true, direktorat: true },
+    select: { id: true, direktorat: true, sumberDana: true },
   });
   if (!existing) throw notFound('Program tidak ditemukan.');
   if (actor.role === 'OPERATOR' && existing.direktorat !== actor.operatorDirektorat) {
@@ -266,7 +274,10 @@ async function updateProgram(programId, body = {}, actor = {}) {
     data.direktorat = direktorat;
   }
   if (body.sumberDana !== undefined) {
-    if (!SUMBER_DANA.includes(body.sumberDana)) throw badRequest('sumberDana harus DAPT atau DAPL.');
+    if (!SUMBER_DANA.includes(body.sumberDana)) throw badRequest('sumberDana harus DAPT, DAPL, atau APBN.');
+    if (programStageScope(body.sumberDana) !== programStageScope(existing.sumberDana)) {
+      throw badRequest('Sumber dana tidak dapat diubah karena program sudah memakai template tahapan yang berbeda.');
+    }
     data.sumberDana = body.sumberDana;
   }
   if (body.tahunAnggaran !== undefined) {
@@ -759,14 +770,14 @@ async function updateProgramStage(
       },
     });
 
-    if (!newStage || newStage.scope !== 'PROGRAM') {
-      throw badRequest('Stage yang dipilih bukan stage PROGRAM.');
+    if (!newStage || newStage.scope !== programStageScope(program.sumberDana)) {
+      throw badRequest('Tahap yang dipilih tidak sesuai dengan sumber dana program.');
     }
 
     const oldStageId = program.currentStageId;
 
     // Stage "SELESAI" tidak boleh dipilih sembarangan.
-    if (newStage.order === 15) {
+    if (isFinalProgramStage(newStage)) {
       const lastProposalStage = await tx.stageMaster.findFirst({
         where: { scope: 'PROPOSAL' },
         orderBy: { order: 'desc' },
@@ -843,11 +854,11 @@ async function updateProgramStage(
     // Tentukan fase program
     let fase = 'PERUMUSAN';
 
-    if (newStage.order === 14) {
+    if (newStage.category === 'Pelaksanaan') {
       fase = 'BERJALAN';
     }
 
-    if (newStage.order === 15) {
+    if (isFinalProgramStage(newStage)) {
       fase = 'SELESAI';
     }
 
@@ -889,24 +900,31 @@ async function maybeMarkProgramSelesai(tx, programId, newProposalStageId) {
     return;
   }
 
+  const program = await tx.program.findUnique({
+    where: { id: programId },
+    select: { sumberDana: true },
+  });
+  if (!program) return;
+  const scope = programStageScope(program.sumberDana);
+
   const selesaiStage = await tx.stageMaster.findFirst({
     where: {
-      scope: 'PROGRAM',
-      order: 15,
+      scope,
+      category: 'Selesai',
     },
   });
 
   if (!selesaiStage) {
-    throw badRequest('Tahap PROGRAM terakhir (order 15) tidak ditemukan.');
+    throw badRequest('Tahap akhir program belum diatur untuk sumber dana ini.');
   }
 
   const now = new Date();
 
-  // Tutup stage Pelaksanaan PROGRAM 15
+  // Tutup tahap pelaksanaan sebelum membuka tahap akhir.
   const pelaksanaanStage = await tx.stageMaster.findFirst({
     where: {
-      scope: 'PROGRAM',
-      order: 14,
+      scope,
+      category: 'Pelaksanaan',
     },
   });
 
@@ -923,7 +941,7 @@ async function maybeMarkProgramSelesai(tx, programId, newProposalStageId) {
     });
   }
 
-  // Buka dan langsung selesaikan stage 16
+  // Buka dan langsung selesaikan tahap akhir.
   await tx.programStageSchedule.updateMany({
     where: {
       programId,
@@ -1135,8 +1153,8 @@ async function updateProgramSchedule(programId, scheduleId, { plannedEnd, actual
 /**
  * Hitung ulang tahap aktif & fase program berdasarkan jadwal:
  * tahap aktif = tahap standar pertama yang belum selesai.
- * - order < 14  -> PERUMUSAN
- * - order >= 14 -> BERJALAN
+ * - kategori selain Pelaksanaan/Selesai -> PERUMUSAN
+ * - kategori Pelaksanaan/Selesai -> BERJALAN
  * - semua tahap selesai & semua proposal sudah Laporan Akhir -> SELESAI
  */
 async function recomputeProgramState(tx, programId, movedById) {
@@ -1158,7 +1176,7 @@ async function recomputeProgramState(tx, programId, movedById) {
 
   if (current) {
     currentStageId = current.stageMasterId;
-    fase = current.stageMaster.order >= 14 ? 'BERJALAN' : 'PERUMUSAN';
+    fase = ['Pelaksanaan', 'Selesai'].includes(current.stageMaster.category) ? 'BERJALAN' : 'PERUMUSAN';
   } else if (standard.length) {
     currentStageId = standard[standard.length - 1].stageMasterId;
     fase = 'BERJALAN';
@@ -1207,7 +1225,9 @@ async function getStageMasters(scope) {
   const where = {};
   if (scope) {
     const upper = String(scope).toUpperCase();
-    if (!['PROGRAM', 'PROPOSAL'].includes(upper)) throw badRequest('scope harus PROGRAM atau PROPOSAL.');
+    if (!['PROGRAM', 'PROGRAM_APBN', 'PROPOSAL'].includes(upper)) {
+      throw badRequest('scope harus PROGRAM, PROGRAM_APBN, atau PROPOSAL.');
+    }
     where.scope = upper;
   }
   return prisma.stageMaster.findMany({ where, orderBy: [{ scope: 'asc' }, { order: 'asc' }] });

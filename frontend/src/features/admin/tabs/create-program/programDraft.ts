@@ -13,7 +13,7 @@ export interface FormStage {
 export interface ProgramDraft {
   nama_program: string;
   direktorat: string;
-  sumber_dana: 'DAPT' | 'DAPL';
+  sumber_dana: 'DAPT' | 'DAPL' | 'APBN';
   tahun_pelaksanaan: number;
   pagu: string;
   deskripsi: string;

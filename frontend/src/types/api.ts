@@ -3,6 +3,7 @@
 export type ProgramStatusApi = 'Perumusan' | 'Ongoing' | 'Finished';
 export type ProgramStatus = 'Perumusan' | 'Pelaksanaan' | 'Selesai';
 export type OutputType = 'PATEN' | 'PROTOTIPE' | 'PUBLIKASI_JURNAL' | 'LAINNYA';
+export type SumberDana = 'DAPT' | 'DAPL' | 'APBN';
 export type TahapPencairan = 'TAHAP_1' | 'TAHAP_2';
 export type StatusPencairan =
   | 'MENUNGGU_PENCAIRAN'
@@ -24,7 +25,7 @@ export interface ProgramListItem {
   id: string;
   nama_program: string;
   direktorat: string;
-  sumber_dana: 'DAPT' | 'DAPL';
+  sumber_dana: SumberDana;
   status: ProgramStatus;
   progress_percentage: number;
   is_overdue: boolean;
@@ -41,7 +42,7 @@ export interface ProgramDetail {
   id: string;
   nama_program: string;
   direktorat: string;
-  sumber_dana: 'DAPT' | 'DAPL';
+  sumber_dana: SumberDana;
   status: ProgramStatus;
   tahun_pelaksanaan: number;
   total_anggaran: number;
@@ -87,7 +88,7 @@ export interface ProposalListItem {
   peneliti_ketua: string;
   perguruan_tinggi: string;
   direktorat: string;
-  sumber_dana: 'DAPT' | 'DAPL';
+  sumber_dana: SumberDana;
   status: string;
   dana_disetujui: number;
   abstrak: string;
@@ -184,7 +185,7 @@ export interface StageMaster {
   order: number;
   name: string;
   category: string;
-  scope: 'PROGRAM' | 'PROPOSAL';
+  scope: 'PROGRAM' | 'PROGRAM_APBN' | 'PROPOSAL';
 }
 
 export interface UploadProposalResult {

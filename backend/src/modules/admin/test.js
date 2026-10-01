@@ -203,6 +203,22 @@ describe('Admin Services Testing', () => {
       expect(result).toHaveProperty('id', 'prog-1');
     });
 
+    it('APBN menggunakan master tahapan APBN', async () => {
+      prisma.stageMaster.findMany.mockResolvedValue([{ id: 101, order: 1 }]);
+      prisma.$transaction.mockResolvedValue({ id: 'apbn-program', stageSchedules: [] });
+
+      await adminService.createProgram({
+        ...mockInput,
+        sumberDana: 'APBN',
+        stages: [{ stageOrder: 1, targetDate: '2026-02-01' }],
+      });
+
+      expect(prisma.stageMaster.findMany).toHaveBeenCalledWith({
+        where: { scope: 'PROGRAM_APBN' },
+        orderBy: { order: 'asc' },
+      });
+    });
+
     it('operator selalu membuat program pada direktorat dari akun, bukan dari body', async () => {
       prisma.stageMaster.findMany.mockResolvedValue([{ id: 1, order: 1 }]);
       const create = jest.fn().mockResolvedValue({ id: 'operator-program' });

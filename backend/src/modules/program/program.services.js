@@ -279,7 +279,7 @@ async function getProgramsList(filter = {}) {
   const dana = sumber_dana || sumberDana;
   if (dana) {
     const upperDana = String(dana).trim().toUpperCase();
-    if (['DAPT', 'DAPL'].includes(upperDana)) {
+    if (['DAPT', 'DAPL', 'APBN'].includes(upperDana)) {
       where.sumberDana = upperDana;
     }
   }

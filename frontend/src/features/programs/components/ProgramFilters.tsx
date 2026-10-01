@@ -49,6 +49,7 @@ export const ProgramFilters: React.FC<{
         <option value="ALL">Semua Sumber Dana</option>
         <option value="DAPT">DAPT</option>
         <option value="DAPL">DAPL</option>
+        <option value="APBN">APBN</option>
       </select>
 
       <select value={value.status} onChange={(e) => onChange({ status: e.target.value })} className={selectClass}>

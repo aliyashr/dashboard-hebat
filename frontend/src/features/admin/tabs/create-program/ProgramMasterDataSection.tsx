@@ -59,6 +59,7 @@ export const ProgramMasterDataSection: React.FC<{
         >
           <option value="DAPT">DAPT (Dana Abadi Perguruan Tinggi)</option>
           <option value="DAPL">DAPL (Dana Abadi Penelitian)</option>
+          <option value="APBN">APBN (Anggaran Pendapatan dan Belanja Negara)</option>
         </select>
       </FormField>
 

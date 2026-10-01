@@ -4,7 +4,7 @@ import type { UpdateProgramInput } from '../../../../services/admin';
 export interface ProgramFormState {
   name: string;
   direktorat: string;
-  sumberDana: 'DAPT' | 'DAPL';
+  sumberDana: 'DAPT' | 'DAPL' | 'APBN';
   tahunAnggaran: string;
   /** Angka tanpa pemisah; kosong = tidak ada pagu. */
   pagu: string;

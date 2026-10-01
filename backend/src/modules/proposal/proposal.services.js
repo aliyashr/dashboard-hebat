@@ -102,7 +102,7 @@ function buildProposalWhere(filters = {}) {
   const dana = sumber_dana || sumberDana;
   if (dana && dana.trim()) {
     const upperDana = dana.trim().toUpperCase();
-    if (['DAPT', 'DAPL'].includes(upperDana)) {
+    if (['DAPT', 'DAPL', 'APBN'].includes(upperDana)) {
       andConditions.push({
         program: {
           sumberDana: upperDana,

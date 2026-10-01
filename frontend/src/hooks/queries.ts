@@ -114,7 +114,7 @@ export const useActivities = (filters: KnowledgeFilters & { page?: number; limit
     placeholderData: keepPreviousData,
   });
 
-export const useStageMasters = (scope: 'PROGRAM' | 'PROPOSAL') =>
+export const useStageMasters = (scope: 'PROGRAM' | 'PROGRAM_APBN' | 'PROPOSAL') =>
   useQuery({
     queryKey: [...queryKeys.stageMasters, scope],
     queryFn: () => fetchStageMasters(scope),

@@ -141,6 +141,16 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
       );
     });
 
+    it('APBN dapat dipakai sebagai filter sumber dana', async () => {
+      prisma.program.findMany.mockResolvedValueOnce([]);
+
+      await programService.getProgramsList({ sumber_dana: 'APBN' });
+
+      expect(prisma.program.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ sumberDana: 'APBN' }) }),
+      );
+    });
+
     it('SUCCESS: Menghitung progress_percentage dari (tahapan selesai / total) * 100', async () => {
       prisma.stageMaster.count.mockResolvedValue(4);
 

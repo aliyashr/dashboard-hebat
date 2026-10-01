@@ -18,7 +18,9 @@ export const ProgramTimelineTab: React.FC<{ program: ProgramListItem }> = ({ pro
         </span>
 
         <span className="text-[11px] text-slate-400 sm:text-right">
-          Standar SOP & Tahapan Program Ditjen Risbang × LPDP
+          {program.sumber_dana === 'APBN'
+            ? 'Tahapan Program APBN'
+            : 'Standar SOP & Tahapan Program Ditjen Risbang × LPDP'}
         </span>
       </div>
 

@@ -61,20 +61,14 @@ export const ProgramDetailModal: React.FC<{
   const canEdit = user?.role === 'UPDATER' || user?.role === 'OPERATOR';
   const canViewProposals = user?.role !== 'OPERATOR';
 
-  const skDirjenStage = stages.find(
-    (stage) =>
-      stage.stage_no === 7 &&
-      stage.stage_name === 'SK Dirjen Penetapan Juknis',
+  const releaseReadyStage = stages.find(
+    (stage) => ['SK Dirjen Penetapan Juknis', 'Panduan'].includes(stage.stage_name),
   );
 
-  const callForProposalStage = stages.find(
-    (stage) =>
-      stage.stage_no === 8 &&
-      stage.stage_name === 'Call for Proposal',
-  );
+  const callForProposalStage = stages.find((stage) => stage.stage_name === 'Call for Proposal');
 
   const canReleaseProgram =
-    Boolean(skDirjenStage?.actual_end) ||
+    Boolean(releaseReadyStage?.actual_end) ||
     Boolean(callForProposalStage?.is_current);
 
   const handleArchive = () => {
