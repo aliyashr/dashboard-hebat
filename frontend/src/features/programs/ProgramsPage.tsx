@@ -1,12 +1,15 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { ErrorState } from '../../components/ui/QueryState';
+import { useAuth } from '../../context/AuthContext';
 import { usePrograms, useProgramSummary } from '../../hooks/queries';
 import { useDebounce } from '../../hooks/useDebounce';
 import { toMiliar } from '../../lib/format';
 import type { ProgramListItem } from '../../types/api';
 import { BudgetDistributionCard } from './components/BudgetDistributionCard';
 import { DirektoratProgressCard } from './components/DirektoratProgressCard';
+import { OperatorBudgetCard } from './components/OperatorBudgetCard';
+import { OperatorProgramStatusCard } from './components/OperatorProgramStatusCard';
 import { ProgramFilters, type ProgramFilterState } from './components/ProgramFilters';
 import { ProgramSummaryCards } from './components/ProgramSummaryCards';
 import { ProgramTable } from './components/ProgramTable';
@@ -20,6 +23,8 @@ import { getErrorMessage } from '../../lib/api';
 const INITIAL_FILTERS: ProgramFilterState = { search: '', direktorat: 'ALL', sumberDana: 'ALL', status: 'ALL' };
 
 export const ProgramsPage: React.FC = () => {
+  const { user } = useAuth();
+  const operatorDirektorat = user?.role === 'OPERATOR' ? user.operatorDirektorat : null;
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const { notification, notify, dismiss } = useNotification();
   const archiveMutation = useArchiveProgram();
@@ -96,24 +101,46 @@ export const ProgramsPage: React.FC = () => {
         <ProgramSummaryCards
           summary={summary}
           isLoading={summaryQuery.isLoading}
+          operatorDirektorat={operatorDirektorat}
           onShowAll={() => scrollToDirectory({ status: 'ALL', direktorat: 'ALL' })}
           onFilterStatus={(status) => scrollToDirectory({ status })}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <BudgetDistributionCard
-            stats={budgetStats}
-            totalAnggaran={toMiliar(summary?.anggaran_overlay.total_pagu)}
-            totalRealisasi={toMiliar(summary?.anggaran_overlay.total_realisasi)}
-          />
-          <DirektoratProgressCard
-            stats={dirProgressStats}
-            isLoading={allProgramsQuery.isLoading}
-            isSuccess={allProgramsQuery.isSuccess}
-            error={allProgramsQuery.error}
-            onRetry={() => allProgramsQuery.refetch()}
-            onSelectDirektorat={(direktorat) => scrollToDirectory({ direktorat })}
-          />
+          {operatorDirektorat ? (
+            <>
+              <OperatorBudgetCard
+                directorate={operatorDirektorat}
+                stats={budgetStats}
+                totalAnggaran={toMiliar(summary?.anggaran_overlay.total_pagu)}
+                totalRealisasi={toMiliar(summary?.anggaran_overlay.total_realisasi)}
+              />
+              <OperatorProgramStatusCard
+                directorate={operatorDirektorat}
+                counts={summary?.status_count}
+                isLoading={summaryQuery.isLoading}
+                error={summaryQuery.error}
+                onRetry={() => summaryQuery.refetch()}
+                onFilterStatus={(status) => scrollToDirectory({ status })}
+              />
+            </>
+          ) : (
+            <>
+              <BudgetDistributionCard
+                stats={budgetStats}
+                totalAnggaran={toMiliar(summary?.anggaran_overlay.total_pagu)}
+                totalRealisasi={toMiliar(summary?.anggaran_overlay.total_realisasi)}
+              />
+              <DirektoratProgressCard
+                stats={dirProgressStats}
+                isLoading={allProgramsQuery.isLoading}
+                isSuccess={allProgramsQuery.isSuccess}
+                error={allProgramsQuery.error}
+                onRetry={() => allProgramsQuery.refetch()}
+                onSelectDirektorat={(direktorat) => scrollToDirectory({ direktorat })}
+              />
+            </>
+          )}
         </div>
       </section>
 

@@ -37,14 +37,15 @@ const SummaryCard: React.FC<SummaryCardConfig & { isLoading: boolean }> = ({
 export const ProgramSummaryCards: React.FC<{
   summary?: ProgramSummary;
   isLoading: boolean;
+  operatorDirektorat?: string | null;
   onShowAll: () => void;
   onFilterStatus: (status: 'PERUMUSAN' | 'PELAKSANAAN' | 'SELESAI') => void;
-}> = ({ summary, isLoading, onShowAll, onFilterStatus }) => {
+}> = ({ summary, isLoading, operatorDirektorat, onShowAll, onFilterStatus }) => {
   const cards: SummaryCardConfig[] = [
     {
-      label: 'TOTAL PROGRAM',
+      label: operatorDirektorat ? `PROGRAM ${operatorDirektorat}` : 'TOTAL PROGRAM',
       count: summary?.status_count.total ?? 0,
-      description: 'seluruh direktorat',
+      description: operatorDirektorat ? 'direktorat Anda' : 'seluruh direktorat',
       onDetail: onShowAll,
       textColor: 'text-blue-100',
       background: 'bg-gradient-to-br from-[#164fd1] via-[#123da8] to-[#0b286f]',
