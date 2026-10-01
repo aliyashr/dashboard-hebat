@@ -11,18 +11,16 @@ export const AdminHeader: React.FC = () => {
     <div>
       <div className="flex items-center gap-2">
         <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-          {isOperator ? 'Panel Pengelola Program' : 'Panel Pengelola Data & Updater'}
+          {isOperator ? 'Panel Pengelola Program' : 'Panel Admin Pengelolaan Data'}
         </h1>
         <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-bold flex items-center gap-1">
-          <ShieldCheck className="w-3.5 h-3.5" />
-          {isOperator ? `Operator ${user.operatorDirektorat}` : 'Role: UPDATER'}
         </span>
       </div>
       <p className="text-xs text-slate-500 mt-1">
         {isOperator
-          ? 'Buat dan kelola program pada direktorat Anda.'
-          : 'Buat program baru, kelola jadwal tahapan SOP, unggah proposal dari Excel, serta perbarui tahap dan pencairan dana.'}
-        Semua perubahan langsung tersimpan di server.
+          ? 'Buat dan kelola program pada direktorat Anda. '
+          : 'Kelola data program dan kegiatan dari seluruh direktorat. '}
+         Semua perubahan langsung tersimpan di server.
       </p>
     </div>
     </div>

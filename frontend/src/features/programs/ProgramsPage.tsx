@@ -87,12 +87,14 @@ export const ProgramsPage: React.FC = () => {
         />
       )}
       <div className="mb-6">
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Dashboard & Direktori Program</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Direktori Program Kegiatan</h1>
+            <p className="text-s text-slate-500 mt-1">
+              Lihat ringkasan dan detail program kegiatan Direktorat Jenderal Riset dan Pengembangan
+            </p>
       </div>
 
       {/* 1. Kartu metrik & widget */}
-      <section className="space-y-6">
-        <div className="text-sm font-bold text-slate-500 tracking-wider uppercase">DASHBOARD PROGRAM</div>
+      <section className="space-y-4">
 
         {summaryQuery.isError && (
           <ErrorState error={summaryQuery.error} onRetry={() => summaryQuery.refetch()} className="bg-red-50 rounded-2xl" />
@@ -145,8 +147,7 @@ export const ProgramsPage: React.FC = () => {
       </section>
 
       {/* 2. Direktori program */}
-      <section ref={directoryRef} className="mt-8 scroll-mt-4 rounded-3xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6">
-        <div className="text-sm font-bold text-slate-500 tracking-wider uppercase mb-4">PROGRAM DIRECTORY</div>
+      <section ref={directoryRef} className="mt-4 scroll-mt-4 rounded-3xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6">
         <ProgramFilters
           value={filters}
           onChange={updateFilters}

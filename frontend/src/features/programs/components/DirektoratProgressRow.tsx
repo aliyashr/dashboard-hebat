@@ -5,7 +5,7 @@ const STATUS_ITEMS = [
   {
     key: 'perumusan',
     label: 'Perumusan',
-    color: 'bg-gradient-to-r from-[#e64545] via-[#bd2028] to-[#780f19]',
+    color: 'bg-gradient-to-br from-[#EF4444] via-[#c53500] to-[#ce2500]',
   },
   {
     key: 'pelaksanaan',

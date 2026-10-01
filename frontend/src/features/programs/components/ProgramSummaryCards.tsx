@@ -56,7 +56,7 @@ export const ProgramSummaryCards: React.FC<{
       description: 'program',
       onDetail: () => onFilterStatus('PERUMUSAN'),
       textColor: 'text-red-100',
-      background: 'bg-gradient-to-br from-[#e64545] via-[#bd2028] to-[#780f19]',
+      background: 'bg-gradient-to-br from-[#EF4444] via-[#c53500] to-[#ce2500]',
     },
     {
       label: 'PELAKSANAAN',
@@ -64,7 +64,7 @@ export const ProgramSummaryCards: React.FC<{
       description: 'program',
       onDetail: () => onFilterStatus('PELAKSANAAN'),
       textColor: 'text-amber-100',
-      background: 'bg-gradient-to-br from-[#d5d936] via-[#a8a914] to-[#626400]',
+      background: 'bg-gradient-to-br from-[#fae912] via-[#bebe16] to-[#f7e244]',
     },
     {
       label: 'SELESAI',
@@ -72,7 +72,7 @@ export const ProgramSummaryCards: React.FC<{
       description: 'program',
       onDetail: () => onFilterStatus('SELESAI'),
       textColor: 'text-emerald-100',
-      background: 'bg-gradient-to-br from-[#10b963] via-[#078545] to-[#03572f]',
+      background: 'bg-gradient-to-br from-[#10b963] via-[#078545] to-[#00b36d]',
     },
   ];
 

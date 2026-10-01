@@ -12,10 +12,10 @@ export const DirektoratProgressCard: React.FC<{
   onRetry: () => void;
   onSelectDirektorat: (name: string) => void;
 }> = ({ stats, isLoading, isSuccess, error, onRetry, onSelectDirektorat }) => (
-  <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-    <h3 className="font-extrabold text-slate-900 text-base mb-4">Program Per Direktorat</h3>
+  <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+    <h3 className="font-extrabold text-slate-900 text-base mb-6">Program per Direktorat</h3>
 
-    <div className="space-y-4">
+    <div className="space-y-6">
       {isLoading && <LoadingState />}
       {!!error && <ErrorState error={error} onRetry={onRetry} />}
       {isSuccess && stats.length === 0 && <EmptyState label="Belum ada program." />}

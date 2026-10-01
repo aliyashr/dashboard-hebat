@@ -79,19 +79,16 @@ export const ProposalsPage: React.FC = () => {
 
         <div className="font-scale-up">
           <div className="mb-6">
-            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-              Dashboard & Direktori Proposal Kegiatan
+            <h1 className="text-xxl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+              Direktori Proposal Penelitian
             </h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Kementerian Pendidikan Tinggi, Sains, dan Teknologi × Lembaga Pengelola Dana Pendidikan
+            <p className="text-s text-slate-500 mt-1">
+              Lihat ringkasan kegiatan penelitian dan daftar proposal penelitian
             </p>
           </div>
 
           {/* 1. Ringkasan */}
-          <section className="space-y-6">
-            <div className="text-xs font-bold text-slate-500 tracking-wider uppercase">
-              RINGKASAN KEGIATAN & REALISASI KEUANGAN
-            </div>
+          <section className="space-y-4">
 
             {summaryQuery.isError && (
               <ErrorState
@@ -117,10 +114,7 @@ export const ProposalsPage: React.FC = () => {
         </div>
 
         {/* 2. Direktori proposal */}
-        <section className="mt-8 rounded-3xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6">
-          <div className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-500">
-            PROPOSAL DIRECTORY
-          </div>
+        <section className="mt-4 rounded-3xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6">
 
           <ProposalFilters
             value={filters}
