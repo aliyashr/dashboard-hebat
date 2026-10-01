@@ -58,6 +58,7 @@ export const LoginForm: React.FC = () => {
           placeholder="email@gmail.com"
           autoComplete="username"
           disabled={pending}
+          className="min-h-12 py-2.5 text-base"
         />
         <PasswordInput
           label="Kata Sandi"
@@ -68,6 +69,7 @@ export const LoginForm: React.FC = () => {
           placeholder="••••••••"
           autoComplete="current-password"
           disabled={pending}
+          className="min-h-12 py-2.5 text-base"
         />
         <Button
           type="submit"
@@ -81,8 +83,6 @@ export const LoginForm: React.FC = () => {
       </form>
 
       <DemoAccounts onPick={pickDemo} />
-
-      <p className="mt-8 text-center text-xs text-slate-400">Kementerian Pendidikan Tinggi, Riset, dan Teknologi × LPDP</p>
     </div>
   );
 };

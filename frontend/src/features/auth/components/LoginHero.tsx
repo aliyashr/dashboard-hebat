@@ -31,15 +31,11 @@ export const LoginHero: React.FC = () => (
 
     {/* Branding Kemdiktisaintek & LPDP */}
     <div className="relative z-10 pt-10 border-t border-white/10">
-      <div className="text-[14px]  font-bold text-blue-800 tracking-normal mb-3">Direktorat Jenderal Riset dan Pengembangan</div>
-      <div className="text-2xl font-extrabold text-blue-800 tracking-normal mb-4">
-        Kementerian Pendidikan Tinggi, Riset dan Teknologi
-      </div>
-      <div className="flex flex-wrap items-center gap-5 py-2.5 rounded-xl w-fit">
-        <DitjenRisetbangLogo />
-        <div className="text-sm italic text-slate-900">in collaboration with</div>
-        <div className="h-5 w-px bg-slate-300" />
-        <LpdpLogo />
+      <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-3 py-2.5 sm:justify-start sm:gap-x-5">
+        <DitjenRisetbangLogo className="h-12 w-auto sm:h-14 lg:h-16" />
+        <div className="whitespace-nowrap text-base italic text-slate-900 sm:text-lg">in collaboration with</div>
+        <div className="hidden h-8 w-px bg-slate-300 sm:block" />
+        <LpdpLogo className="h-12 w-auto sm:h-14 lg:h-16" />
       </div>
     </div>
   </div>
