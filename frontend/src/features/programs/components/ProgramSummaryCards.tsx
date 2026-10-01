@@ -56,7 +56,7 @@ export const ProgramSummaryCards: React.FC<{
       description: 'program',
       onDetail: () => onFilterStatus('PERUMUSAN'),
       textColor: 'text-red-100',
-      background: 'bg-gradient-to-br from-[#EF4444] via-[#c53500] to-[#ce2500]',
+      background: 'bg-gradient-to-br from-[#EF4444] via-[#a82f02] to-[#ce2500]',
     },
     {
       label: 'PELAKSANAAN',

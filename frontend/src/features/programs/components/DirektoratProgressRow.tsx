@@ -5,17 +5,17 @@ const STATUS_ITEMS = [
   {
     key: 'perumusan',
     label: 'Perumusan',
-    color: 'bg-gradient-to-br from-[#EF4444] via-[#c53500] to-[#ce2500]',
+    color: 'bg-gradient-to-br from-[#EF4444] via-[#a82f02] to-[#ce2500]',
   },
   {
     key: 'pelaksanaan',
     label: 'Pelaksanaan',
-    color: 'bg-gradient-to-r from-[#d5d936] via-[#a8a914] to-[#626400]',
+    color: 'bg-gradient-to-br from-[#fae912] via-[#f7e244] to-[#bebe16]',
   },
   {
     key: 'selesai',
     label: 'Selesai',
-    color: 'bg-gradient-to-r from-[#10b963] via-[#078545] to-[#03572f]',
+    color: 'bg-gradient-to-br from-[#10b963] via-[#078545] to-[#00b36d]',
   },
 ] as const;
 
@@ -27,7 +27,7 @@ export const DirektoratProgressRow: React.FC<{ dir: DirektoratProgress; onDetail
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[minmax(6rem,8rem)_minmax(0,1fr)_auto] sm:gap-x-3">
-      <div className="col-start-1 row-start-1 min-w-0 rounded-full bg-[#0044ee] px-2 py-1.5 text-center text-xs font-bold text-white shadow-sm sm:px-3 sm:text-sm">
+      <div className="col-start-1 row-start-1 min-w-0 rounded-full border border-[#174699] bg-white px-2 py-1 text-center text-xs font-bold text-[#174699] shadow-sm sm:px-3 sm:text-sm">
         {dir.name}
       </div>
 
@@ -52,7 +52,7 @@ export const DirektoratProgressRow: React.FC<{ dir: DirektoratProgress; onDetail
       <button
         type="button"
         onClick={onDetail}
-        className="col-start-2 row-start-1 shrink-0 cursor-pointer rounded-md bg-white px-1.5 py-1 text-xs font-bold text-[#174699] hover:bg-[#102f78] hover:text-white sm:col-start-3 sm:row-span-2 sm:px-2 sm:text-sm"
+        className="col-start-2 row-start-1 self-center shrink-0 cursor-pointer rounded-md bg-white px-1.5 py-1 text-xs font-bold text-[#174699] hover:bg-[#102f78] hover:text-white sm:col-start-3 sm:row-start-1 sm:px-2 sm:text-sm"
       >
         Detail &rarr;
       </button>
