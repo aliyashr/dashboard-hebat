@@ -11,9 +11,6 @@ export const ProgramProposalsTab: React.FC<{ program: ProgramListItem }> = ({ pr
 
   return (
     <div className="space-y-3 pl-6">
-      <div className="text-xs text-slate-500">
-        Daftar proposal riset yang disetujui dalam program <strong className="text-slate-800">{program.nama_program}</strong>:
-      </div>
 
       {proposalsQuery.isLoading && <LoadingState label="Memuat proposal..." />}
       {proposalsQuery.isError && <ErrorState error={proposalsQuery.error} onRetry={() => proposalsQuery.refetch()} />}
