@@ -722,7 +722,7 @@ export const ProgramDetailPage: React.FC = () => {
                   onClick={() => setReleaseOpen(true)}
                   disabled={!canReleaseProgram}
                   className={canReleaseProgram
-                    ? 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#a8dc61] bg-[#c7f880] px-3.5 py-2 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-[#b9ed6c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
+                    ? 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#a8dc61] bg-[#d1fae5] px-3.5 py-2 text-xs font-bold text-[#0a6249] shadow-sm transition hover:bg-[#b9ed6c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
                     : 'inline-flex min-h-9 cursor-not-allowed items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-400'}
                 >
                   <Upload className="h-3.5 w-3.5" />

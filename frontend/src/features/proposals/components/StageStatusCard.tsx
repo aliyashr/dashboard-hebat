@@ -20,7 +20,7 @@ export const StageStatusCard: React.FC<{ stages: ProposalSummary['stage_stats'];
             <span className="font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md" title="Sudah melewati tahap ini">
               {stg.selesai} selesai
             </span>
-            <span className="font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md" title="Sedang berada di tahap ini">
+            <span className="font-bold text-[#2958da] bg-[#d4e4f7] border border-[#2958da]-300 px-2 py-0.5 rounded-md" title="Sedang berada di tahap ini">
               {stg.berjalan} berjalan
             </span>
           </span>

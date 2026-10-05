@@ -114,7 +114,7 @@ export const ProposalsPage: React.FC = () => {
         </div>
 
         {/* 2. Direktori proposal */}
-        <section className="mt-4 rounded-3xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6">
+        <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
 
           <ProposalFilters
             value={filters}

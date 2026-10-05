@@ -11,10 +11,10 @@ export const StageTimelineSection: React.FC<{
   onDateChange: (key: string, date: string) => void;
   onRemove: (key: string) => void;
 }> = ({ stages, onAddCustom, onResetDefault, onDateChange, onRemove }) => (
-  <div className="space-y-4 bg-blue-50/40 p-5 rounded-2xl border border-blue-200/80">
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-blue-100 pb-3">
+  <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-5">
+    <div className="flex flex-col gap-2 border-b border-slate-200 pb-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h4 className="text-xs font-black text-blue-900 uppercase tracking-wider flex items-center gap-2">
+        <h4 className="text-xs font-black text-black uppercase tracking-wider flex items-center gap-2">
           <Calendar className="w-4 h-4 text-blue-600" />
           2. Penetapan Timeline Rancangan ({stages.length} Tahapan)
         </h4>
@@ -26,7 +26,7 @@ export const StageTimelineSection: React.FC<{
         <button
           type="button"
           onClick={onAddCustom}
-          className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+          className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-100 px-3 py-1.5 text-[11px] font-bold text-blue-800 transition hover:bg-blue-200"
         >
           <PlusCircle className="w-3.5 h-3.5" />
           Tahapan Kustom
@@ -34,7 +34,7 @@ export const StageTimelineSection: React.FC<{
         <button
           type="button"
           onClick={onResetDefault}
-          className="px-3 py-1.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 text-[11px] font-bold transition cursor-pointer flex items-center gap-1.5"
+          className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#ffe59f] px-3 py-1.5 text-[11px] font-bold text-[#de7100] transition hover:bg-[#f5cf5e]"
         >
           <RefreshCw className="w-3 h-3" />
           Reset Default

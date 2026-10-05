@@ -91,7 +91,7 @@ export const CustomStageModal: React.FC<{
           <button
             type="submit"
             disabled={submitting}
-            className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold disabled:opacity-50"
+            className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-blue-500/20 transition hover:bg-blue-700 disabled:opacity-50"
           >
             {submitting ? 'Menyimpan...' : 'Tambahkan Tahapan'}
           </button>

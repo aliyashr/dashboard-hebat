@@ -5,14 +5,14 @@ import type { ProposalListItem } from '../../../types/api';
 import { ProposalTableRow } from './ProposalTableRow';
 
 const COLUMNS: { label: string; className?: string }[] = [
-  { label: 'No', className: 'w-12 text-center' },
-  { label: 'Judul Proposal & Ringkasan', className: 'min-w-[280px]' },
-  { label: 'Perguruan Tinggi', className: 'min-w-[170px]' },
-  { label: 'Program', className: 'min-w-[150px]' },
-  { label: 'Dana Disetujui', className: 'min-w-[130px]' },
-  { label: 'Luaran', className: 'min-w-[130px]' },
-  { label: 'Status', className: 'w-[220px] min-w-[220px]' },
-  { label: 'Aksi', className: 'w-24 text-center' },
+  { label: 'No', className: 'w-[4%] text-center' },
+  { label: 'Judul Proposal & Ringkasan', className: 'w-[31%]' },
+  { label: 'Perguruan Tinggi', className: 'w-[12%]' },
+  { label: 'Program', className: 'w-[14%]' },
+  { label: 'Dana Disetujui', className: 'w-[9%]' },
+  { label: 'Luaran', className: 'w-[10%]' },
+  { label: 'Status', className: 'w-[13%]' },
+  { label: 'Aksi', className: 'w-[7%] text-center' },
 ];
 
 export const ProposalTable: React.FC<{
@@ -31,12 +31,12 @@ export const ProposalTable: React.FC<{
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1120px] text-left text-sm">
+      <div className="w-full">
+        <table className="w-full table-fixed text-left text-xs">
           <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-xs">
             <tr>
               {COLUMNS.map((col) => (
-                <th key={col.label} className={`px-4 py-3.5${col.className ? ` ${col.className}` : ''}`}>
+                <th key={col.label} className={`break-words px-2 py-3 leading-tight${col.className ? ` ${col.className}` : ''}`}>
                   {col.label}
                 </th>
               ))}
