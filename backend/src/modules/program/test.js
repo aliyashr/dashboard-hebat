@@ -129,6 +129,34 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
       expect(result[0].status).toBe('Ongoing');
     });
 
+    it('mengubah status menjadi Ongoing setelah tahap SK Penerima selesai', async () => {
+      prisma.program.findMany.mockResolvedValueOnce([
+        {
+          id: 'prog-sk-penerima',
+          name: 'Program Tahap Penerima',
+          direktorat: 'DPPM',
+          sumberDana: 'APBN',
+          fase: 'PERUMUSAN',
+          stageSchedules: [
+            {
+              actualStart: new Date('2026-09-01'),
+              actualEnd: new Date('2026-09-10'),
+              stageMaster: { order: 9, name: 'SK Penerima (PMO)' },
+            },
+            {
+              actualStart: null,
+              actualEnd: null,
+              stageMaster: { order: 10, name: 'Pelaksanaan Program' },
+            },
+          ],
+        },
+      ]);
+
+      const result = await programService.getProgramsList();
+
+      expect(result[0].status).toBe('Ongoing');
+    });
+
     it('TEST CASE: Filter sumber_dana=DAPT hanya query program DAPT', async () => {
       prisma.stageMaster.count.mockResolvedValue(15);
       prisma.program.findMany.mockResolvedValueOnce([]);

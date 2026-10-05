@@ -62,6 +62,13 @@ function resolveProgramStatus(fase, stageSchedules = []) {
     return 'Finished';
   }
 
+  const skPenerimaCompleted = stageSchedules.some((schedule) => {
+    const stageName = schedule.stageMaster?.name || schedule.customName || '';
+    return stageName.toUpperCase().includes('SK PENERIMA') && schedule.actualEnd != null;
+  });
+
+  if (skPenerimaCompleted) return 'Ongoing';
+
   return mapFaseToStatus(fase);
 }
 
@@ -126,7 +133,13 @@ async function getSummary(filters = {}) {
       direktorat: true,
       pagu: true,
       fase: true,
-      stageSchedules: { select: { actualEnd: true } },
+      stageSchedules: {
+        select: {
+          actualEnd: true,
+          stageMaster: { select: { name: true } },
+          customName: true,
+        },
+      },
       proposals: {
         where: { archivedAt: null },
         select: {
