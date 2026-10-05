@@ -10,7 +10,7 @@ export const ProgramProposalsTab: React.FC<{ program: ProgramListItem }> = ({ pr
   const total = proposalsQuery.data?.meta.total_data ?? 0;
 
   return (
-    <div className="space-y-3 pl-6">
+    <div className="space-y-3">
 
       {proposalsQuery.isLoading && <LoadingState label="Memuat proposal..." />}
       {proposalsQuery.isError && <ErrorState error={proposalsQuery.error} onRetry={() => proposalsQuery.refetch()} />}

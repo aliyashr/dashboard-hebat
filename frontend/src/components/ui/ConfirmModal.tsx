@@ -6,6 +6,7 @@ export const ConfirmModal: React.FC<{
   title: string;
   message: React.ReactNode;
   confirmLabel?: string;
+  confirmButtonClassName?: string;
   cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
@@ -15,6 +16,7 @@ export const ConfirmModal: React.FC<{
   title,
   message,
   confirmLabel = 'Hapus',
+  confirmButtonClassName,
   cancelLabel = 'Batal',
   onConfirm,
   onCancel,
@@ -77,7 +79,7 @@ export const ConfirmModal: React.FC<{
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="w-full rounded-xl bg-red-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            className={confirmButtonClassName ?? 'w-full rounded-xl bg-red-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto'}
           >
             {busy ? 'Memproses...' : confirmLabel}
           </button>

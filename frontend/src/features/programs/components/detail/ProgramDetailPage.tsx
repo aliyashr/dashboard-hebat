@@ -67,11 +67,11 @@ const InfoItem: React.FC<{
   value,
 }) => (
   <div className="min-w-0">
-    <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">
+    <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-400">
       {label}
     </p>
 
-    <div className="mt-1 break-words text-sm font-medium leading-relaxed text-slate-800">
+    <div className="mt-1 break-words text-base font-medium leading-relaxed text-slate-800">
       {value}
     </div>
   </div>
@@ -639,20 +639,11 @@ export const ProgramDetailPage: React.FC = () => {
               <div className="mt-2 flex flex-wrap items-start gap-1.5">
                 <ProgramStatusBadge
                   status={program.status}
-                  activeStage={currentStage ? {
-                    nomor: currentStage.stage_no,
-                    nama: currentStage.stage_name,
-                  } : null}
+                  activeStage={null}
                 />
                 <ProgramMetaBadge type="direktorat" value={program.direktorat} />
                 <ProgramMetaBadge type="sumberDana" value={program.sumber_dana} />
               </div>
-
-              {program.deskripsi && (
-                <p className="mt-1.5 max-w-4xl break-words text-xs leading-relaxed text-slate-500">
-                  {program.deskripsi}
-                </p>
-              )}
             </div>
           </div>
         </header>
@@ -660,7 +651,7 @@ export const ProgramDetailPage: React.FC = () => {
         {/* =================================================
             TAB NAVIGATION
         ================================================== */}
-        <div className="border-b border-slate-200">
+        <div className="ml-12 border-b border-slate-200">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-1 gap-5 overflow-x-auto sm:gap-6">
               {/* INFORMASI */}
@@ -731,7 +722,7 @@ export const ProgramDetailPage: React.FC = () => {
                   onClick={() => setReleaseOpen(true)}
                   disabled={!canReleaseProgram}
                   className={canReleaseProgram
-                    ? 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#00d900] bg-[#39d573] px-3.5 py-2 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-[#2fc466] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
+                    ? 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#a8dc61] bg-[#c7f880] px-3.5 py-2 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-[#b9ed6c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
                     : 'inline-flex min-h-9 cursor-not-allowed items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-400'}
                 >
                   <Upload className="h-3.5 w-3.5" />
@@ -744,7 +735,7 @@ export const ProgramDetailPage: React.FC = () => {
         {/* =================================================
             PAGE CONTENT
         ================================================== */}
-        <main className="mt-4 pb-8 sm:mt-5">
+        <main className="ml-12 mt-4 pb-8 sm:mt-5">
 
           {/* =================================================
               INFORMASI
@@ -785,14 +776,7 @@ export const ProgramDetailPage: React.FC = () => {
                         status={
                           program.status
                         }
-                        activeStage={
-                          currentStage
-                            ? {
-                                nomor: currentStage.stage_no,
-                                nama: currentStage.stage_name,
-                              }
-                            : null
-                        }
+                        activeStage={null}
                       />
                     }
                   />
@@ -821,143 +805,71 @@ export const ProgramDetailPage: React.FC = () => {
                 </div>
               </section>
 
-              {/* KEUANGAN */}
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-
-                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">
-                    Total Anggaran
-                  </p>
-
-                  <p className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                    {formatRupiah(
-                      program.total_anggaran,
-                    )}
-                  </p>
-
-                  {program.pagu !==
-                    null && (
-                    <p className="mt-1 text-[10px] text-slate-400">
-                      Pagu:{' '}
-                      {formatRupiah(
-                        program.pagu,
+              {/* RINGKASAN DANA + PENCAIRAN */}
+              <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+                <section className="h-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                  <h2 className="mb-3 text-sm font-bold text-slate-900">Ringkasan Dana</h2>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+                    <div className="min-w-0 rounded-xl bg-slate-50 p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Total Anggaran</p>
+                      <p className="mt-1 break-words text-base font-extrabold leading-tight text-slate-900">{formatRupiah(program.total_anggaran)}</p>
+                      {program.pagu !== null && (
+                        <p className="mt-1 text-[10px] text-slate-400">Pagu: {formatRupiah(program.pagu)}</p>
                       )}
-                    </p>
-                  )}
+                    </div>
+                    <div className="min-w-0 rounded-xl bg-blue-50/70 p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-blue-500">Dana Proposal</p>
+                      <p className="mt-1 break-words text-base font-extrabold leading-tight text-blue-700">{formatRupiah(totalDanaDisetujui)}</p>
+                      <p className="mt-1 text-[10px] text-slate-400">{program.total_proposal_count} proposal</p>
+                    </div>
+                    <div className="min-w-0 rounded-xl bg-emerald-50/70 p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-600">Total Dana Cair</p>
+                      <p className="mt-1 break-words text-base font-extrabold leading-tight text-emerald-700">{formatRupiah(totalDanaCair)}</p>
+                      <p className="mt-1 text-[10px] text-slate-400">Realisasi {persentaseCair}%</p>
+                    </div>
+                  </div>
                 </section>
 
-                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">
-                    Total Dana Proposal
-                  </p>
-
-                  <p className="mt-1 text-2xl font-extrabold tracking-tight text-blue-600 sm:text-3xl">
-                    {formatRupiah(
-                      totalDanaDisetujui,
-                    )}
-                  </p>
-
-                  <p className="mt-1 text-[10px] text-slate-400">
-                    {
-                      program.total_proposal_count
-                    }{' '}
-                    proposal terlampir
-                  </p>
-                </section>
-              </div>
-
-              {/* PENCAIRAN */}
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-
-                <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
-                  <div className="flex items-center gap-2">
+                <section className="h-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
                     <Wallet className="h-4 w-4 text-blue-600" />
-
-                    <h2 className="text-sm font-bold text-slate-900">
-                      Status Pencairan
-                    </h2>
+                    <h2 className="text-sm font-bold text-slate-900">Status Pencairan</h2>
                   </div>
 
-                  <p className="mt-1 text-[10px] text-slate-400">
-                    Ringkasan pencairan dana proposal pada program ini.
-                  </p>
-                </div>
-
-                {proposalsQuery.isLoading ? (
-                  <div className="p-5 sm:p-6">
-                    <LoadingState
-                      label="Memuat status pencairan..."
-                    />
-                  </div>
-                ) : proposalsQuery.isError ? (
-                  <div className="p-5 sm:p-6">
-                    <ErrorState
-                      error={
-                        proposalsQuery.error
-                      }
-                      onRetry={() =>
-                        proposalsQuery.refetch()
-                      }
-                    />
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[620px]">
-                      <thead>
-                        <tr className="border-b border-slate-100">
-                          <th className="px-5 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                            Tahap
-                          </th>
-
-                          <th className="px-5 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                            Jumlah Cair
-                          </th>
-
-                          <th className="px-5 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                            Status
-                          </th>
-                        </tr>
-                      </thead>
-
-                      <tbody>
-                        {disbursementRows.map(
-                          (row) => (
-                            <tr
-                              key={
-                                row.tahap
-                              }
-                              className="border-b border-slate-100 last:border-0"
-                            >
-                              <td className="px-5 py-4 text-xs font-bold text-slate-800">
-                                {
-                                  row.label
-                                }
-                              </td>
-
-                              <td className="px-5 py-4 text-xs font-medium text-slate-700">
-                                {formatRupiah(
-                                  row.jumlah,
-                                )}
-                              </td>
-
-                              <td className="px-5 py-4">
-                                <DisbursementStatusBadge
-                                  status={
-                                    row.status
-                                  }
-                                />
+                  {proposalsQuery.isLoading ? (
+                    <div className="p-4"><LoadingState label="Memuat status pencairan..." /></div>
+                  ) : proposalsQuery.isError ? (
+                    <div className="p-4">
+                      <ErrorState error={proposalsQuery.error} onRetry={() => proposalsQuery.refetch()} />
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[390px] text-left">
+                        <thead>
+                          <tr className="border-b border-slate-100">
+                            <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Tahap</th>
+                            <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Jumlah Cair</th>
+                            <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {disbursementRows.map((row) => (
+                            <tr key={row.tahap} className="border-b border-slate-100 last:border-0">
+                              <td className="px-3 py-2.5 text-xs font-bold text-slate-800">{row.label}</td>
+                              <td className="whitespace-nowrap px-3 py-2.5 text-xs font-medium text-slate-700">{formatRupiah(row.jumlah)}</td>
+                              <td className="px-3 py-2.5">
+                                <DisbursementStatusBadge status={row.status} />
                               </td>
                             </tr>
-                          ),
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
-
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+              </div>
               {/* PROGRESS */}
-              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+              <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div>
@@ -1050,8 +962,8 @@ export const ProgramDetailPage: React.FC = () => {
             canViewProposals && (
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
 
-              <div className="mb-4 border-b border-slate-100 pb-4">
-                <h2 className="text-base font-extrabold text-slate-900">
+              <div className="mb-3 pb-4">
+                <h2 className="text-xl font-extrabold text-slate-900">
                   Daftar Proposal Terlampir
                 </h2>
 
@@ -1147,6 +1059,7 @@ export const ProgramDetailPage: React.FC = () => {
           </>
         }
         confirmLabel="Rilis"
+        confirmButtonClassName="w-full rounded-xl bg-[#83f671] px-4 py-2.5 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-[#72e961] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         onConfirm={
           handleMockRelease
         }
@@ -1159,4 +1072,5 @@ export const ProgramDetailPage: React.FC = () => {
 };
 
 export default ProgramDetailPage;
+
 
