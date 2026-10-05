@@ -3,7 +3,6 @@ import { X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { DashboardHeader } from './DashboardHeader';
-import { SidebarFooter } from './sidebar/SidebarFooter';
 import { SidebarNav } from './sidebar/SidebarNav';
 
 /** Kerangka halaman dashboard: sidebar kiri + area konten. */
@@ -60,7 +59,6 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
                   operatorDirektorat={null}
                 />
               </div>
-              <SidebarFooter onLogout={handleLogout} />
             </aside>
           </>
         )}

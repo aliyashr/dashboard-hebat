@@ -63,6 +63,16 @@ export const DashboardHeader: React.FC<{
             <span className="truncate">{getRoleLabel(user)}</span>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={onLogout}
+          aria-label="Keluar"
+          title="Keluar"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full border border-red-200 text-xs font-bold text-red-700 transition hover:bg-red-50 sm:h-10 sm:w-auto sm:px-3"
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          <span className="hidden sm:inline">Keluar</span>
+        </button>
       </div>
     </div>
 
@@ -82,16 +92,6 @@ export const DashboardHeader: React.FC<{
           <Settings className="h-4 w-4 shrink-0" />
           Panel Admin
         </NavLink>
-        <button
-          type="button"
-          onClick={onLogout}
-          aria-label="Keluar"
-          title="Keluar"
-          className="ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-full border border-red-200 text-xs font-bold text-red-700 transition hover:bg-red-50 sm:h-12 sm:w-auto sm:px-4"
-        >
-          <LogOut className="h-4 w-4 shrink-0" />
-          <span className="hidden sm:inline">Keluar</span>
-        </button>
       </nav>
     )}
   </header>

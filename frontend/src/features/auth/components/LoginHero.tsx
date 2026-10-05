@@ -1,5 +1,5 @@
 import React from 'react';
-import { DitjenRisetbangLogo, LpdpLogo } from '../../../components/ui/BrandingLogos';
+import { DitjenRisetbangLogo } from '../../../components/ui/BrandingLogos';
 
 /** Sisi kiri halaman login: latar foto, judul, dan branding instansi. */
 export const LoginHero: React.FC = () => (
@@ -14,6 +14,8 @@ export const LoginHero: React.FC = () => (
 
     {/* Judul & subjudul */}
     <div className="relative z-10 pt-4">
+      <DitjenRisetbangLogo className="mb-8 h-12 w-auto sm:h-14 lg:h-16" />
+
       <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs text-blue-50 mb-6 font-medium">
         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
         Portal Monitoring Pendanaan Strategis
@@ -23,20 +25,6 @@ export const LoginHero: React.FC = () => (
         Dashboard <br />
         <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-300 via-sky-200 to-white">Penelitian</span>
       </h1>
-
-      <p className="mt-4 text-sm sm:text-base text-slate-100 max-w-md leading-relaxed">
-        Platform Monitoring Terintegrasi untuk Program Riset dan Inovasi Kemdiktisaintek × LPDP.
-      </p>
-    </div>
-
-    {/* Branding Kemdiktisaintek & LPDP */}
-    <div className="relative z-10 pt-10 border-t border-white/10">
-      <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-3 py-2.5 sm:justify-start sm:gap-x-5">
-        <DitjenRisetbangLogo className="h-12 w-auto sm:h-14 lg:h-16" />
-        <div className="whitespace-nowrap text-base italic text-slate-900 sm:text-lg">in collaboration with</div>
-        <div className="hidden h-8 w-px bg-slate-300 sm:block" />
-        <LpdpLogo className="h-12 w-auto sm:h-14 lg:h-16" />
-      </div>
     </div>
   </div>
 );
