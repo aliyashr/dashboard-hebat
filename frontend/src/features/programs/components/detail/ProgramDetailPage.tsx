@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Clock,
@@ -48,6 +48,7 @@ import { useArchiveProgram } from '../../useArchiveProgram';
 import { EditProgramModal } from '../edit/EditProgramModal';
 import { ProgramProposalsTab } from './ProgramProposalsTab';
 import { ProgramTimelineTab } from './ProgramTimelineTab';
+import { ProgramStatusBadge } from '../ProgramStatusBadge';
 
 type ProgramDetailTab =
   | 'information'
@@ -76,24 +77,20 @@ const InfoItem: React.FC<{
   </div>
 );
 
-const ProgramStatusBadge: React.FC<{
-  status: string;
-}> = ({
-  status,
-}) => {
-  const className =
-    status === 'Selesai'
-      ? 'bg-emerald-100 text-emerald-700'
-      : status === 'Pelaksanaan'
-        ? 'bg-amber-100 text-amber-700'
-        : 'bg-slate-100 text-slate-600';
+const ProgramMetaBadge: React.FC<{
+  type: 'direktorat' | 'sumberDana';
+  value: string;
+}> = ({ type, value }) => {
+  const styles =
+    type === 'direktorat'
+      ? 'border-blue-200 bg-blue-50 text-blue-700'
+      : 'border-purple-200 bg-purple-50 text-purple-700';
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold ${className}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-bold ${styles}`}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
-      {status}
+      {value}
     </span>
   );
 };
@@ -624,119 +621,39 @@ export const ProgramDetailPage: React.FC = () => {
             HEADER
         ================================================== */}
         <header className="mb-4 sm:mb-5">
+          <div className="flex min-w-0 items-start gap-3">
+            <button
+              type="button"
+              onClick={handleBack}
+              aria-label="Kembali ke daftar program"
+              className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-900 transition hover:bg-slate-100"
+            >
+              <ArrowLeft className="h-7 w-7" strokeWidth={2.7} />
+            </button>
 
-          <div className="flex flex-col gap-4">
+            <div className="min-w-0 flex-1">
+              <h1 className="max-w-5xl break-words text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-3xl">
+                {program.nama_program}
+              </h1>
 
-            {/* BACK + TITLE */}
-            <div className="flex min-w-0 items-start gap-3">
-
-              <button
-                type="button"
-                onClick={handleBack}
-                aria-label="Kembali ke daftar program"
-                className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-900 transition hover:bg-slate-100"
-              >
-                <ArrowLeft
-                  className="h-7 w-7"
-                  strokeWidth={2.7}
+              <div className="mt-2 flex flex-wrap items-start gap-1.5">
+                <ProgramStatusBadge
+                  status={program.status}
+                  activeStage={currentStage ? {
+                    nomor: currentStage.stage_no,
+                    nama: currentStage.stage_name,
+                  } : null}
                 />
-              </button>
-
-              <div className="min-w-0 flex-1">
-
-                {/* META */}
-                <div className="mb-2 flex flex-wrap items-center gap-1.5">
-
-                  <ProgramStatusBadge
-                    status={
-                      program.status
-                    }
-                  />
-
-                  <span className="inline-flex items-center rounded-full bg-blue-700 px-2.5 py-1 text-[10px] font-bold text-white">
-                    {program.direktorat}
-                  </span>
-
-                  <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-700">
-                    {program.sumber_dana}
-                  </span>
-
-                  <span className="text-[11px] font-semibold text-slate-400">
-                    TA{' '}
-                    {
-                      program.tahun_pelaksanaan
-                    }
-                  </span>
-                </div>
-
-                <h1 className="max-w-5xl break-words text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-3xl">
-                  {
-                    program.nama_program
-                  }
-                </h1>
-
-                {program.deskripsi && (
-                  <p className="mt-1.5 max-w-4xl break-words text-xs leading-relaxed text-slate-500">
-                    {
-                      program.deskripsi
-                    }
-                  </p>
-                )}
+                <ProgramMetaBadge type="direktorat" value={program.direktorat} />
+                <ProgramMetaBadge type="sumberDana" value={program.sumber_dana} />
               </div>
+
+              {program.deskripsi && (
+                <p className="mt-1.5 max-w-4xl break-words text-xs leading-relaxed text-slate-500">
+                  {program.deskripsi}
+                </p>
+              )}
             </div>
-
-            {/* ACTIONS */}
-            {(canEdit ||
-              canReleaseProgram) && (
-              <div className="ml-12 flex flex-wrap items-center gap-2 sm:ml-12">
-
-                {canEdit && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setEditOpen(true)
-                      }
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-50"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      Edit Detail
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDeleteOpen(true)
-                      }
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Hapus
-                    </button>
-                  </>
-                )}
-
-                {canEdit && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setReleaseOpen(true)
-                    }
-                    disabled={
-                      !canReleaseProgram
-                    }
-                    className={
-                      canReleaseProgram
-                        ? 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#00d900] bg-[#39d573] px-3.5 py-2 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-[#2fc466] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
-                        : 'inline-flex min-h-9 cursor-not-allowed items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-400'
-                    }
-                  >
-                    <Upload className="h-3.5 w-3.5" />
-                    Rilis Program
-                  </button>
-                )}
-              </div>
-            )}
           </div>
         </header>
 
@@ -744,74 +661,86 @@ export const ProgramDetailPage: React.FC = () => {
             TAB NAVIGATION
         ================================================== */}
         <div className="border-b border-slate-200">
-
-          <div className="flex gap-5 overflow-x-auto sm:gap-6">
-
-            {/* INFORMASI */}
-            <button
-              type="button"
-              onClick={() =>
-                setActiveTab(
-                  'information',
-                )
-              }
-              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-2 pb-3 pt-1 text-xs font-bold transition ${
-                activeTab ===
-                'information'
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <Info className="h-4 w-4" />
-              Informasi
-            </button>
-
-            {/* TAHAPAN */}
-            <button
-              type="button"
-              onClick={() =>
-                setActiveTab(
-                  'timeline',
-                )
-              }
-              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-2 pb-3 pt-1 text-xs font-bold transition ${
-                activeTab ===
-                'timeline'
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <Clock className="h-4 w-4" />
-              Tahapan ({stages.length})
-            </button>
-
-            {/* PROPOSAL */}
-            {canViewProposals && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-1 gap-5 overflow-x-auto sm:gap-6">
+              {/* INFORMASI */}
               <button
                 type="button"
-                onClick={() =>
-                  setActiveTab(
-                    'proposals',
-                  )
-                }
+                onClick={() => setActiveTab('information')}
                 className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-2 pb-3 pt-1 text-xs font-bold transition ${
-                  activeTab ===
-                  'proposals'
+                  activeTab === 'information'
                     ? 'border-blue-600 text-blue-600'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <Wallet className="h-4 w-4" />
-                Proposal (
-                {
-                  program.total_proposal_count
-                }
-                )
+                <Info className="h-4 w-4" />
+                Informasi
               </button>
+
+              {/* TAHAPAN */}
+              <button
+                type="button"
+                onClick={() => setActiveTab('timeline')}
+                className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-2 pb-3 pt-1 text-xs font-bold transition ${
+                  activeTab === 'timeline'
+                    ? 'border-blue-600 text-blue-600'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <Clock className="h-4 w-4" />
+                Tahapan ({stages.length})
+              </button>
+
+              {/* PROPOSAL */}
+              {canViewProposals && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('proposals')}
+                  className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-2 pb-3 pt-1 text-xs font-bold transition ${
+                    activeTab === 'proposals'
+                      ? 'border-blue-600 text-blue-600'
+                      : 'border-transparent text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <Wallet className="h-4 w-4" />
+                  Proposal ({program.total_proposal_count})
+                </button>
+              )}
+            </div>
+
+            {canEdit && (
+              <div className="flex shrink-0 items-center gap-2 pb-2 sm:pb-0">
+                <button
+                  type="button"
+                  onClick={() => setEditOpen(true)}
+                  className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-50"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit Detail
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeleteOpen(true)}
+                  className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Hapus
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReleaseOpen(true)}
+                  disabled={!canReleaseProgram}
+                  className={canReleaseProgram
+                    ? 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#00d900] bg-[#39d573] px-3.5 py-2 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-[#2fc466] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
+                    : 'inline-flex min-h-9 cursor-not-allowed items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-400'}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  Rilis Program
+                </button>
+              </div>
             )}
           </div>
         </div>
-
         {/* =================================================
             PAGE CONTENT
         ================================================== */}
@@ -855,6 +784,14 @@ export const ProgramDetailPage: React.FC = () => {
                       <ProgramStatusBadge
                         status={
                           program.status
+                        }
+                        activeStage={
+                          currentStage
+                            ? {
+                                nomor: currentStage.stage_no,
+                                nama: currentStage.stage_name,
+                              }
+                            : null
                         }
                       />
                     }
@@ -1222,3 +1159,4 @@ export const ProgramDetailPage: React.FC = () => {
 };
 
 export default ProgramDetailPage;
+

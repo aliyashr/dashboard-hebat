@@ -32,16 +32,12 @@ export const ProgramDetailHeader: React.FC<{
         </button>
 
         <div className="flex items-center gap-2 min-w-0">
-          <span className="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold">
+          <span className="px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200">
             {program.direktorat}
           </span>
 
-          <span className="px-2.5 py-0.5 rounded-lg bg-purple-100 text-purple-700 text-xs font-bold">
+          <span className="px-2.5 py-0.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-200">
             {program.sumber_dana}
-          </span>
-
-          <span className="text-xs font-semibold text-slate-500">
-            TA {program.tahun_pelaksanaan}
           </span>
         </div>
       </div>
@@ -89,7 +85,7 @@ export const ProgramDetailHeader: React.FC<{
           disabled={!canRelease}
           className={
             canRelease
-              ? 'inline-flex items-center gap-1.5 rounded-xl border border-[#00d900] bg-[#39d573] px-3.5 py-2 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-[#2fc466] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
+              ? 'inline-flex items-center gap-1.5 rounded-xl border border-[#00d900] g-emerald-100  px-3.5 py-2 text-xs font-bold text-emerald-800 shadow-sm transition hover:bg-[#2fc466] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
               : 'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-400 cursor-not-allowed'
           }
         >

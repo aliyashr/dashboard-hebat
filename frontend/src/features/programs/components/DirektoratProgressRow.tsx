@@ -5,17 +5,17 @@ const STATUS_ITEMS = [
   {
     key: 'perumusan',
     label: 'Perumusan',
-    color: 'bg-gradient-to-br from-[#EF4444] via-[#a82f02] to-[#ce2500]',
+    color: 'bg-gradient-to-br from-[#0088dd] to-[#00509d]',
   },
   {
     key: 'pelaksanaan',
     label: 'Pelaksanaan',
-    color: 'bg-gradient-to-br from-[#fae912] via-[#f7e244] to-[#bebe16]',
+    color: 'bg-gradient-to-br from-[#fae912] to-[#bebe16]',
   },
   {
     key: 'selesai',
     label: 'Selesai',
-    color: 'bg-gradient-to-br from-[#10b963] via-[#078545] to-[#00b36d]',
+    color: 'bg-gradient-to-br from-[#fdc400] to-[#e1bd04]',
   },
 ] as const;
 
@@ -26,7 +26,7 @@ export const DirektoratProgressRow: React.FC<{ dir: DirektoratProgress; onDetail
   const lastActive = items.reduce((lastIndex, item, index) => (item.count > 0 ? index : lastIndex), -1);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[minmax(6rem,8rem)_minmax(0,1fr)_auto] sm:gap-x-3">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:grid-cols-[minmax(6rem,8rem)_minmax(0,1fr)_auto] sm:gap-x-3">
       <div className="col-start-1 row-start-1 min-w-0 rounded-full border border-[#174699] bg-white px-2 py-1 text-center text-xs font-bold text-[#174699] shadow-sm sm:px-3 sm:text-sm">
         {dir.name}
       </div>

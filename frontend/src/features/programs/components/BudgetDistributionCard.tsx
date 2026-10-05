@@ -15,13 +15,13 @@ export const BudgetDistributionCard: React.FC<{
     <h3 className="font-extrabold text-slate-900 text-base mb-4">Sebaran Anggaran per Direktorat</h3>
 
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[520px] text-left text-sm">
+      <table className="w-full text-left text-base">
         <thead className="border-b border-blue-100 bg-blue-50/70 text-xs uppercase tracking-wide text-blue-900">
           <tr>
-            <th scope="col" className="px-3 py-3 pr-4 font-extrabold">Direktorat</th>
-            <th scope="col" className="px-4 py-3 text-right font-extrabold">Anggaran</th>
-            <th scope="col" className="px-4 py-3 text-right font-extrabold">Realisasi</th>
-            <th scope="col" className="px-3 py-3 pl-4 text-right font-extrabold">Realisasi (%)</th>
+            <th scope="col" className="px-5 py-2.5 pr-4 font-extrabold">Direktorat</th>
+            <th scope="col" className="px-6 py-2.5 text-right font-extrabold">Anggaran</th>
+            <th scope="col" className="px-6 py-2.5 text-right font-extrabold">Realisasi</th>
+            <th scope="col" className="px-5 py-2.5 pl-4 text-right font-extrabold">Realisasi (%)</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -31,7 +31,7 @@ export const BudgetDistributionCard: React.FC<{
               <td className="whitespace-nowrap px-4 py-3 text-right font-bold text-slate-700">{formatMiliar(item.anggaran)}</td>
               <td className="whitespace-nowrap px-4 py-3 text-right font-bold text-emerald-700">{formatMiliar(item.realisasi)}</td>
               <td className="py-3 pl-4 text-right">
-                <span className="inline-flex rounded-full bg-blue-100 px-2 py-1 font-extrabold text-blue-800">
+                <span className="font-extrabold text-blue-800">
                   {realizationPercentage(item).toFixed(1)}%
                 </span>
               </td>

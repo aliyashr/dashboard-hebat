@@ -179,7 +179,7 @@ export const ProgramsPage: React.FC = () => {
             className="rounded-2xl bg-red-50"
           />
         )}
-
+        
         <ProgramSummaryCards
           summary={summary}
           isLoading={
@@ -201,89 +201,67 @@ export const ProgramsPage: React.FC = () => {
           }
         />
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {operatorDirektorat ? (
             <>
-              <OperatorBudgetCard
-                directorate={
-                  operatorDirektorat
-                }
-                stats={budgetStats}
-                totalAnggaran={toMiliar(
-                  summary?.anggaran_overlay
-                    .total_pagu,
-                )}
-                totalRealisasi={toMiliar(
-                  summary?.anggaran_overlay
-                    .total_realisasi,
-                )}
-              />
+              <div className="min-w-0 lg:col-span-5">
+                <OperatorBudgetCard
+                  directorate={operatorDirektorat}
+                  stats={budgetStats}
+                  totalAnggaran={toMiliar(
+                    summary?.anggaran_overlay.total_pagu,
+                  )}
+                  totalRealisasi={toMiliar(
+                    summary?.anggaran_overlay.total_realisasi,
+                  )}
+                />
+              </div>
 
-              <OperatorProgramStatusCard
-                directorate={
-                  operatorDirektorat
-                }
-                counts={
-                  summary?.status_count
-                }
-                isLoading={
-                  summaryQuery.isLoading
-                }
-                error={
-                  summaryQuery.error
-                }
-                onRetry={() =>
-                  summaryQuery.refetch()
-                }
-                onFilterStatus={(
-                  status,
-                ) =>
-                  scrollToDirectory({
-                    status,
-                  })
-                }
-              />
+              <div className="min-w-0 lg:col-span-7">
+                <OperatorProgramStatusCard
+                  directorate={operatorDirektorat}
+                  counts={summary?.status_count}
+                  isLoading={summaryQuery.isLoading}
+                  error={summaryQuery.error}
+                  onRetry={() => summaryQuery.refetch()}
+                  onFilterStatus={(status) =>
+                    scrollToDirectory({
+                      status,
+                    })
+                  }
+                />
+              </div>
             </>
           ) : (
             <>
-              <BudgetDistributionCard
-                stats={budgetStats}
-                totalAnggaran={toMiliar(
-                  summary?.anggaran_overlay
-                    .total_pagu,
-                )}
-                totalRealisasi={toMiliar(
-                  summary?.anggaran_overlay
-                    .total_realisasi,
-                )}
-              />
+              <div className="min-w-0 lg:col-span-5">
+                <BudgetDistributionCard
+                  stats={budgetStats}
+                  totalAnggaran={toMiliar(
+                    summary?.anggaran_overlay.total_pagu,
+                  )}
+                  totalRealisasi={toMiliar(
+                    summary?.anggaran_overlay.total_realisasi,
+                  )}
+                />
+              </div>
 
-              <DirektoratProgressCard
-                stats={dirProgressStats}
-                isLoading={
-                  allProgramsQuery.isLoading
-                }
-                isSuccess={
-                  allProgramsQuery.isSuccess
-                }
-                error={
-                  allProgramsQuery.error
-                }
-                onRetry={() =>
-                  allProgramsQuery.refetch()
-                }
-                onSelectDirektorat={(
-                  direktorat,
-                ) =>
-                  scrollToDirectory({
-                    direktorat,
-                  })
-                }
-              />
+              <div className="min-w-0 lg:col-span-7">
+                <DirektoratProgressCard
+                  stats={dirProgressStats}
+                  isLoading={allProgramsQuery.isLoading}
+                  isSuccess={allProgramsQuery.isSuccess}
+                  error={allProgramsQuery.error}
+                  onRetry={() => allProgramsQuery.refetch()}
+                  onSelectDirektorat={(direktorat) =>
+                    scrollToDirectory({
+                      direktorat,
+                    })
+                  }
+                />
+              </div>
             </>
           )}
-
         </div>
       </section>
 
@@ -292,7 +270,7 @@ export const ProgramsPage: React.FC = () => {
       ====================================================== */}
       <section
         ref={directoryRef}
-        className="mt-4 scroll-mt-4 rounded-3xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6"
+        className="mt-4 scroll-mt-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6"
       >
         <ProgramFilters
           value={filters}
