@@ -44,6 +44,7 @@ router.put('/programs/:programId/documents/:type', isUpdaterOrOperator, requireP
 // ==========================================
 // ROUTES: PROPOSAL
 // ==========================================
+router.delete('/proposals/bulk-archive', isUpdater, adminController.archiveProposals);
 router.delete('/proposals/:proposalId', isUpdater, adminController.archiveProposal);
 router.put('/proposals/:proposalId/stage', isUpdater, adminController.updateProposalStage);
 router.put('/proposals/bulk-stage', isUpdater, adminController.bulkUpdateProposalStage);

@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Clock, ArrowRight, Layers, Search, X } from 'lucide-react';
+import { getErrorMessage } from '../../../../lib/api';
+import { useInvalidateDashboard } from '../../../../hooks/useInvalidateDashboard';
+import { archiveProposals } from '../../../../services/admin';
 import {
   ErrorState,
   EmptyState,
@@ -18,6 +21,7 @@ import { useProposalProgressActions } from './useProposalProgressActions';
 
 /** Tab 4: pindah tahap proposal (massal/individual) dan status pencairan dana. */
 export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => {
+  const invalidate = useInvalidateDashboard();
   const programsQuery = usePrograms();
   const programs = programsQuery.data ?? [];
 
@@ -37,7 +41,7 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
   const [deleteSelectedIds, setDeleteSelectedIds] = useState<string[]>([]);
   const [deletePopupOpen, setDeletePopupOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [mockDeletedIds, setMockDeletedIds] = useState<string[]>([]);
+  const [isArchiving, setIsArchiving] = useState(false);
 
   const selectedProgram = programs.find(
     (program) => program.id === programId
@@ -69,10 +73,7 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
   );
 
   const proposals = proposalsQuery.data?.data ?? [];
-
-  const visibleProposals = proposals.filter(
-    (proposal) => !mockDeletedIds.includes(proposal.id)
-  );
+  const visibleProposals = proposals;
 
   const allSelected =
     proposals.length > 0 && selectedIds.length === proposals.length;
@@ -113,31 +114,24 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
     );
   };
 
-  const handleMockDelete = () => {
-    const idsToDelete = [...deleteSelectedIds];
+  const handleArchiveSelected = async () => {
+    const proposalIds = [...new Set(deleteSelectedIds)];
+    if (proposalIds.length === 0) return;
 
-    setMockDeletedIds((prev) => [
-      ...prev,
-      ...idsToDelete.filter((id) => !prev.includes(id)),
-    ]);
-
-    setSelectedIds((prev) =>
-      prev.filter((id) => !idsToDelete.includes(id))
-    );
-
-    setDeleteSelectedIds([]);
-    setDeleteConfirmOpen(false);
-
-    notify('success', 'Proposal berhasil dihapus', {
-      label: 'Undo',
-      onClick: () => {
-        setMockDeletedIds((prev) =>
-          prev.filter((id) => !idsToDelete.includes(id))
-        );
-
-        notify('success', 'Penghapusan proposal dibatalkan');
-      },
-    });
+    setIsArchiving(true);
+    try {
+      const result = await archiveProposals(proposalIds);
+      await invalidate();
+      setSelectedIds((prev) => prev.filter((id) => !proposalIds.includes(id)));
+      setDeleteSelectedIds([]);
+      setDeleteConfirmOpen(false);
+      setDeletePopupOpen(false);
+      notify('success', `${result.count} proposal berhasil diarsipkan`);
+    } catch (error) {
+      notify('error', getErrorMessage(error));
+    } finally {
+      setIsArchiving(false);
+    }
   };
 
   const handleSelectProgram = (id: string) => {
@@ -407,7 +401,7 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
                 </h3>
 
                 <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                  Pilih proposal yang ingin dihapus dari daftar.
+                  Pilih proposal yang akan diarsipkan dari daftar.
                 </p>
               </div>
 
@@ -513,18 +507,19 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
       {/* Konfirmasi penghapusan */}
       <ConfirmModal
         open={deleteConfirmOpen}
-        title="Hapus Proposal?"
+        title="Arsipkan Proposal?"
         message={
           <>
-            Apakah Anda yakin ingin menghapus{' '}
+            Proposal terpilih akan disembunyikan dari daftar, tetapi datanya tetap tersimpan. Lanjutkan mengarsipkan{' '}
             <strong className="font-bold text-slate-700">
               {deleteSelectedIds.length} proposal
             </strong>
             ?
           </>
         }
-        confirmLabel="Hapus Proposal"
-        onConfirm={handleMockDelete}
+        confirmLabel="Arsipkan Proposal"
+        onConfirm={handleArchiveSelected}
+        busy={isArchiving}
         onCancel={() => {
           setDeleteConfirmOpen(false);
           setDeletePopupOpen(true);

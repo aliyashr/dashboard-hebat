@@ -171,6 +171,39 @@ async function archiveProposal(proposalId, archivedById) {
   });
 }
 
+async function archiveProposals(proposalIds, archivedById) {
+  if (!Array.isArray(proposalIds) || proposalIds.length === 0) {
+    throw badRequest('Pilih minimal satu proposal untuk diarsipkan.');
+  }
+
+  const ids = [...new Set(proposalIds.map((id) => typeof id === 'string' ? id.trim() : ''))];
+  if (ids.some((id) => !id)) {
+    throw badRequest('Daftar ID proposal tidak valid.');
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.proposal.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
+    });
+    if (existing.length !== ids.length) {
+      throw notFound('Satu atau beberapa proposal tidak ditemukan.');
+    }
+
+    await tx.proposal.updateMany({
+      where: { id: { in: ids }, archivedAt: null },
+      data: { archivedAt: new Date(), archivedById },
+    });
+
+    const archived = await tx.proposal.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, archivedAt: true, archivedById: true },
+    });
+
+    return { archived, count: archived.length };
+  });
+}
+
 function buildStageSchedules({ scheduleMode, startDate, stages, stageMasters }) {
   const stageMasterByOrder = new Map(stageMasters.map((sm) => [sm.order, sm]));
 
@@ -1241,6 +1274,7 @@ module.exports = {
   updateProgram,
   archiveProgram,
   archiveProposal,
+  archiveProposals,
   uploadProposals,
   updateProgramStage,
   updateProgramStageRealisasi,

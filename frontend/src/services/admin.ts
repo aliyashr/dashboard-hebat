@@ -55,6 +55,16 @@ export async function archiveProposal(proposalId: string) {
   return data.data as { id: string; archivedAt: string; archivedById: string };
 }
 
+export async function archiveProposals(proposalIds: string[]) {
+  const { data } = await api.delete('/admin/proposals/bulk-archive', {
+    data: { proposalIds },
+  });
+  return data.data as {
+    archived: Array<{ id: string; archivedAt: string; archivedById: string }>;
+    count: number;
+  };
+}
+
 export async function updateProgramSchedule(
   programId: string,
   scheduleId: string,
