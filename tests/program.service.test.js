@@ -33,26 +33,31 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
   // =========================================================================
   describe('getSummary', () => {
     it('SUCCESS: Mengembalikan status_count, direktorat_stats, anggaran_overlay, dan warning_stats', async () => {
-      prisma.program.count
-        .mockResolvedValueOnce(8)
-        .mockResolvedValueOnce(2)
-        .mockResolvedValueOnce(4)
-        .mockResolvedValueOnce(2);
+      prisma.program.count.mockResolvedValueOnce(2);
 
       prisma.program.findMany.mockResolvedValueOnce([
         {
           id: 'prog-1',
           direktorat: 'DPPM',
+          fase: 'BERJALAN',
+          stageSchedules: [
+            { actualEnd: new Date('2026-09-01') },
+            { actualEnd: new Date('2026-09-15') },
+          ],
           proposals: [{ danaDisetujui: 15100000000 }],
         },
         {
           id: 'prog-2',
           direktorat: 'Bina Talenta Litbang',
+          fase: 'PERUMUSAN',
+          stageSchedules: [],
           proposals: [{ danaDisetujui: 13700000000 }],
         },
         {
           id: 'prog-3',
           direktorat: 'Hilirisasi & Kemitraan',
+          fase: 'BERJALAN',
+          stageSchedules: [{ actualEnd: null }],
           proposals: [{ danaDisetujui: 9900000000 }],
         },
       ]);
@@ -66,7 +71,7 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
       const result = await programService.getSummary();
 
       expect(result).toMatchObject({
-        status_count: { total: 8, perumusan: 2, ongoing: 4, finished: 2 },
+        status_count: { total: 3, perumusan: 1, ongoing: 1, finished: 1 },
         direktorat_stats: [
           { name: 'DPPM', count: 1, anggaran: 15100000000 },
           { name: 'Bina Talenta Litbang', count: 1, anggaran: 13700000000 },
@@ -123,6 +128,57 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
       expect(result).toHaveLength(1);
       expect(result[0].is_overdue).toBe(true);
       expect(result[0].status).toBe('Ongoing');
+    });
+
+    it('SUCCESS: Status menjadi Finished ketika semua tahapan telah selesai', async () => {
+      prisma.program.findMany.mockResolvedValueOnce([
+        {
+          id: 'prog-finished-stages',
+          name: 'Riset Energi Bersih',
+          direktorat: 'DPPM',
+          sumberDana: 'DAPT',
+          fase: 'BERJALAN',
+          stageSchedules: [
+            { actualEnd: new Date('2026-09-01'), stageMaster: { order: 1, name: 'Tahap 1' } },
+            { actualEnd: new Date('2026-09-15'), stageMaster: { order: 2, name: 'Tahap 2' } },
+          ],
+        },
+      ]);
+
+      const result = await programService.getProgramsList();
+
+      expect(result[0].status).toBe('Finished');
+      expect(result[0].progress_percentage).toBe(100);
+      expect(result[0].tahap_aktif).toEqual({ nomor: 2, nama: 'Selesai' });
+    });
+
+    it('SUCCESS: Filter SELESAI mencakup program berjalan dengan semua tahapan selesai', async () => {
+      prisma.program.findMany.mockResolvedValueOnce([
+        {
+          id: 'prog-finished-stages',
+          name: 'Riset Energi Bersih',
+          direktorat: 'DPPM',
+          sumberDana: 'DAPT',
+          fase: 'BERJALAN',
+          stageSchedules: [
+            { actualEnd: new Date('2026-09-01'), stageMaster: { order: 1, name: 'Tahap 1' } },
+          ],
+        },
+        {
+          id: 'prog-active',
+          name: 'Riset Energi Terbarukan',
+          direktorat: 'DPPM',
+          sumberDana: 'DAPT',
+          fase: 'BERJALAN',
+          stageSchedules: [{ actualEnd: null, stageMaster: { order: 1, name: 'Tahap 1' } }],
+        },
+      ]);
+
+      const result = await programService.getProgramsList({ status: 'SELESAI' });
+
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('prog-finished-stages');
+      expect(result[0].status).toBe('Finished');
     });
 
     it('TEST CASE: Filter ?sumber_dana=DAPT benar-benar hanya mengembalikan program DAPT', async () => {

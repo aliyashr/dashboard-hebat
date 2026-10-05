@@ -53,6 +53,18 @@ function mapStatusToFase(status) {
   return undefined;
 }
 
+function resolveProgramStatus(fase, stageSchedules = []) {
+  const completedStages = stageSchedules.filter(
+    (schedule) => schedule.actualEnd !== null && schedule.actualEnd !== undefined,
+  ).length;
+
+  if (stageSchedules.length > 0 && completedStages === stageSchedules.length) {
+    return 'Finished';
+  }
+
+  return mapFaseToStatus(fase);
+}
+
 /**
  * Urutan efektif sebuah jadwal tahap. Tahap standar memakai order master,
  * tahap kustom memakai customOrder (= disisipkan SETELAH tahap dengan order
@@ -106,21 +118,15 @@ async function getSummary(filters = {}) {
     where.tahunAnggaran = Number(filters.tahunAnggaran);
   }
 
-  // A. Status Count
-  const [total, perumusan, ongoing, finished] = await Promise.all([
-    prisma.program.count({ where }),
-    prisma.program.count({ where: { ...where, fase: 'PERUMUSAN' } }),
-    prisma.program.count({ where: { ...where, fase: 'BERJALAN' } }),
-    prisma.program.count({ where: { ...where, fase: 'SELESAI' } }),
-  ]);
-
-  // B. Direktorat Stats, Pagu & Realisasi per direktorat
+  // A. Status, pagu, dan realisasi per direktorat
   const programsWithProposals = await prisma.program.findMany({
     where,
     select: {
       id: true,
       direktorat: true,
       pagu: true,
+      fase: true,
+      stageSchedules: { select: { actualEnd: true } },
       proposals: {
         where: { archivedAt: null },
         select: {
@@ -137,8 +143,19 @@ async function getSummary(filters = {}) {
   const direktoratMap = new Map();
   let totalPagu = 0;
   let totalRealisasiDirektorat = 0;
+  const statusCount = {
+    total: programsWithProposals.length,
+    perumusan: 0,
+    ongoing: 0,
+    finished: 0,
+  };
 
   for (const prog of programsWithProposals) {
+    const status = resolveProgramStatus(prog.fase, prog.stageSchedules || []);
+    if (status === 'Perumusan') statusCount.perumusan += 1;
+    else if (status === 'Finished') statusCount.finished += 1;
+    else statusCount.ongoing += 1;
+
     const dirName = prog.direktorat || 'Lainnya';
     const progAnggaran = resolveAnggaran(prog);
     const progRealisasi = (prog.proposals || []).reduce(
@@ -197,10 +214,7 @@ async function getSummary(filters = {}) {
 
   return {
     status_count: {
-      total,
-      perumusan,
-      ongoing,
-      finished,
+      ...statusCount,
     },
     direktorat_stats: direktoratStats,
     anggaran_overlay: {
@@ -272,9 +286,6 @@ async function getProgramsList(filter = {}) {
   }
 
   const requestedFase = mapStatusToFase(status);
-  if (requestedFase) {
-    where.fase = requestedFase;
-  }
 
   const dana = sumber_dana || sumberDana;
   if (dana) {
@@ -299,7 +310,7 @@ async function getProgramsList(filter = {}) {
     orderBy: { createdAt: 'desc' },
   });
 
-  return programs.map((program) => {
+  const result = programs.map((program) => {
     const evaluation = evaluateSchedules(program.stageSchedules || [], now);
     const progressPercentage =
       evaluation.totalStages > 0
@@ -311,7 +322,7 @@ async function getProgramsList(filter = {}) {
       nama_program: program.name,
       direktorat: program.direktorat,
       sumber_dana: program.sumberDana,
-      status: mapFaseToStatus(program.fase),
+      status: resolveProgramStatus(program.fase, program.stageSchedules || []),
       progress_percentage: progressPercentage,
       is_overdue: evaluation.isOverdue,
       tahun_pelaksanaan: program.tahunAnggaran,
@@ -326,6 +337,10 @@ async function getProgramsList(filter = {}) {
       },
     };
   });
+
+  return requestedFase
+    ? result.filter((program) => mapStatusToFase(program.status) === requestedFase)
+    : result;
 }
 
 /**
