@@ -4,10 +4,10 @@ import { formatIndoDate, formatRupiah, isCair, PENCAIRAN_LABELS } from '../../..
 import type { PencairanInfo, ProposalDetail } from '../../../../types/api';
 
 const PencairanRow: React.FC<{ label: string; info?: PencairanInfo | null }> = ({ label, info }) => (
-  <div className="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-white">
-    <div>
+    <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-white">
+    <div className="space-y-1.5">
       <div className="font-bold text-slate-800 text-xs">{label}</div>
-      <div className="text-[11px] text-slate-500">
+      <div className="text-[11px] leading-relaxed text-slate-500">
         {info ? formatRupiah(info.jumlah) : 'Belum diajukan'}
         {info?.tanggal_cair ? ` • cair ${formatIndoDate(info.tanggal_cair)}` : ''}
       </div>

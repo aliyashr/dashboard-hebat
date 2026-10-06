@@ -18,9 +18,6 @@ export const StageTimelineSection: React.FC<{
           <Calendar className="w-4 h-4 text-blue-600" />
           2. Penetapan Timeline Rancangan ({stages.length} Tahapan)
         </h4>
-        <p className="text-[11px] text-slate-500 mt-0.5">
-          Tanggal target menjadi acuan deteksi <strong>overdue otomatis</strong>.
-        </p>
       </div>
       <div className="flex items-center gap-2 self-start sm:self-auto">
         <button
@@ -34,7 +31,7 @@ export const StageTimelineSection: React.FC<{
         <button
           type="button"
           onClick={onResetDefault}
-          className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#ffe59f] px-3 py-1.5 text-[11px] font-bold text-[#de7100] transition hover:bg-[#f5cf5e]"
+          className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-600 bg-white px-3 py-1.5 text-[11px] font-bold text-red-700 transition hover:bg-red-600 hover:text-white"
         >
           <RefreshCw className="w-3 h-3" />
           Reset Default

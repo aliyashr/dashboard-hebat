@@ -12,7 +12,7 @@ export const ProposalAbstractCard: React.FC<{ info: Info }> = ({ info }) => {
     .join('; ');
 
   return (
-    <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-2">
+    <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-3">
       <div className="flex items-center gap-2 text-blue-900 font-extrabold text-xs">
         <Sparkles className="w-4 h-4 text-blue-600" />
         <span>Ringkasan & Abstrak Penelitian</span>

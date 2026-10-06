@@ -1,11 +1,9 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle,
-  CheckCircle2,
   Pencil,
+  PlusCircle,
   Trash2,
+  X,
 } from 'lucide-react';
 import { formatRupiah } from '../../../../lib/format';
 import type { ProgramListItem } from '../../../../types/api';
@@ -24,8 +22,29 @@ const Meta: React.FC<{
 export const SelectedProgramCard: React.FC<{
   program: ProgramListItem;
   onEdit: () => void;
+  onInsertCustomStage: () => void;
   onDelete: () => void;
-}> = ({ program, onEdit, onDelete }) => {
+}> = ({ program, onEdit, onInsertCustomStage, onDelete }) => {
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const firstActionRef = useRef<HTMLButtonElement>(null);
+
+  const closeActions = () => {
+    setActionsOpen(false);
+    editButtonRef.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!actionsOpen) return;
+
+    firstActionRef.current?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeActions();
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [actionsOpen]);
+
   const posisi = program.tahap_aktif
     ? `Tahap ${program.tahap_aktif.nomor} / ${program.total_tahapan}`
     : '-';
@@ -43,10 +62,6 @@ export const SelectedProgramCard: React.FC<{
     <div className="space-y-3">
       <div className= "rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-900/95 via-blue-800/90 to-blue-700/85 px-5 py-4 text-white shadow-sm2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="min-w-0">
-          <span className="text-[10px] font-bold tracking-wider text-blue-200 uppercase">
-            PROGRAM TERPILIH
-          </span>
-
           <h4 className="font-extrabold text-l text-white">
             {program.nama_program}
           </h4>
@@ -64,54 +79,82 @@ export const SelectedProgramCard: React.FC<{
         </div>
 
         {/* Area kanan: status di atas, tombol aksi di bawah */}
-        <div className="shrink-0 flex flex-col items-end gap-2 w-full sm:w-auto">
-          {program.is_overdue ? (
-            <div className="px-3.5 py-2 rounded-xl bg-red-100 border border-red-300 text-red-800 text-xs font-bold flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4 text-red-600" />
-              <span>Overdue</span>
-            </div>
-          ) : (
-            <div className="px-3.5 py-2 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4 text-emerald-600" />
-              <span>Aman (On Track)</span>
-            </div>
-          )}
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onEdit}
-              className="px-3.5 py-2 rounded-xl bg-white border border-blue-300 text-blue-700 hover:bg-blue-50 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-              Edit Detail
-            </button>
-
-            <button
-              type="button"
-              onClick={onDelete}
-              className="px-3.5 py-2 rounded-xl bg-white border border-red-300 text-red-700 hover:bg-red-50 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              Hapus
-            </button>
-          </div>
+        <div className="flex w-full shrink-0 flex-col items-stretch sm:w-auto sm:items-end">
+          <button
+            type="button"
+            ref={editButtonRef}
+            onClick={() => setActionsOpen(true)}
+            aria-haspopup="dialog"
+            className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-blue-300 bg-white px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-50 cursor-pointer sm:w-auto"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+            Edit
+          </button>
         </div>
       </div>
 
-      {program.is_overdue ? (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-800">
-          <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-          <div>
-            <strong>Peringatan keterlambatan:</strong> ada tahapan yang belum selesai dan sudah
-            melewati target. Isi tanggal realisasi atau revisi target dengan alasan yang jelas.
-          </div>
-        </div>
-      ) : (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-2.5 text-xs text-emerald-800">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-          <div>
-            <strong>Progres terkendali:</strong> tahapan aktif masih dalam batas waktu target.
+      {actionsOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeActions();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="program-actions-title"
+            className="w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+              <h3 id="program-actions-title" className="text-base font-extrabold text-slate-900">
+                Aksi Program
+              </h3>
+              <button
+                type="button"
+                onClick={closeActions}
+                aria-label="Tutup"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-2 p-4">
+              <button
+                ref={firstActionRef}
+                type="button"
+                onClick={() => {
+                  setActionsOpen(false);
+                  onEdit();
+                }}
+                className="inline-flex min-h-11 w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-bold text-slate-800 transition hover:bg-slate-50"
+              >
+                <Pencil className="h-4 w-4 text-blue-700" />
+                Edit Detail
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActionsOpen(false);
+                  onInsertCustomStage();
+                }}
+                className="inline-flex min-h-11 w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-bold text-slate-800 transition hover:bg-slate-50"
+              >
+                <PlusCircle className="h-4 w-4 text-blue-700" />
+                Sisipkan Tahapan Kustom
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActionsOpen(false);
+                  onDelete();
+                }}
+                className="inline-flex min-h-11 w-full items-center gap-3 rounded-xl border border-red-200 bg-white px-4 py-3 text-left text-sm font-bold text-red-700 transition hover:bg-red-50"
+              >
+                <Trash2 className="h-4 w-4" />
+                Hapus Program
+              </button>
+            </div>
           </div>
         </div>
       )}

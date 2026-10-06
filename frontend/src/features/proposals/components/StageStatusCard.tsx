@@ -16,11 +16,11 @@ export const StageStatusCard: React.FC<{ stages: ProposalSummary['stage_stats'];
           <span className="min-w-0 break-words text-slate-600 font-medium">
             Tahap {i + 1}: {stg.tahap}
           </span>
-          <span className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
-            <span className="font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md" title="Sudah melewati tahap ini">
+          <span className="flex flex-wrap items-center gap-3 sm:shrink-0">
+            <span className="font-medium text-slate-700">
               {stg.selesai} selesai
             </span>
-            <span className="font-bold text-[#2958da] bg-[#d4e4f7] border border-[#2958da]-300 px-2 py-0.5 rounded-md" title="Sedang berada di tahap ini">
+            <span className="font-medium text-slate-700">
               {stg.berjalan} berjalan
             </span>
           </span>

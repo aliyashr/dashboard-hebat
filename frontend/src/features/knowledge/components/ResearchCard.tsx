@@ -10,16 +10,16 @@ export const ResearchCard: React.FC<{ research: KnowledgeActivity; onOpen: () =>
   >
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-[10px] border border-blue-200">{r.topik}</span>
-        <span className="px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-bold text-[10px] border border-purple-200">
+        <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-xs sm:text-sm border border-blue-200">{r.topik}</span>
+        <span className="px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-bold text-xs sm:text-sm border border-purple-200">
           {r.luaran.map((o) => OUTPUT_LABELS[o] ?? o).join(', ') || '-'}
         </span>
       </div>
 
-      <h4 className="font-bold text-xs text-slate-900 line-clamp-2 group-hover:text-blue-700 transition">{r.judul}</h4>
-      <p className="text-slate-500 text-[11px] line-clamp-2 leading-relaxed">{r.abstrak}</p>
+      <h4 className="font-bold text-sm sm:text-base text-slate-900 line-clamp-2 group-hover:text-blue-700 transition">{r.judul}</h4>
+      <p className="text-slate-500 text-xs sm:text-sm line-clamp-2 leading-relaxed">{r.abstrak}</p>
 
-      <div className="space-y-1 text-[11px] text-slate-500 pt-1">
+      <div className="space-y-1 text-xs sm:text-sm text-slate-500 pt-1">
         <div className="flex items-center gap-1.5">
           <User className="w-3 h-3 text-slate-400 shrink-0" />
           <span className="line-clamp-1 font-medium">{r.peneliti}</span>
@@ -31,7 +31,7 @@ export const ResearchCard: React.FC<{ research: KnowledgeActivity; onOpen: () =>
       </div>
     </div>
 
-    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm">
       <span className="text-slate-400 line-clamp-1">{r.program}</span>
       <span className="text-blue-600 font-bold flex items-center gap-1 shrink-0">Detail &rarr;</span>
     </div>

@@ -16,7 +16,7 @@ export const ResearchFilters: React.FC<{
         placeholder="Cari riset, kata kunci, inovasi, peneliti..."
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}
-        className="w-full bg-white border border-slate-200 text-slate-800 text-sm rounded-xl pl-9 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+        className="w-full bg-white border border-slate-200 text-slate-800 text-base sm:text-lg rounded-xl pl-9 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
       />
       <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3.5" />
     </div>
@@ -25,7 +25,7 @@ export const ResearchFilters: React.FC<{
       <select
         value={output}
         onChange={(e) => onOutputChange(e.target.value)}
-        className="min-w-0 flex-1 bg-white border border-slate-200 text-slate-700 text-xs rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm sm:flex-none"
+        className="min-w-0 flex-1 bg-white border border-slate-200 text-slate-700 text-sm sm:text-base rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm sm:flex-none"
       >
         <option value="ALL">Semua Luaran Inovasi</option>
         {Object.entries(OUTPUT_LABELS).map(([value, label]) => (
@@ -34,7 +34,7 @@ export const ResearchFilters: React.FC<{
           </option>
         ))}
       </select>
-      <span className="text-xs text-slate-500 font-semibold">
+      <span className="text-sm sm:text-base text-slate-500 font-semibold">
         <strong className="text-slate-800">{total}</strong> riset
       </span>
     </div>

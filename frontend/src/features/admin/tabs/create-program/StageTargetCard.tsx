@@ -47,14 +47,14 @@ export const StageTargetCard: React.FC<{
     <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-100">
       <div className="text-[11px] text-slate-500">
         Target:{' '}
-        <strong className="text-[#e3a95d]">{formatIndoDate(stg.targetDate)}</strong>
+          <span className="text-blue-950">{formatIndoDate(stg.targetDate)}</span>
       </div>
       <input
         type="date"
         required
         value={stg.targetDate}
         onChange={(e) => onDateChange(e.target.value)}
-        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-[#e3a95d] accent-[#e3a95d] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#e3a95d]"
+        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-blue-950 accent-blue-950 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-900"
       />
     </div>
   </div>

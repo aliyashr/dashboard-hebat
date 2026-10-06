@@ -48,7 +48,7 @@ export const ResearchGrid: React.FC<{
           <button
             onClick={onLoadMore}
             disabled={isFetching}
-            className="px-5 py-2 rounded-xl bg-white border border-slate-300 text-[#174699] text-xs font-bold shadow-sm hover:bg-[#102f78] hover:text-white disabled:opacity-50"
+            className="px-5 py-2 rounded-xl bg-white border border-slate-300 text-[#174699] text-sm sm:text-base font-bold shadow-sm hover:bg-[#102f78] hover:text-white disabled:opacity-50"
           >
             {isFetching ? 'Memuat...' : `Tampilkan lebih banyak (${researches.length} dari ${total})`}
           </button>

@@ -183,7 +183,7 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
 
   return (
     <>
-      <div className="w-full max-w-none space-y-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <div className="admin-program-form w-full max-w-none space-y-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         {/* Header utama — hanya muncul setelah program/proposal dipilih */}
         {hasSelectedTarget && (
           <div className="flex flex-col gap-4 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -211,22 +211,21 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
         </div>
         )}
         {/* =========================
-            PEMILIHAN PROGRAM PAYUNG
+            PEMILIHAN PROGRAM
             ========================= */}
         {!hasSelectedTarget && (
           <section
-            aria-label="Pilih program payung untuk diupdate atau lihat semua"
+            aria-label="Pilih program untuk update proposal atau lihat semua"
             className="space-y-3"
           >
             <div>
               <h4 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
                 <Clock className="h-5 w-5 text-blue-600" />
-                Pilih Program Payung untuk Diupdate atau lihat semua
+                Pilih Program untuk Update Proposal
               </h4>
 
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                Pilih untuk update detail dan tahapan proposal pada program
-                payung yang dipilih
+                Pilih program, lalu kelola detail dan tahapan proposalnya.
               </p>
             </div>
 
@@ -242,18 +241,18 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
                 </span>
 
                 <span className="mt-1 block text-xs text-slate-500">
-                  Lihat dan kelola seluruh proposal tanpa memilih program payung
+                  Lihat dan kelola seluruh proposal tanpa memilih program
                 </span>
               </span>
 
               <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-700" />
             </button>
 
-            {/* Pencarian khusus program payung */}
+            {/* Pencarian program */}
             <label className="relative block">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
 
-              <span className="sr-only">Cari program payung</span>
+              <span className="sr-only">Cari program</span>
 
               <input
                 type="search"
@@ -291,8 +290,6 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
                         {program.direktorat}{' '}
                         <span aria-hidden="true">·</span>{' '}
                         {program.sumber_dana}{' '}
-                        <span aria-hidden="true">·</span> TA{' '}
-                        {program.tahun_pelaksanaan}
                       </span>
 
                       <span className="mt-1 block truncate text-white text-white/100">
@@ -317,7 +314,7 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
               <div className="text-[10px] font-bold uppercase tracking-wider text-blue-200">
                 {showAllProposals
                   ? 'SEMUA PROPOSAL'
-                  : 'PROGRAM PAYUNG TERPILIH'}
+                  : 'PROGRAM TERPILIH'}
               </div>
 
               <div className="mt-1 text-base font-extrabold">
@@ -328,9 +325,7 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
 
               {!showAllProposals && selectedProgram && (
                 <div className="mt-1 text-xs text-blue-100">
-                  {selectedProgram.direktorat} ·{' '}
-                  {selectedProgram.sumber_dana} · TA{' '}
-                  {selectedProgram.tahun_pelaksanaan}
+                  {selectedProgram.direktorat} · {selectedProgram.sumber_dana}
                 </div>
               )}
             </div>
@@ -452,7 +447,7 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
                       />
 
                       <div className="min-w-0">
-                        <div className="text-xs font-extrabold leading-relaxed text-slate-900">
+                        <div className="text-xs font-normal leading-relaxed text-slate-900">
                           {proposal.judul_proposal}
                         </div>
 

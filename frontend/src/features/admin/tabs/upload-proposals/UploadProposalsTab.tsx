@@ -77,7 +77,7 @@ export const UploadProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
   if (programsQuery.isError) return <ErrorState error={programsQuery.error} onRetry={() => programsQuery.refetch()} />;
 
   return (
-    <div className="w-full max-w-none space-y-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+    <div className="admin-program-form w-full max-w-none space-y-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
@@ -98,7 +98,7 @@ export const UploadProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
       </div>
 
       <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-        <label className="text-xs font-bold text-slate-800 block">1. Pilih Program Payung Tujuan Proposal:</label>
+        <label className="text-xs font-bold text-slate-800 block">1. Pilih Program Tujuan Proposal:</label>
         <ProgramSelect programs={programs} value={programId} onChange={setProgramId} />
       </div>
 

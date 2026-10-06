@@ -71,7 +71,7 @@ const InfoItem: React.FC<{
       {label}
     </p>
 
-    <div className="mt-1 break-words text-base font-medium leading-relaxed text-slate-800">
+    <div className="mt-2 break-words text-base font-medium leading-relaxed text-slate-800">
       {value}
     </div>
   </div>
@@ -615,7 +615,7 @@ export const ProgramDetailPage: React.FC = () => {
         />
       )}
 
-      <div className="mx-auto w-full max-w-[1200px]">
+      <div className="program-detail-font-scale mx-auto w-full max-w-[1200px]">
 
         {/* =================================================
             HEADER

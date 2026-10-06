@@ -16,7 +16,7 @@ const ExtraData: React.FC<{ data: Record<string, unknown> }> = ({ data }) => (
         .map(([k, v]) => (
           <div key={k} className="flex gap-2">
             <dt className="text-slate-500 capitalize">{k.replace(/_/g, ' ')}:</dt>
-            <dd className="font-semibold text-slate-800 break-words">{String(v)}</dd>
+            <dd className="font-normal text-slate-800 break-words">{String(v)}</dd>
           </div>
         ))}
     </dl>
@@ -28,21 +28,21 @@ export const ProposalInfoGrid: React.FC<{ info: Info }> = ({ info }) => {
   const fields = [
     ['Ketua Peneliti', info.ketua_peneliti],
     ['Perguruan Tinggi', `${info.perguruan_tinggi}${wilayah}`],
-    ['Program Payung', info.nama_program],
+    ['Program', info.nama_program],
     ['Sumber Dana', info.sumber_dana],
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
       {fields.map(([label, value]) => (
         <div key={label}>
           <span className={labelClass}>{label}</span>
-          <span className="font-extrabold text-slate-800 text-xs">{value}</span>
+          <span className="mt-1 block font-normal leading-relaxed text-slate-800 text-xs">{value}</span>
         </div>
       ))}
       <div className="col-span-full pt-2 border-t border-slate-200">
         <span className={labelClass}>Dana Disetujui</span>
-        <span className="font-extrabold text-emerald-700 text-sm">{formatRupiah(info.dana_disetujui)}</span>
+        <span className="mt-1 block font-extrabold leading-relaxed text-emerald-700 text-sm">{formatRupiah(info.dana_disetujui)}</span>
       </div>
       {info.data_tambahan && Object.keys(info.data_tambahan).length > 0 && <ExtraData data={info.data_tambahan} />}
     </div>

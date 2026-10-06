@@ -30,9 +30,9 @@ export const stageStyles = (s: StageStatus) => ({
   label: s.isCompleted
     ? s.isLateCompleted
       ? 'Selesai (Terlambat)'
-      : 'Selesai (Tepat Waktu)'
+      : 'Selesai'
     : s.isOverdue
-    ? 'Overdue (Melewati Target)'
+    ? 'Overdue'
     : s.isCurrent
     ? 'Sedang Berjalan'
     : 'Belum Mulai',

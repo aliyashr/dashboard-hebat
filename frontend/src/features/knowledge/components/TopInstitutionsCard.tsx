@@ -3,8 +3,6 @@ import { Award } from 'lucide-react';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/QueryState';
 import type { TopInstitution } from '../../../types/api';
 
-const RANK_CLASS = ['bg-amber-400 text-slate-900', 'bg-slate-300 text-slate-800', 'bg-amber-700 text-white'];
-
 const TopInstitutionItem: React.FC<{
   inst: TopInstitution;
   rank: number;
@@ -19,14 +17,12 @@ const TopInstitutionItem: React.FC<{
   >
     <div className="flex items-center gap-3">
       <span
-        className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${
-          RANK_CLASS[rank - 1] ?? 'bg-slate-200 text-slate-600'
-        }`}
+        className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600"
       >
         {rank}
       </span>
       <div>
-        <div className="font-bold text-xs text-slate-900 line-clamp-1">{inst.institusi}</div>
+        <div className="font-bold text-[16px] text-slate-900 line-clamp-1">{inst.institusi}</div>
         <div className="text-[10px] text-slate-400">{inst.wilayah}</div>
       </div>
     </div>
@@ -49,7 +45,7 @@ export const TopInstitutionsCard: React.FC<{
 }> = ({ institutions, isLoading, isSuccess, error, onRetry, selected, onSelect }) => (
   <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
     <div>
-      <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2 mb-4">
+      <h3 className="font-extrabold text-slate-900 text-lg flex items-center gap-2 mb-4">
         <Award className="w-4 h-4 text-amber-500" />
         Top 5 Institusi Berkinerja Riset
       </h3>

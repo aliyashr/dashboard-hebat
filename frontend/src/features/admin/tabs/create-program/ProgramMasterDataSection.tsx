@@ -83,17 +83,13 @@ export const ProgramMasterDataSection: React.FC<{
         placeholder="Kosongkan untuk memakai total dana disetujui proposal"
         value={value.pagu}
         onChange={(e) => onChange({ pagu: e.target.value })}
-        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 font-extrabold text-blue-700"
+        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 font-extrabold text-blue-700 placeholder:font-normal placeholder:text-slate-400"
       />
-      <span className="text-[11px] text-slate-400">
-        {value.pagu === '' ? (
-          'Jika kosong, anggaran program dihitung dari total dana disetujui seluruh proposalnya.'
-        ) : (
-          <>
-            Format: <strong>{formatRupiah(Number(value.pagu))}</strong>
-          </>
-        )}
-      </span>
+      {value.pagu !== '' && (
+        <span className="text-[11px] text-slate-400">
+          Format: <strong>{formatRupiah(Number(value.pagu))}</strong>
+        </span>
+      )}
     </FormField>
 
     <FormField label="Deskripsi & Ruang Lingkup Program">

@@ -65,9 +65,10 @@ export const KnowledgePage: React.FC = () => {
 
       {/* 2. Topik penelitian */}
       <TopicChips topics={topicsQuery.data} selected={selectedTag} onSelect={setSelectedTag} />
+      </div>
 
       {/* 3. Kartu riset */}
-      <section className="rounded-3xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6">
+      <section className="knowledge-directory rounded-3xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6">
         <ResearchFilters
           search={searchQuery}
           onSearchChange={setSearchQuery}
@@ -87,8 +88,11 @@ export const KnowledgePage: React.FC = () => {
         />
       </section>
 
-      {selectedResearch && <ResearchDetailModal research={selectedResearch} onClose={() => setSelectedResearch(null)} />}
-      </div>
+      {selectedResearch && (
+        <div className="font-scale-up">
+          <ResearchDetailModal research={selectedResearch} onClose={() => setSelectedResearch(null)} />
+        </div>
+      )}
     </DashboardLayout>
   );
 };

@@ -39,7 +39,7 @@ export const ProgramTable: React.FC<{
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-xs">
+          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-sm">
             <tr>
               {COLUMNS.map((col) => (
                 <th key={col.label} className={`px-4 py-3.5${col.className ? ` ${col.className}` : ''}`}>

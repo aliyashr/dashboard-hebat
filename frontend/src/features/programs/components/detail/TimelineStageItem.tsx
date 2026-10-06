@@ -35,7 +35,7 @@ const badge = (s: Status): [string, string] =>
   s.isCompleted
     ? s.isLateCompleted
       ? ['bg-amber-100 text-amber-800', 'Selesai (Terlambat)']
-      : ['bg-emerald-100 text-emerald-800', '✓ Selesai (Tepat Waktu)']
+      : ['bg-emerald-100 text-emerald-800', 'Selesai']
     : s.isOverdue
     ? ['bg-red-100 text-red-800 font-extrabold animate-pulse', '⚠️ Overdue (Melewati Target)']
     : s.isCurrent

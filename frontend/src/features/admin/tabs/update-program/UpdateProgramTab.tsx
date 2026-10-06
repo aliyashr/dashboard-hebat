@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Clock, PlusCircle, Search, Upload } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Search, Upload } from 'lucide-react';
 import { ConfirmModal } from '../../../../components/ui/ConfirmModal';
 import { EmptyState, ErrorState, LoadingState } from '../../../../components/ui/QueryState';
 import { usePrograms, useProgramStages } from '../../../../hooks/queries';
@@ -121,44 +121,56 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
   );
 
   return (
-    <div className="w-full max-w-none space-y-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-      <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-            <Clock className="h-5 w-5 text-blue-600" />
-            {program ? 'Update Timeline & Progres Program' : 'Pilih Program untuk Diupdate'}
-          </h3>
+    <div className="admin-program-form w-full max-w-none space-y-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <div className="flex flex-col gap-3 border-b border-slate-100 pb-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
+              <Clock className="h-5 w-5 shrink-0 text-blue-600" />
+              {program ? 'Update Timeline & Progres Program' : 'Pilih Program untuk Diupdate'}
+            </h3>
 
-          <p className="mt-0.5 text-xs text-slate-500">
-            {program
-              ? <>Status <strong>overdue dihitung otomatis</strong> dari tanggal target. Perubahan target wajib disertai alasan revisi.</>
-              : 'Cari program berdasarkan nama, direktorat, sumber dana, atau tahun anggaran.'}
-          </p>
+            {!program && (
+              <p className="mt-0.5 text-xs text-slate-500">
+                Cari program berdasarkan nama, direktorat, sumber dana, atau tahun anggaran.
+              </p>
+            )}
+          </div>
+
+          {program && (
+            <span className={`shrink-0 rounded-lg border px-2.5 py-1 text-xs font-bold ${
+              program.is_overdue
+                ? 'border-red-200 bg-red-100 text-red-800'
+                : 'border-green-200 bg-green-100 text-green-800'
+            }`}>
+              {program.is_overdue ? 'Overdue' : 'On-Track'}
+            </span>
+          )}
         </div>
 
         {program && (
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+            <button
+              type="button"
+              onClick={() => setSelectedProgramId('')}
+              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 sm:w-auto"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Pilih Program Lain
+            </button>
+
             <button
               type="button"
               onClick={() => setReleaseOpen(true)}
               disabled={!canReleaseProgram}
               className={
                 canReleaseProgram
-                  ? 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#00d900] bg-[#39d573] px-3 py-2 text-xs font-bold text-slate-900 shadow-sm transition hover:from-[#00f000] hover:via-[#00e600] hover:to-[#00d000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
-                  : 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-400 cursor-not-allowed'
+                  ? 'inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#00d900] bg-[#39d573] px-3 py-2 text-xs font-bold text-slate-900 shadow-sm transition hover:from-[#00f000] hover:via-[#00e600] hover:to-[#00d000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 sm:w-auto'
+                  : 'inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-400 cursor-not-allowed sm:w-auto'
               }
             >
               <Upload className="h-4 w-4" />
               Rilis Program
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedProgramId('')}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Pilih Program Lain
             </button>
           </div>
         )}
@@ -207,13 +219,6 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
                       {item.direktorat}{' '}
                       <span aria-hidden="true">·</span>{' '}
                       {item.sumber_dana}{' '}
-                      <span aria-hidden="true">·</span>{' '}
-                      TA {item.tahun_pelaksanaan}
-                    </span>
-
-                    <span className="mt-1 block truncate text-xs text-blue-100">
-                      Tahap {item.tahap_aktif?.nomor ?? '-'}:{' '}
-                      {item.tahap_aktif?.nama ?? 'Belum ada tahapan'}
                     </span>
                   </span>
 
@@ -229,34 +234,13 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
         <SelectedProgramCard
           program={program}
           onEdit={() => setEditOpen(true)}
+          onInsertCustomStage={openCustomModal}
           onDelete={() => setDeleteOpen(true)}
         />
       )}
 
       {program && (
         <div className="space-y-3">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <label className="block text-xs font-bold text-slate-800">
-              Kelola Timeline Rancangan & Realisasi Tahapan:
-            </label>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={openCustomModal}
-                className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-purple-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-purple-700"
-              >
-                <PlusCircle className="h-3.5 w-3.5" />
-                Sisipkan Tahapan Kustom
-              </button>
-
-              <span className="text-[11px] text-slate-400">
-                Hari ini:{' '}
-                <strong>{formatIndoDate(today)}</strong>
-              </span>
-            </div>
-          </div>
-
           {stagesQuery.isLoading && (
             <LoadingState label="Memuat tahapan..." />
           )}

@@ -16,7 +16,7 @@ export const BudgetDistributionCard: React.FC<{
 
     <div className="overflow-x-auto">
       <table className="w-full text-left text-base">
-        <thead className="border-b border-blue-100 bg-blue-50/70 text-xs uppercase tracking-wide text-blue-900">
+        <thead className="border-b border-blue-100 bg-blue-50/70 text-xs uppercase tracking-wide text-slate-900">
           <tr>
             <th scope="col" className="px-5 py-2.5 pr-4 font-extrabold">Direktorat</th>
             <th scope="col" className="px-6 py-2.5 text-right font-extrabold">Anggaran</th>
@@ -27,7 +27,7 @@ export const BudgetDistributionCard: React.FC<{
         <tbody className="divide-y divide-slate-100">
           {stats.map((item) => (
             <tr key={item.code} className="transition-colors hover:bg-slate-50">
-              <th scope="row" className="py-3 pr-4 font-extrabold text-blue-900">{item.name}</th>
+              <th scope="row" className="py-3 pr-4 font-extrabold text-slate-900">{item.name}</th>
               <td className="whitespace-nowrap px-4 py-3 text-right font-bold text-slate-700">{formatMiliar(item.anggaran)}</td>
               <td className="whitespace-nowrap px-4 py-3 text-right font-bold text-emerald-700">{formatMiliar(item.realisasi)}</td>
               <td className="py-3 pl-4 text-right">
@@ -38,12 +38,12 @@ export const BudgetDistributionCard: React.FC<{
             </tr>
           ))}
         </tbody>
-        <tfoot className="border-t border-slate-200 bg-slate-50">
+        <tfoot className="border-t border-slate-200 bg-slate-50 text-blue-800">
           <tr>
-            <th scope="row" className="py-3 pr-4 text-left font-extrabold text-slate-900">Total</th>
-            <td className="px-4 py-3 text-right font-extrabold text-slate-900">{formatMiliar(totalAnggaran)}</td>
-            <td className="px-4 py-3 text-right font-extrabold text-emerald-800">{formatMiliar(totalRealisasi)}</td>
-            <td className="py-3 pl-4 text-right font-extrabold text-blue-900">
+            <th scope="row" className="py-3 pr-4 text-left font-extrabold">Total</th>
+            <td className="px-4 py-3 text-right font-extrabold">{formatMiliar(totalAnggaran)}</td>
+            <td className="px-4 py-3 text-right font-extrabold">{formatMiliar(totalRealisasi)}</td>
+            <td className="py-3 pl-4 text-right font-extrabold">
               {totalAnggaran > 0 ? ((totalRealisasi / totalAnggaran) * 100).toFixed(1) : '0.0'}%
             </td>
           </tr>

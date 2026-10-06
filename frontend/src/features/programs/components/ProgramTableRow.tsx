@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, Eye } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { formatRupiah } from '../../../lib/format';
 import type { ProgramListItem } from '../../../types/api';
 import { ProgramStatusBadge } from './ProgramStatusBadge';
@@ -18,10 +18,9 @@ export const ProgramTableRow: React.FC<{
       <div className="font-bold text-slate-900 text-base group-hover:text-blue-700 transition-colors">
         {prog.nama_program}
       </div>
-      {prog.deskripsi && <div className="text-slate-500 text-xs line-clamp-1 mt-0.5">{prog.deskripsi}</div>}
+      {prog.deskripsi && <div className="text-slate-500 text-[14px] line-clamp-1 mt-0.5">{prog.deskripsi}</div>}
       {prog.is_overdue && (
-        <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold">
-          <AlertTriangle className="w-3 h-3" />
+        <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded bg-red-100 text-red-700 text-[14px] font-bold">
           Overdue{prog.tahap_aktif ? ` di Tahap ${prog.tahap_aktif.nomor}: ${prog.tahap_aktif.nama}` : ''}
         </span>
       )}
@@ -32,7 +31,7 @@ export const ProgramTableRow: React.FC<{
       </span>
     </td>
     <td className="px-4 py-4">
-      <span className="inline-block px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 font-semibold text-xs border border-purple-200">
+      <span className="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs border border-slate-200">
         {prog.sumber_dana}
       </span>
     </td>

@@ -7,7 +7,7 @@ export const ProposalSummaryCards: React.FC<{ summary?: ProposalSummary; isLoadi
   const cards = [
     { label: 'JUMLAH PROPOSAL', value: value(summary?.top_stats.total_proposal), note: 'Proposal terdanai', background: 'bg-gradient-to-br from-[#164fd1] via-[#123da8] to-[#0b286f]' },
     { label: 'PENELITI / DOSEN', value: value(summary?.top_stats.total_peneliti), note: 'Ketua peneliti', background: 'bg-gradient-to-br from-[#0088dd] to-[#00509d]' },
-    { label: 'PROGRAM', value: value(summary?.top_stats.total_program), note: 'Program payung', background: 'bg-gradient-to-br from-[#fae912] to-[#bebe16]' },
+    { label: 'PROGRAM', value: value(summary?.top_stats.total_program), note: 'Program', background: 'bg-gradient-to-br from-[#fae912] to-[#bebe16]' },
     { label: 'PERGURUAN TINGGI', value: value(summary?.top_stats.total_instansi), note: 'Institusi pelaksana', background: 'bg-gradient-to-br from-[#fdc400] to-[#e1bd04]' },
   ];
 

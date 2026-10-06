@@ -2,10 +2,10 @@ import React from 'react';
 import { formatRupiah } from '../../../lib/format';
 import type { ProposalSummary } from '../../../types/api';
 
-const StatLine: React.FC<{ label: string; value: string; valueClass: string }> = ({ label, value, valueClass }) => (
+const StatLine: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="flex items-center justify-between">
     <span className="text-slate-600 font-medium">{label}</span>
-    <span className={`font-bold ${valueClass} text-sm`}>{value}</span>
+    <span className="font-bold text-slate-900 text-sm">{value}</span>
   </div>
 );
 
@@ -20,9 +20,9 @@ export const FinancialStatsCard: React.FC<{ keuangan?: ProposalSummary['keuangan
       <div>
         <h3 className="font-extrabold text-slate-900 text-sm mb-4">Statistik Keuangan</h3>
         <div className="space-y-2.5 text-xs">
-          <StatLine label="Total Dana Disetujui" value={formatRupiah(keuangan?.total_dana_disetujui)} valueClass="text-blue-700" />
-          <StatLine label="Dana Sudah Cair (Tahap I + II)" value={formatRupiah(keuangan?.total_dana_cair)} valueClass="text-emerald-600" />
-          <StatLine label="Sisa Belum Cair" value={formatRupiah(Math.max(0, disetujui - cair))} valueClass="text-slate-900" />
+          <StatLine label="Total Dana Disetujui" value={formatRupiah(keuangan?.total_dana_disetujui)} />
+          <StatLine label="Dana Sudah Cair (Tahap I + II)" value={formatRupiah(keuangan?.total_dana_cair)} />
+          <StatLine label="Sisa Belum Cair" value={formatRupiah(Math.max(0, disetujui - cair))} />
         </div>
       </div>
 

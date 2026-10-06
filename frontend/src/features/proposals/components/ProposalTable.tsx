@@ -31,9 +31,9 @@ export const ProposalTable: React.FC<{
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div className="w-full">
-        <table className="w-full table-fixed text-left text-xs">
-          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-xs">
+      <div className="w-full overflow-x-auto">
+        <table className="w-full min-w-[900px] table-fixed text-left text-xs">
+          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-sm">
             <tr>
               {COLUMNS.map((col) => (
                 <th key={col.label} className={`break-words px-2 py-3 leading-tight${col.className ? ` ${col.className}` : ''}`}>
