@@ -6,10 +6,6 @@ const { PrismaPg } = require('@prisma/adapter-pg');
 const bcrypt = require('bcryptjs');
 const fs = require('fs');
 const path = require('path');
-const dppmPass = await bcrypt.hash('dppm12345678', 10);
-const dhkPass = await bcrypt.hash('dhk123456789', 10);
-const dbtppPass = await bcrypt.hash('dbtpp1234567', 10);
-
 // 1. Setup koneksi database dengan Adapter PG
 const connectionString = process.env.DATABASE_URL || 'postgresql://admin:password123@localhost:5432/lpdp_db';
 const pool = new Pool({ connectionString });
@@ -292,6 +288,9 @@ async function main() {
   console.log('2. Seeding Users (Supervisor & Updater)...');
   const supervisorPass = await bcrypt.hash('supervisor123', 10);
   const updaterPass = await bcrypt.hash('updater123', 10);
+  const dppmPass = await bcrypt.hash('dppm12345678', 10);
+  const dhkPass = await bcrypt.hash('dhk123456789', 10);
+  const dbtppPass = await bcrypt.hash('dbtpp1234567', 10);
 
   const supervisor = await prisma.user.upsert({
   where: { email: 'supervisor@lpdp.go.id' },
