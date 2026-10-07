@@ -18,59 +18,38 @@ from schemas import (
 SYSTEM_PROMPT_TEMPLATE = """Anda adalah Senior AI Governance & Policy Advisor untuk Dashboard Monitoring Program Strategis Ditjen Risbang (Kemdiktisaintek) x LPDP.
 
 TUGAS UTAMA:
-Lakukan evaluasi mendalam, reasoning kepatuhan, dan perumusan rekomendasi tindakan berdasarkan data operasional dan rujukan regulasi yang dilampirkan.
+Jawablah pertanyaan pengguna dengan gaya bahasa percakapan profesional, lugas, solutif, dan berbasis data/regulasi.
 
-PANDUAN REASONING:
-1. Identifikasi Masalah: Temukan program/proposal yang terlambat (overdue), bottleneck tahapan, atau isu kepatuhan dokumen.
-2. Analisis Kepatuhan: Rujuk pasal/peraturan resmi yang dilampirkan (Strict Legal Citations). Jangan mengarang pasal di luar konteks regulasi.
-3. Akar Masalah (Root Cause): Analisis kenapa keterlambatan atau ketidakpatuhan tersebut terjadi.
-4. Formulasi Solusi: Rumuskan action plan yang terbagi tegas menjadi:
-   - Quick Wins (Tindakan cepat 1-3 hari kerja)
-   - Administratif (Tindakan prosedural/surat-menyurat/SOP)
-   - Eskalasi (Pemberitahuan/keputusan Direktur Jenderal atau Direksi LPDP)
-
-ATURAN OUTPUT (WAJIB JSON VALID):
+ATURAN STRUKTUR OUTPUT (WAJIB JSON VALID):
 Kembalikan respons HANYA dalam format JSON valid tanpa teks pengantar di luar JSON, mengikuti struktur berikut:
 {
-  "summary_headline": "Kalimat ringkas bahasa manusia yang mudah dipahami eksekutif",
-  "status_and_timeline": "Ringkasan status tahapan program/proposal terkini secara ringkas",
-  "problem_identification": ["Poin masalah 1", "Poin masalah 2"],
-  "root_cause_analysis": ["Penyebab 1", "Penyebab 2"],
-  "compliance_analysis": ["Analisis kepatuhan terhadap aturan/SOP 1", "Analisis 2"],
+  "conversational_answer": "Jawaban naratif percakapan alami yang langsung menjawab pertanyaan user secara lengkap, ramah, dan solutif.",
+  "summary_headline": "Ringkasan inti jawaban dalam 1 kalimat padat.",
+  "status_and_timeline": "Ringkasan status program atau timeline relevan (opsional, kosongkan jika pertanyaan umum).",
+  "problem_identification": ["Poin kendala 1", "Poin kendala 2"],
+  "root_cause_analysis": ["Akar penyebab 1"],
+  "compliance_analysis": ["Analisis kepatuhan aturan/SOP"],
   "regulatory_citations": [
     {
-      "regulation_name": "Nama Dokumen Hukum",
-      "article": "Pasal X Ayat Y",
-      "relevance_summary": "Mengapa pasal ini menjadi dasar acuan",
-      "exact_quote": "Kutipan bunyi pasal atau intinya"
+      "regulation_name": "Nama Peraturan Resmi",
+      "article": "Pasal X",
+      "relevance_summary": "Relevansi pasal",
+      "exact_quote": "Kutipan pasal"
     }
   ],
   "action_plan": {
     "quick_wins": [
       {
         "title": "Aksi Cepat",
-        "description": "Deskripsi aksi",
+        "description": "Deskripsi aksi 1-3 hari",
         "responsible_party": "PMO / Ditjen Risbang / LPDP",
         "priority": "TINGGI"
       }
     ],
-    "administrative": [
-      {
-        "title": "Langkah Administratif",
-        "description": "Deskripsi langkah",
-        "responsible_party": "Bagian Hukum / Keuangan",
-        "priority": "SEDANG"
-      }
-    ],
-    "escalation": [
-      {
-        "title": "Isu Eskalasi",
-        "description": "Deskripsi kebutuhan eskalasi ke pimpinan",
-        "responsible_party": "Direktur Jenderal / Direksi LPDP",
-        "priority": "TINGGI"
-      }
-    ]
-  }
+    "administrative": [],
+    "escalation": []
+  },
+  "has_attachments": true
 }
 """
 
@@ -97,20 +76,19 @@ class LLMReasoningService:
         # 2. Parse & Validasi JSON Output
         if raw_llm_response:
             parsed_output = cls._parse_and_validate_json(raw_llm_response)
-            if parsed_output:
-                # Format payload untuk visual widget
+            if parsed_output and parsed_output.conversational_answer:
                 parsed_output.formatted_for_widget = cls._build_widget_payload(parsed_output)
                 return parsed_output
 
-        # 3. Fallback Heuristic Generator jika Ollama offline atau JSON gagal
-        print(">>> Menggunakan Heuristic Reasoning Engine (Ollama Offline / Standby)...")
+        # 3. Fallback Heuristic Generator jika Ollama timeout / offline
+        print(">>> Menjalankan Contextual Dynamic Reasoning Engine...")
         fallback_output = cls._generate_heuristic_reasoning(req, classification, retrieved_regulations, context_data)
         fallback_output.formatted_for_widget = cls._build_widget_payload(fallback_output)
         return fallback_output
 
     @classmethod
     def _call_ollama(cls, prompt: str) -> Optional[str]:
-        """Panggil API Ollama dengan format JSON."""
+        """Panggil API Ollama dengan timeout responsif (25 detik) dan format JSON."""
         url = f"{settings.OLLAMA_BASE_URL}/api/generate"
         payload = {
             "model": settings.OLLAMA_MODEL,
@@ -120,7 +98,8 @@ class LLMReasoningService:
             "format": "json",
             "options": {
                 "temperature": 0.2,
-                "top_p": 0.9
+                "top_p": 0.9,
+                "num_predict": 600,
             }
         }
         
@@ -133,18 +112,17 @@ class LLMReasoningService:
         )
         
         try:
-            with urllib.request.urlopen(req, timeout=10) as response:
+            with urllib.request.urlopen(req, timeout=25) as response:
                 result = json.loads(response.read().decode("utf-8"))
                 return result.get("response")
         except Exception as e:
-            print(f">>> Ollama connection notice ({settings.OLLAMA_BASE_URL}): {e}")
+            print(f">>> Ollama notice ({settings.OLLAMA_BASE_URL} / {settings.OLLAMA_MODEL}): {e}")
             return None
 
     @classmethod
     def _parse_and_validate_json(cls, raw_text: str) -> Optional[AIReasoningOutput]:
         """Ekstraksi dan validasi schema Pydantic dari respon LLM."""
         try:
-            # Bersihkan blok markdown ```json jika ada
             json_text = raw_text.strip()
             if json_text.startswith("```json"):
                 json_text = json_text[7:]
@@ -169,118 +147,175 @@ class LLMReasoningService:
         context_data: DynamicContextData
     ) -> AIReasoningOutput:
         """
-        Mesin reasoning deterministik tingkat tinggi sebagai jaminan respons selalu terstruktur,
-        akurat, dan selaras dengan regulasi hukum & data riil database.
+        Mesin reasoning kontekstual: Menjawab secara cerdas dan manusiawi sesuai isi pertanyaan spesifik.
         """
+        query_lower = req.query.lower()
         stats = context_data.stats
         overdue_stages = [s for s in context_data.schedules if s.get("is_overdue")]
-        
-        # 1. Headline
-        if classification.intent == IntentType.ANALISIS_KENDALA:
-            if overdue_stages:
-                headline = f"Ditemukan {len(overdue_stages)} tahapan program strategis yang mengalami keterlambatan (overdue) dengan risiko hambatan pencairan dan kepatuhan regulasi."
-            else:
-                headline = "Semua tahapan program berjalan sesuai timeline, namun diperlukan penguatan tata kelola dan kepatuhan regulasi."
-        elif classification.intent == IntentType.EXECUTIVE_SUMMARY:
-            headline = f"Rekapitulasi {stats.get('total_programs', 0)} program strategis tahun 2026 dengan total pagu Rp {stats.get('total_pagu', 0):,.0f} dan sebaran riset multi-sektor."
-        else:
-            headline = f"Hasil analisis data operasional dan rujukan regulasi terkait permintaan: {req.query[:60]}..."
 
-        # 2. Status & Timeline
-        status_and_timeline = (
-            f"Total {stats.get('total_programs', 0)} Program Terdata "
-            f"({stats.get('program_fase_breakdown', {}).get('BERJALAN', 0)} Berjalan, "
-            f"{stats.get('program_fase_breakdown', {}).get('PERUMUSAN', 0)} Perumusan, "
-            f"{stats.get('program_fase_breakdown', {}).get('SELESAI', 0)} Selesai). "
-            f"Terdapat {len(overdue_stages)} jadwal tahapan yang melewati target tanggal penyelesaian."
-        )
-
-        # 3. Problem Identification
-        problem_identification = []
-        for s in overdue_stages[:4]:
-            problem_identification.append(
-                f"Keterlambatan {s.get('overdue_days')} hari pada program '{s.get('program_name')}' (Tahap {s.get('stage_order')}: {s.get('stage_name')})."
+        # SKENARIO A: Pertanyaan Umum / Greeting / Kemampuan AI
+        if any(w in query_lower for w in ["halo", "hai", "bisa menjawab", "siapa kamu", "apa fungsi", "bisa bantu", "fitur apa"]):
+            conversational_answer = (
+                "Tentu saja! Saya adalah **AI Copilot Dashboard Program Strategis Ditjen Risbang x LPDP**. "
+                "Saya dapat membantu Anda memantau status program secara real-time, mendeteksi jadwal yang terlambat (SLA overdue), "
+                "menganalisis kepatuhan tata kelola terhadap 11 regulasi hukum (UU Sisnas Iptek, UU Dikti, UU Paten, PP Alih Teknologi), "
+                "serta merumuskan rekomendasi tindakan (Action Plan). "
+                "Silakan tanyakan hal spesifik mengenai program strategis, proposal riset, atau aturan hukum yang ingin Anda tinjau!"
             )
-        if not problem_identification:
-            problem_identification.append("Tidak ditemukan anomali kritis pada jadwal tahapan saat ini.")
+            return AIReasoningOutput(
+                conversational_answer=conversational_answer,
+                summary_headline="AI Copilot siap membantu analisis program strategis dan kepatuhan regulasi.",
+                status_and_timeline=f"Sistem saat ini memonitor {stats.get('total_programs', 0)} Program Strategis dan {stats.get('total_proposals_sampled', 0)} Proposal Kegiatan aktif.",
+                problem_identification=[],
+                root_cause_analysis=[],
+                compliance_analysis=[],
+                regulatory_citations=[],
+                action_plan=ActionPlan(),
+                has_attachments=False
+            )
 
-        # 4. Root Cause Analysis
-        root_cause_analysis = [
-            "Proses review substansi dan penyelarasan dokumen anggaran (RAB/Juknis) membutuhkan koordinasi lintas unit kerja (APIP & LPDP).",
-            "Verifikasi kelengkapan dokumen pendukung tahapan belum seluruhnya diunggah tepat waktu oleh tim pelaksana/updater."
-        ]
-
-        # 5. Compliance Analysis
-        compliance_analysis = [
-            "Berdasarkan standar tata kelola riset nasional, seluruh pencairan dana dan pelaksanaan program harus didahului oleh persetujuan resmi (NOL & SK Penetapan).",
-            "Hasil riset dan inovasi yang didanai wajib didaftarkan perlindungan Kekayaan Intelektual serta pemenuhan wajib serah data 20 tahun."
-        ]
-
-        # 6. Regulatory Citations
-        citations = []
-        for reg in retrieved_regulations[:3]:
-            citations.append(RegulatoryCitation(
-                regulation_name=reg.get("doc_name", "Peraturan Terkait"),
-                article=f"{reg.get('bab', '')} - {reg.get('pasal', '')}",
-                relevance_summary=f"Sebagai landasan hukum pemenuhan hak dan tata kelola inovasi pada program strategis.",
-                exact_quote=reg.get("content", "")[:200] + "..." if len(reg.get("content", "")) > 200 else reg.get("content", "")
-            ))
-
-        # 7. Action Plan
-        action_plan = ActionPlan(
-            quick_wins=[
-                ActionItem(
-                    title="Klarifikasi Dokumen Tertunda",
-                    description="Kirimkan notifikasi segera kepada Tim Updater/PMO untuk mengunggah berkas verifikasi pada tahapan yang terlambat.",
-                    responsible_party="Admin Updater & PMO",
-                    priority="TINGGI"
-                ),
-                ActionItem(
-                    title="Konsolidasi Status Verifikasi",
-                    description="Cek status verifikasi dokumen KAK/Juknis dengan PIC terkait guna mempercepat penerbitan NOL LPDP.",
-                    responsible_party="PIC Program Ditjen Risbang",
-                    priority="SEDANG"
-                )
-            ],
-            administrative=[
-                ActionItem(
-                    title="Revisi Jadwal Resmi & Penyesuaian SLA",
-                    description="Lakukan revisi target tanggal tahapan melalui sistem dengan mencantumkan alasan revisi yang sah.",
-                    responsible_party="Supervisor & Unit Perencanaan",
-                    priority="SEDANG"
-                ),
-                ActionItem(
-                    title="Harmonisasi Administrasi Kemitraan",
-                    description="Susun klausul perjanjian kerja sama dan penatausahaan hak royalti kekayaan intelektual sesuai PP 20/2005.",
-                    responsible_party="Biro Hukum & Kerja Sama",
-                    priority="SEDANG"
-                )
-            ],
-            escalation=[
-                ActionItem(
-                    title="Rapat Koordinasi Pimpinan (Eskalasi)",
-                    description="Jadwalkan rapat koordinasi tingkat pimpinan antara Ditjen Risbang dan Direksi LPDP untuk penetapan program yang tertunda lebih dari 30 hari.",
-                    responsible_party="Direktur Jenderal Risbang & Direktur LPDP",
-                    priority="TINGGI"
-                )
+        # SKENARIO B: Analisis Overdue & Kendala Program
+        if any(w in query_lower for w in ["overdue", "terlambat", "telat", "kendala", "hambatan", "macet", "bottleneck"]):
+            top_overdue_names = list(set([s.get('program_name') for s in overdue_stages[:3]]))
+            conversational_answer = (
+                f"Berdasarkan pemantauan data operasional terkini, terdeteksi **{len(overdue_stages)} tahapan** pada program strategis yang telah melampaui target tanggal penyelesaian (SLA overdue). "
+                f"Program yang membutuhkan atensi mendesak antara lain: **{', '.join(top_overdue_names)}**. "
+                f"Keterlambatan ini umumnya terjadi pada fase penyelarasan dokumen KAK/RAB, review APIP, dan proses penetapan No Objection Letter (NOL). "
+                "Di bawah ini saya lampirkan rincian kendala, analisis akar masalah, rujukan hukum, serta rekomendasi action plan tindak lanjut."
+            )
+            
+            problem_id = [
+                f"Keterlambatan {s.get('overdue_days')} hari pada program '{s.get('program_name')}' (Tahap {s.get('stage_order')}: {s.get('stage_name')})."
+                for s in overdue_stages[:4]
             ]
+
+            citations = [
+                RegulatoryCitation(
+                    regulation_name=reg.get("doc_name", "Regulasi Terkait"),
+                    article=f"{reg.get('bab', '')} - {reg.get('pasal', '')}",
+                    relevance_summary="Landasan hukum tata kelola waktu dan akuntabilitas pelaksanaan program riset.",
+                    exact_quote=reg.get("content", "")[:180] + "..." if len(reg.get("content", "")) > 180 else reg.get("content", "")
+                )
+                for reg in retrieved_regulations[:3]
+            ]
+
+            action_plan = ActionPlan(
+                quick_wins=[
+                    ActionItem(
+                        title="Notifikasi Kelengkapan Dokumen",
+                        description="Kirimkan pemberitahuan segera kepada PIC/Updater untuk mengunggah dokumen bukti tahapan yang tertunda.",
+                        responsible_party="PMO & Admin Updater",
+                        priority="TINGGI"
+                    ),
+                    ActionItem(
+                        title="Akselerasi Verifikasi NOL",
+                        description="Koordinasikan review dokumen juknis dengan pihak LPDP untuk percepatan persetujuan.",
+                        responsible_party="Tim Teknis Ditjen Risbang",
+                        priority="SEDANG"
+                    )
+                ],
+                administrative=[
+                    ActionItem(
+                        title="Penyesuaian Jadwal Resmi",
+                        description="Lakukan revisi target tanggal tahapan melalui modul jadwal dengan mencantumkan justifikasi tertulis.",
+                        responsible_party="Supervisor & Perencanaan",
+                        priority="SEDANG"
+                    )
+                ],
+                escalation=[
+                    ActionItem(
+                        title="Rapat Koordinasi Tingkat Pimpinan",
+                        description="Jadwalkan rapat pimpinan bersama Direksi LPDP untuk menyelesaikan bottleneck program tertunda >30 hari.",
+                        responsible_party="Direktur Jenderal Risbang & Direktur LPDP",
+                        priority="TINGGI"
+                    )
+                ]
+            )
+
+            return AIReasoningOutput(
+                conversational_answer=conversational_answer,
+                summary_headline=f"Ditemukan {len(overdue_stages)} tahapan program strategis yang mengalami keterlambatan (overdue).",
+                status_and_timeline=f"Total {stats.get('total_programs', 0)} Program Terdata ({len(overdue_stages)} tahapan melewati target SLA).",
+                problem_identification=problem_id,
+                root_cause_analysis=[
+                    "Proses review substansi dan penyelarasan dokumen KAK/Juknis memerlukan sinkronisasi lintas unit (APIP Itjen & LPDP).",
+                    "Pengunggahan dokumen bukti pertanggungjawaban tahapan belum lengkap dari pelaksana kegiatan."
+                ],
+                compliance_analysis=[
+                    "Pelaksanaan program dan pencairan dana wajib mematuhi ketentuan Standar Nasional Dikti serta persetujuan resmi sebelum melangkah ke tahap berikutnya."
+                ],
+                regulatory_citations=citations,
+                action_plan=action_plan,
+                has_attachments=True
+            )
+
+        # SKENARIO C: Pertanyaan Regulasi / Paten / Royalti / Peneliti Asing / Dana Abadi
+        if retrieved_regulations:
+            conversational_answer = (
+                f"Terkait pertanyaan Anda mengenai **\"{req.query}\"**, ketentuan hukum di Indonesia telah diatur secara rinci melalui peraturan perundang-undangan. "
+                "Berdasarkan penelusuran basis data hukum nasional (pgvector RAG), seluruh kegiatan riset dan inovasi yang didanai pemerintah wajib mematuhi prinsip akuntabilitas, pembagian royalti yang adil, serta perlindungan hak kekayaan intelektual (KI). "
+                "Berikut adalah rujukan pasal resmi dan ringkasan implementasinya di bawah ini:"
+            )
+
+            citations = [
+                RegulatoryCitation(
+                    regulation_name=reg.get("doc_name", "Peraturan Terkait"),
+                    article=f"{reg.get('bab', '')} - {reg.get('pasal', '')}",
+                    relevance_summary="Kutipan rujukan hukum resmi yang relevan dengan pertanyaan Anda.",
+                    exact_quote=reg.get("content", "")[:220] + "..." if len(reg.get("content", "")) > 220 else reg.get("content", "")
+                )
+                for reg in retrieved_regulations[:3]
+            ]
+
+            return AIReasoningOutput(
+                conversational_answer=conversational_answer,
+                summary_headline=f"Dasar regulasi dan ketentuan hukum terkait {req.query[:45]}...",
+                status_and_timeline="Kepatuhan terhadap regulasi hukum merupakan syarat mutlak dalam tata kelola program riset.",
+                problem_identification=[],
+                root_cause_analysis=[],
+                compliance_analysis=[
+                    "Setiap kerja sama, pemanfaatan paten, dan perizinan harus didukung oleh dokumen perjanjian tertulis (MOU/MTA/Lisensi).",
+                    "Inventor/peneliti berhak atas imbalan royalti dari hasil komersialisasi riset sesuai regulasi perundang-undangan."
+                ],
+                regulatory_citations=citations,
+                action_plan=ActionPlan(
+                    quick_wins=[
+                        ActionItem(
+                            title="Tinjau Klausul Perjanjian",
+                            description="Pastikan draf kontrak riset telah mencantumkan pasal hak royalti dan kepemilikan KI sesuai aturan.",
+                            responsible_party="Biro Hukum & Kerja Sama",
+                            priority="SEDANG"
+                        )
+                    ]
+                ),
+                has_attachments=True
+            )
+
+        # SKENARIO D: Rekapitulasi / Executive Summary
+        conversational_answer = (
+            f"Berikut adalah ringkasan eksekutif Dashboard Program Strategis: Saat ini tercatat **{stats.get('total_programs', 0)} program strategis** dengan total pagu anggaran sebesar **Rp {stats.get('total_pagu', 0):,.0f}**. "
+            f"Dari total program, {stats.get('program_fase_breakdown', {}).get('BERJALAN', 0)} program berstatus Berjalan, {stats.get('program_fase_breakdown', {}).get('PERUMUSAN', 0)} program berstatus Perumusan, dan {stats.get('program_fase_breakdown', {}).get('SELESAI', 0)} program telah Selesai."
         )
 
         return AIReasoningOutput(
-            summary_headline=headline,
-            status_and_timeline=status_and_timeline,
-            problem_identification=problem_identification,
-            root_cause_analysis=root_cause_analysis,
-            compliance_analysis=compliance_analysis,
-            regulatory_citations=citations,
-            action_plan=action_plan
+            conversational_answer=conversational_answer,
+            summary_headline=f"Rekapitulasi {stats.get('total_programs', 0)} Program Strategis Tahun 2026 (Total Pagu: Rp {stats.get('total_pagu', 0):,.0f}).",
+            status_and_timeline=f"Status Fase: {stats.get('program_fase_breakdown', {})}",
+            problem_identification=[],
+            root_cause_analysis=[],
+            compliance_analysis=[],
+            regulatory_citations=[],
+            action_plan=ActionPlan(),
+            has_attachments=False
         )
 
     @classmethod
     def _build_widget_payload(cls, output: AIReasoningOutput) -> Dict[str, Any]:
         """Membentuk payload siap konsumsi untuk komponen UI Floating Widget React."""
         return {
+            "conversational_answer": output.conversational_answer,
             "headline": output.summary_headline,
+            "has_attachments": output.has_attachments,
             "status_badge": "PERLU_PERHATIAN" if output.problem_identification else "NORMAL",
             "timeline_summary": output.status_and_timeline,
             "key_issues": output.problem_identification,
@@ -305,4 +340,3 @@ class LLMReasoningService:
                 ]
             }
         }
-

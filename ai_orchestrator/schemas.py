@@ -58,13 +58,15 @@ class RegulatoryCitation(BaseModel):
     exact_quote: Optional[str] = Field(default=None, description="Kutipan langsung jika tersedia")
 
 class AIReasoningOutput(BaseModel):
+    conversational_answer: str = Field(default="", description="Jawaban percakapan teks alami dari AI yang langsung menjawab pertanyaan user")
     summary_headline: str = Field(..., description="Ringkasan eksekutif 1-2 kalimat bahasa manusia")
-    status_and_timeline: str = Field(..., description="Ringkasan status tahapan & progress timeline")
+    status_and_timeline: str = Field(default="", description="Ringkasan status tahapan & progress timeline")
     problem_identification: List[str] = Field(default_factory=list, description="Poin-poin identifikasi masalah/kendala")
     root_cause_analysis: List[str] = Field(default_factory=list, description="Analisis akar penyebab (Root Cause)")
     compliance_analysis: List[str] = Field(default_factory=list, description="Analisis kepatuhan terhadap aturan/SOP")
     regulatory_citations: List[RegulatoryCitation] = Field(default_factory=list, description="Dasar regulasi dari RAG")
     action_plan: ActionPlan = Field(default_factory=ActionPlan, description="Rekomendasi langkah terbagi menjadi Quick Win, Administratif, dan Eskalasi")
+    has_attachments: bool = Field(default=True, description="Apakah terdapat lampiran analisis terstruktur")
     formatted_for_widget: Dict[str, Any] = Field(default_factory=dict, description="Payload yang siap langsung dirender oleh Floating Widget UI")
 
 class OrchestratedContextResponse(BaseModel):

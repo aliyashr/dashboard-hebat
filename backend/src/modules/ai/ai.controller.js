@@ -16,7 +16,7 @@ function forwardToAIService(path, payload) {
         'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(dataString),
       },
-      timeout: 30000,
+      timeout: 120000, // 120 detik agar CPU reasoning pada model 9B selesai sempurna
     };
 
     const req = http.request(options, (res) => {

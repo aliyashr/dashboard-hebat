@@ -24,9 +24,9 @@ class Settings:
     # Node.js Backend URL (untuk callback jika diperlukan)
     NODE_BACKEND_URL: str = os.getenv("NODE_BACKEND_URL", "http://localhost:5000")
     
-    # LLM / Ollama Configuration
-    OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
+    # LLM / Ollama Configuration (Gunakan 127.0.0.1 untuk mencegah IPv6 resolution hang di Windows)
+    OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
+    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen3.5:9b")
 
     # Security / Allowed Origins
     CORS_ORIGINS: list[str] = [

@@ -21,13 +21,15 @@ export interface RegulatoryCitation {
 }
 
 export interface AIReasoningOutput {
+  conversational_answer?: string;
   summary_headline: string;
-  status_and_timeline: string;
+  status_and_timeline?: string;
   problem_identification: string[];
   root_cause_analysis: string[];
   compliance_analysis: string[];
   regulatory_citations: RegulatoryCitation[];
   action_plan: ActionPlan;
+  has_attachments?: boolean;
   formatted_for_widget?: Record<string, any>;
 }
 
