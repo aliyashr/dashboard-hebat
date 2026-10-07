@@ -1,0 +1,46 @@
+from typing import List, Dict, Any
+from knowledge_base.vector_db import VectorDBManager
+from knowledge_base.embedder import EmbeddingService
+
+class RAGService:
+    """
+    RAG Service terintegrasi dengan PostgreSQL Vector Database:
+    1. Mengubah query pengguna menjadi representasi vektor (dense embedding).
+    2. Menjalankan pencarian semantik (Semantic Vector Search) via Cosine Similarity di PostgreSQL.
+    3. Mengambil 3 - 5 pasal paling relevan (<300 token/pasal) untuk menjaga batas context window LLM.
+    4. Menyusun format kutipan hukum terstruktur (Strict Legal Citations).
+    """
+
+    @classmethod
+    def retrieve_relevant_regulations(cls, query: str, top_k: int = 4) -> List[Dict[str, Any]]:
+        """
+        Melakukan semantic retrieval terhadap basis data regulasi di PostgreSQL.
+        """
+        try:
+            # 1. Ubah query menjadi vektor embedding
+            query_vector = EmbeddingService.embed_text(query)
+            
+            # 2. Cari dokumen paling mirip di database PostgreSQL
+            results = VectorDBManager.search_similar_regulations(query_vector, top_k=top_k)
+            return results
+        except Exception as e:
+            print(f"⚠️ Error saat semantic vector search di PostgreSQL: {e}")
+            return []
+
+    @classmethod
+    def format_rag_context_for_prompt(cls, retrieved_docs: List[Dict[str, Any]]) -> str:
+        """
+        Format hasil retrieval menjadi rujukan hukum resmi yang ringkas (<300 token per item).
+        """
+        if not retrieved_docs:
+            return "*(Tidak ada pasal regulasi spesifik yang relevan ditemukan di basis data)*"
+
+        lines = ["### 📜 DASAR REGULASI & KEPATUHAN HUKUM TERKAIT (RAG PGVECTOR):"]
+        for idx, doc in enumerate(retrieved_docs, 1):
+            score = doc.get("similarity_score", 0.0)
+            score_str = f" [Skor Relevansi: {score:.2f}]" if score else ""
+            lines.append(
+                f"{idx}. **[{doc.get('doc_name')}]** - *{doc.get('bab', '')} ({doc.get('pasal', '')})*{score_str}\n"
+                f"   > \"{doc.get('content', '').strip()}\""
+            )
+        return "\n".join(lines)

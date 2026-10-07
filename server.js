@@ -47,6 +47,7 @@ app.use('/api/admin', require('./backend/src/modules/admin/admin.route'));
 app.use('/api/programs', require('./backend/src/modules/program/program.route'));
 app.use('/api/proposals', require('./backend/src/modules/proposal/proposal.route'));
 app.use('/api/knowledge', require('./backend/src/modules/knowledge/knowledge.route'));
+app.use('/api/ai', require('./backend/src/modules/ai/ai.route'));
 app.use('/api', (req, res) => res.status(404).json({ message: 'Endpoint tidak ditemukan' }));
 
 // --- Berkas unggahan ----------------------------------------------------------

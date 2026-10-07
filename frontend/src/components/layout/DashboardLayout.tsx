@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { DashboardHeader } from './DashboardHeader';
 import { SidebarNav } from './sidebar/SidebarNav';
+import { FloatingCopilot } from '../copilot/FloatingCopilot';
 
 /** Kerangka halaman dashboard: sidebar kiri + area konten. */
 export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -67,6 +68,9 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
           {children}
         </main>
       </div>
+
+      {/* Floating AI Copilot Widget */}
+      <FloatingCopilot />
     </div>
   );
 };

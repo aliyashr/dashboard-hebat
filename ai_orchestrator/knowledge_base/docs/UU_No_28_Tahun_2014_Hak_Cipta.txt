@@ -1,0 +1,34 @@
+UNDANG-UNDANG REPUBLIK INDONESIA
+NOMOR 28 TAHUN 2014
+TENTANG
+HAK CIPTA
+
+BAB I KETENTUAN UMUM
+Pasal 1:
+1. Hak Cipta: hak eksklusif pencipta yang timbul otomatis secara deklaratif setelah ciptaan diwujudkan dalam bentuk nyata.
+3. Ciptaan: hasil karya di bidang iptek, seni, dan sastra.
+9. Program Komputer: seperangkat instruksi kode/skema yang ditujukan agar komputer bekerja melakukan fungsi tertentu.
+20. Lisensi: izin tertulis untuk melaksanakan hak ekonomi atas ciptaan dengan syarat tertentu.
+21. Royalti: imbalan atas pemanfaatan hak ekonomi suatu ciptaan.
+22. Lembaga Manajemen Kolektif (LMK): institusi pengelola dan pendistribusi royalti hak cipta.
+
+BAB II HAK CIPTA (HAK MORAL & HAK EKONOMI)
+Pasal 4: Hak Cipta terdiri atas Hak Moral dan Hak Ekonomi.
+Pasal 5: Hak Moral melekat abadi pada Pencipta (nama pencipta, judul, integritas karya, perlindungan dari distorsi/mutilasi ciptaan).
+Pasal 8 & 9: Hak Ekonomi untuk penerbitan, penggandaan, penerjemahan, adaptasi, pendistribusian, pertunjukan, pengumuman, dan komunikasi ciptaan.
+Pasal 35: Hak Cipta atas Ciptaan yang dibuat dalam hubungan dinas (instansi pemerintah) dianggap instansi pemerintah sebagai pemegang hak cipta, namun pencipta berhak atas Royalti jika digunakan secara komersial.
+
+BAB V CIPTAAN YANG DILINDUNGI & PEMBATASAN
+Pasal 40: Objek perlindungan meliputi: buku, pamflet, karya tulis, alat peraga pendidikan/iptek, basis data, program komputer/software, dsb.
+Pasal 41: Yang TIDAK dilindungi: ide, prosedur, sistem, metode, konsep, prinsip, temuan data yang belum diwujudkan, atau algoritma fungsional semata.
+Pasal 44: Penggunaan/pengutipan ciptaan untuk pendidikan, penelitian, karya ilmiah, dan penulisan laporan TIDAK DIANGGAP PELANGGARAN HAK CIPTA sepanjang mencantumkan sumber secara lengkap dan tidak merugikan kepentingan wajar pencipta.
+Pasal 45: Penggandaan 1 (satu) salinan cadangan program komputer untuk penelitian dan pengembangan diperbolehkan.
+
+BAB IX MASA BERLAKU HAK CIPTA
+Pasal 58: Karya tulis/buku: seumur hidup Pencipta + 70 tahun setelah meninggal dunia.
+Pasal 59: Program komputer, basis data, karya sinematografi: berlaku 50 tahun sejak pertama kali diumumkan.
+
+BAB XI LISENSI & LISENSI WAJIB
+Pasal 80: Perjanjian lisensi dan royalti hak cipta.
+Pasal 84: Lisensi Wajib untuk penerjemahan/penggandaan karya demi kepentingan pendidikan, ilmu pengetahuan, serta kegiatan litbang.
+
