@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Bot,
   X,
   Send,
   Sparkles,
@@ -12,15 +11,16 @@ import {
   ShieldCheck,
   Zap,
 } from 'lucide-react';
+import asriLogo from '../../assets/asri-logo.webp';
 import { useCopilotChat } from '../../hooks/useCopilotChat';
-import { BotMessageCard } from './BotMessageCard';
+import { BotMessageCard, renderMarkdownText } from './BotMessageCard';
 
 const QUICK_PROMPTS = [
   'Analisis tahapan program yang terlambat (overdue)',
-  'Bagaimana aturan pembentukan dana abadi penelitian?',
+  'Bagaimana aturan pembagian royalti paten bagi peneliti?',
   'Apa syarat perizinan penelitian asing dan paten?',
   'Berikan ringkasan eksekutif dan total pagu 2026',
-  'Bagaimana aturan royalti dan alih teknologi perguruan tinggi?',
+  'Bagaimana aturan tata kelola dana abadi penelitian?',
 ];
 
 export const FloatingCopilot: React.FC = () => {
@@ -73,15 +73,19 @@ export const FloatingCopilot: React.FC = () => {
 
   return (
     <div className="fixed bottom-6 right-6 z-50 font-sans">
-      {/* 1. Floating Action Button (FAB) */}
+      {/* 1. Floating Action Button (FAB) dengan Logo ASRI */}
       {!isOpen && (
         <button
           type="button"
           onClick={toggleOpen}
-          className="group relative flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xl transition-all duration-300 hover:scale-105 hover:bg-emerald-700 hover:shadow-2xl focus:outline-hidden focus:ring-4 focus:ring-emerald-300"
-          aria-label="Buka AI Copilot"
+          className="group relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white border-2 border-emerald-500/80 p-2 shadow-xl transition-all duration-300 hover:scale-105 hover:border-emerald-600 hover:shadow-2xl focus:outline-hidden focus:ring-4 focus:ring-emerald-200"
+          aria-label="Buka ASRI - Asisten Riset Indonesia"
         >
-          <Bot className="h-7 w-7 transition-transform duration-200 group-hover:rotate-6" />
+          <img
+            src={asriLogo}
+            alt="ASRI - Asisten Riset Indonesia"
+            className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110"
+          />
           <span className="absolute -top-1 -right-1 flex h-4 w-4">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex h-4 w-4 rounded-full bg-emerald-500 border-2 border-white"></span>
@@ -98,21 +102,21 @@ export const FloatingCopilot: React.FC = () => {
               : 'h-[min(640px,88vh)] w-[min(480px,94vw)]'
           }`}
         >
-          {/* Header */}
+          {/* Header ASRI */}
           <div className="flex items-center justify-between border-b border-gray-100 bg-white px-5 py-3.5">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
-                <Bot className="h-5 w-5" />
+              <div className="flex h-10 w-12 items-center justify-center rounded-xl bg-gray-50 border border-gray-200 p-1 shadow-xs">
+                <img src={asriLogo} alt="ASRI Logo" className="h-full w-full object-contain" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-gray-900">Copilot</h3>
+                  <h3 className="text-sm font-bold text-gray-900 tracking-tight">ASRI</h3>
                   <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    Qwen3.5 Reasoning
+                    Online
                   </span>
                 </div>
-                <p className="text-[11px] text-gray-500">Ditjen Risbang x LPDP Policy Assistant</p>
+                <p className="text-[11px] font-medium text-gray-500">Asisten Riset Indonesia • Ditjen Risbang</p>
               </div>
             </div>
 
@@ -136,7 +140,7 @@ export const FloatingCopilot: React.FC = () => {
               <button
                 type="button"
                 onClick={toggleOpen}
-                title="Tutup Copilot"
+                title="Tutup ASRI"
                 className="rounded-lg p-1.5 hover:bg-gray-100 hover:text-gray-700 transition-colors"
               >
                 <X className="h-5 w-5" />
@@ -146,45 +150,13 @@ export const FloatingCopilot: React.FC = () => {
 
           {/* Area Konten Obrolan (Scrollable) */}
           <div className="flex-1 overflow-y-auto bg-gray-50/70 p-4 space-y-4">
-            {/* Proactive Summary Card (Muncul saat pertama kali dibuka) */}
-            <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-xs">
-              <div className="flex items-center gap-2 font-bold text-xs text-emerald-800 mb-2">
-                <Sparkles className="h-4 w-4 text-emerald-600" />
-                <span>Evaluasi Hari Ini (3 Bullet Points):</span>
-              </div>
-
-              {proactiveSummary ? (
-                <div className="space-y-2 text-xs text-gray-700">
-                  <p className="font-semibold text-gray-900 leading-snug">
-                    {proactiveSummary.summary_headline}
-                  </p>
-                  <ul className="space-y-1.5 list-disc pl-4 text-gray-600">
-                    {proactiveSummary.problem_identification.slice(0, 3).map((item, idx) => (
-                      <li key={idx} className="leading-relaxed">
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <div className="space-y-1.5 text-xs text-gray-600">
-                  <p className="font-semibold text-gray-900">1. Evaluasi Kinerja & Timeline Hari Ini:</p>
-                  <ul className="space-y-1 list-disc pl-4 text-gray-600">
-                    <li>Semua data 6 Program Strategis & 50 Proposal tersinkronisasi ke PostgreSQL.</li>
-                    <li>RAG Knowledge Base aktif dengan 11 regulasi hukum dan 130 pasal terindeks.</li>
-                    <li>Siap membantu analisis kendala, SLA overdue, dan formulasi action plan.</li>
-                  </ul>
-                </div>
-              )}
-            </div>
-
-            {/* Riwayat Pesan Obrolan */}
+            {/* Riwayat Pesan Obrolan (Pesan pertama otomatis memuat Sambutan ASRI + Laporan Ringkasan Terupdate) */}
             {messages.map((msg) => (
               <div key={msg.id} className="w-full">
                 {msg.sender === 'user' ? (
                   <div className="flex justify-end">
                     <div className="max-w-[85%] rounded-2xl rounded-tr-none bg-emerald-600 px-4 py-2.5 text-xs text-white shadow-xs">
-                      <p className="leading-relaxed">{msg.text}</p>
+                      <p className="leading-relaxed whitespace-pre-line">{msg.text}</p>
                       <span className="mt-1 block text-right text-[10px] text-emerald-200">
                         {msg.timestamp}
                       </span>
@@ -200,7 +172,7 @@ export const FloatingCopilot: React.FC = () => {
                         />
                       ) : (
                         <div className="rounded-2xl rounded-tl-none border border-gray-200 bg-white p-3.5 text-xs text-gray-800 shadow-2xs">
-                          <p>{msg.text}</p>
+                          {renderMarkdownText(msg.text)}
                           <span className="mt-1 block text-right text-[10px] text-gray-400">
                             {msg.timestamp}
                           </span>
@@ -212,11 +184,13 @@ export const FloatingCopilot: React.FC = () => {
               </div>
             ))}
 
-            {/* Indikator Loading (3 Titik Berkedip) */}
+            {/* Indikator Loading ASRI (3 Titik Berkedip) */}
             {isLoading && (
-              <div className="flex items-center gap-2 rounded-2xl rounded-tl-none border border-gray-200 bg-white p-3.5 w-fit shadow-2xs">
-                <Bot className="h-4 w-4 text-emerald-600 animate-spin" />
-                <span className="text-xs text-gray-500 font-medium">Qwen sedang melakukan reasoning</span>
+              <div className="flex items-center gap-2.5 rounded-2xl rounded-tl-none border border-emerald-100 bg-white p-3 w-fit shadow-xs">
+                <div className="flex h-6 w-8 items-center justify-center rounded-lg bg-gray-50 border border-gray-100 p-0.5">
+                  <img src={asriLogo} alt="ASRI" className="h-full w-full object-contain animate-pulse" />
+                </div>
+                <span className="text-xs text-emerald-800 font-medium">ASRI sedang menganalisis</span>
                 <div className="flex gap-1 pl-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 animate-bounce"></span>
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 animate-bounce [animation-delay:0.2s]"></span>

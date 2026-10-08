@@ -26,7 +26,7 @@ class Settings:
     
     # LLM / Ollama Configuration (Gunakan 127.0.0.1 untuk mencegah IPv6 resolution hang di Windows)
     OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
-    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen3.5:9b")
+    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
 
     # Security / Allowed Origins
     CORS_ORIGINS: list[str] = [

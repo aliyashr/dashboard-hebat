@@ -1,21 +1,23 @@
 from typing import Optional, Dict, Any, List
 from database import execute_readonly_query
-from schemas import UserRole, QueryRequest, DynamicContextData
+from schemas import UserRole, QueryRequest, DynamicContextData, ParsedQueryParameters
 
 class ContextGatherer:
     """
     Service untuk mengumpulkan konteks data operasional dari PostgreSQL secara aman dan dinamis.
-    Menerapkan RBAC (Role Based Access Control) agar OPERATOR hanya mendapatkan data direktoratnya.
+    Menerapkan RBAC (Role Based Access Control) serta eksekusi filter berdasarkan Semantic Query Parser.
     """
 
     @classmethod
-    def gather_context(cls, req: QueryRequest) -> DynamicContextData:
-        # 1. Bangun filter RBAC
+    def gather_context(cls, req: QueryRequest, parsed_params: Optional[ParsedQueryParameters] = None) -> DynamicContextData:
+        # 1. Bangun filter RBAC & Semantic Directorate
         dir_filter = None
         if req.user_role == UserRole.OPERATOR and req.operator_direktorat:
             dir_filter = req.operator_direktorat.upper()
+        elif parsed_params and parsed_params.target_directorate:
+            dir_filter = parsed_params.target_directorate.upper()
 
-        # 2. Ambil data program
+        # 2. Ambil data program (bisa difilter per direktorat atau program keyword)
         programs = cls._get_programs(dir_filter, req.program_id)
         
         # 3. Ambil jadwal tahapan & deteksi keterlambatan (SLA / Overdue)

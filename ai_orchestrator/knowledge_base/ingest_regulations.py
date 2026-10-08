@@ -27,16 +27,25 @@ def run_ingestion():
     VectorDBManager.clear_all()
 
     # 2. Parsing dan Chunking Semua Dokumen Regulasi
-    print(f"\n2. Memindai Dokumen di Folder: {DOCS_DIR}...")
-    doc_files = list(DOCS_DIR.glob("*.txt"))
+    print(f"\n2. Memindai Dokumen Markdown di Folder: {DOCS_DIR}...")
+    doc_files = list(DOCS_DIR.glob("*.md"))
     if not doc_files:
-        print("Tidak ada file dokumen (.txt / .pdf) ditemukan di folder docs.")
+        print("Tidak ada file dokumen (.md) ditemukan di folder docs.")
         return
 
     all_chunks = []
     for file_path in doc_files:
         doc_name = file_path.stem.replace("_", " ")
-        category = "Undang-Undang" if "UU" in file_path.stem else ("Peraturan Pemerintah" if "PP" in file_path.stem else "Peraturan Menteri")
+        if "UU" in file_path.stem or "Undang" in file_path.stem:
+            category = "Undang-Undang"
+        elif "PP" in file_path.stem.upper() or "pp-" in file_path.stem:
+            category = "Peraturan Pemerintah"
+        elif "Permen" in file_path.stem:
+            category = "Peraturan Menteri"
+        elif "LIPI" in file_path.stem or "BRIN" in file_path.stem:
+            category = "Peraturan Lembaga"
+        else:
+            category = "Regulasi"
         
         with open(file_path, "r", encoding="utf-8") as f:
             raw_text = f.read()
@@ -52,19 +61,22 @@ def run_ingestion():
     chunk_texts = [c.content for c in all_chunks]
     embeddings = EmbeddingService.embed_batch(chunk_texts)
 
-    # 4. Simpan ke PostgreSQL
+    # 4. Simpan ke PostgreSQL secara Batch
     print("\n4. Menyimpan Vektor dan Metadata Hukum ke Tabel PostgreSQL 'regulation_embeddings'...")
-    for chunk, emb in zip(all_chunks, embeddings):
-        VectorDBManager.insert_chunk(
-            doc_name=chunk.doc_name,
-            category=chunk.category,
-            bab=chunk.bab,
-            pasal=chunk.pasal,
-            ayat=chunk.ayat,
-            content=chunk.content,
-            token_count=chunk.token_count,
-            embedding=emb
+    batch_data = [
+        (
+            chunk.doc_name,
+            chunk.category,
+            chunk.bab,
+            chunk.pasal,
+            chunk.ayat,
+            chunk.content,
+            chunk.token_count,
+            emb
         )
+        for chunk, emb in zip(all_chunks, embeddings)
+    ]
+    VectorDBManager.insert_chunks_batch(batch_data)
 
     total_stored = VectorDBManager.count_embeddings()
     print(f"\n[SUKSES] {total_stored} chunk regulasi berhasil disimpan ke Database PostgreSQL!")

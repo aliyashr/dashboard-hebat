@@ -6,7 +6,7 @@ from schemas import (
     OrchestratedContextResponse,
     AIChatResponse
 )
-from classifiers.intent_classifier import IntentClassifier
+from services.llm_planner import LLMQueryPlanner
 from services.context_gatherer import ContextGatherer
 from services.context_builder import ContextBuilder
 from services.rag_service import RAGService
@@ -22,15 +22,18 @@ def health_check():
 @router.post("/classify", response_model=IntentClassification)
 def classify_intent(req: QueryRequest):
     """
-    Klasifikasi jenis permintaan:
+    LLM Query Understanding & Intent Planning:
     - PERTANYAAN_UMUM
     - ANALISIS_KENDALA (Membutuhkan RAG Regulasi/SOP)
     - EXECUTIVE_SUMMARY
+    - KONSULTASI_REGULASI
+    - SALAM_KASUAL
+    - OUT_OF_SCOPE
     """
     try:
-        return IntentClassifier.classify(req.query)
+        return LLMQueryPlanner.plan(req.query)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Gagal mengklasifikasikan intent: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Gagal merencanakan kueri AI: {str(e)}")
 
 @router.post("/context", response_model=DynamicContextData)
 def get_dynamic_context(req: QueryRequest):
@@ -38,7 +41,8 @@ def get_dynamic_context(req: QueryRequest):
     Mengambil data operasional real-time dari PostgreSQL dengan keamanan read-only & RBAC.
     """
     try:
-        return ContextGatherer.gather_context(req)
+        classification = LLMQueryPlanner.plan(req.query)
+        return ContextGatherer.gather_context(req, classification.parsed_params)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Gagal mengambil konteks database: {str(e)}")
 
@@ -55,12 +59,12 @@ def search_regulations(req: QueryRequest):
 @router.post("/orchestrate", response_model=OrchestratedContextResponse)
 def orchestrate_query(req: QueryRequest):
     """
-    Endpoint perantara: Mengklasifikasi query, mengumpulkan konteks DB dinamis,
+    Endpoint perantara: Mengklasifikasi query dengan LLM Planner, mengumpulkan konteks DB dinamis,
     mencari regulasi via RAG jika ada kendala, dan memformat prompt terstruktur.
     """
     try:
-        classification = IntentClassifier.classify(req.query)
-        context_data = ContextGatherer.gather_context(req)
+        classification = LLMQueryPlanner.plan(req.query)
+        context_data = ContextGatherer.gather_context(req, classification.parsed_params)
         
         retrieved_regulations = []
         if classification.triggers_rag:
@@ -94,24 +98,26 @@ def orchestrate_query(req: QueryRequest):
 @router.post("/chat", response_model=AIChatResponse)
 def chat_with_qwen(req: QueryRequest):
     """
-    Endpoint End-to-End AI Assistant:
-    1. Routing & Intent Classification
-    2. Context Gathering Dinamis (PostgreSQL)
-    3. RAG Semantic Retrieval (Regulasi & Hukum)
-    4. Reasoning & Solusi oleh Qwen Model (via Ollama)
-    5. Validasi Output JSON Terstruktur & Pembuatan Payload Floating Widget
+    Endpoint End-to-End AI Assistant (3-Stage Agentic Architecture):
+    1. LLM Query Understanding & Parameter Extraction (AI Planner)
+    2. Dynamic Backend Retrieval & Vector RAG (PostgreSQL)
+    3. AI Reasoning, Synthesis, & Polishing
     """
     try:
-        # 1. Klasifikasi Intent
-        classification = IntentClassifier.classify(req.query)
+        # 1. LLM Semantic Query Planning & Parameter Dispatch
+        classification = LLMQueryPlanner.plan(req.query)
 
-        # 2. Ambil data DB
-        context_data = ContextGatherer.gather_context(req)
+        # 2. Eksekusi Kueri Data Dinamis PostgreSQL berdasarkan Perintah LLM
+        context_data = ContextGatherer.gather_context(req, classification.parsed_params)
 
-        # 3. Ambil RAG Regulasi jika relevan
+        # 3. Ambil RAG Regulasi Otomatis via Semantic Dense Vector Search
+        # Untuk semua pertanyaan non-salam, cari regulasi relevan dari PostgreSQL (similarity >= 0.35)
+        is_greeting = classification.parsed_params and classification.parsed_params.is_greeting_only
         retrieved_regulations = []
-        if classification.triggers_rag:
-            retrieved_regulations = RAGService.retrieve_relevant_regulations(req.query, top_k=4)
+        if not is_greeting:
+            retrieved_regulations = RAGService.retrieve_relevant_regulations(req.query, top_k=4, min_similarity=0.35)
+            if retrieved_regulations:
+                classification.triggers_rag = True
 
         # 4. Susun Context Prompt
         context_prompt = ContextBuilder.build_llm_prompt_context(
@@ -121,7 +127,7 @@ def chat_with_qwen(req: QueryRequest):
             retrieved_regulations=retrieved_regulations
         )
 
-        # 5. Reasoning & JSON Output Generation oleh Qwen
+        # 5. Reasoning & Output Generation oleh LLM
         reasoning_result = LLMReasoningService.run_reasoning(
             req=req,
             classification=classification,
@@ -134,7 +140,7 @@ def chat_with_qwen(req: QueryRequest):
             query=req.query,
             classification=classification,
             reasoning_result=reasoning_result,
-            rag_used=classification.triggers_rag
+            rag_used=bool(retrieved_regulations)
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Gagal memproses AI Reasoning: {str(e)}")

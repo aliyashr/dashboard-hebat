@@ -4,8 +4,11 @@ from pydantic import BaseModel, Field
 
 class IntentType(str, Enum):
     PERTANYAAN_UMUM = "PERTANYAAN_UMUM"
+    SALAM_KASUAL = "SALAM_KASUAL"
     ANALISIS_KENDALA = "ANALISIS_KENDALA"
+    KONSULTASI_REGULASI = "KONSULTASI_REGULASI"
     EXECUTIVE_SUMMARY = "EXECUTIVE_SUMMARY"
+    OUT_OF_SCOPE = "OUT_OF_SCOPE"
 
 class UserRole(str, Enum):
     SUPERVISOR = "SUPERVISOR"
@@ -26,12 +29,24 @@ class QueryRequest(BaseModel):
     include_proposals: bool = Field(default=True, description="Apakah ingin menyertakan detail proposal kegiatan")
     limit_proposals: int = Field(default=10, description="Maksimum proposal yang diambil untuk konteks prompt")
 
+class ParsedQueryParameters(BaseModel):
+    intent: IntentType = IntentType.PERTANYAAN_UMUM
+    target_directorate: Optional[str] = Field(default=None, description="DPPM, DBTPP, DHK atau None")
+    target_program_keyword: Optional[str] = Field(default=None, description="Kata kunci nama program spesifik")
+    target_proposal_keyword: Optional[str] = Field(default=None, description="Nama peneliti atau kata kunci judul riset")
+    target_fase: Optional[str] = Field(default=None, description="BERJALAN, PERUMUSAN, SELESAI")
+    requires_rag: bool = Field(default=False, description="True jika butuh referensi undang-undang/hukum/SOP")
+    requires_sla_analysis: bool = Field(default=False, description="True jika menanyakan keterlambatan/overdue/kendala")
+    is_out_of_scope: bool = Field(default=False, description="True jika pertanyaan di luar domain")
+    is_greeting_only: bool = Field(default=False, description="True jika sapaan murni")
+
 class IntentClassification(BaseModel):
     intent: IntentType
     confidence: float = Field(..., ge=0.0, le=1.0)
     reasoning: str
     triggers_rag: bool = Field(..., description="True jika membutuhkan pencarian regulasi/SOP (misal untuk Analisis Kendala)")
     detected_keywords: List[str] = Field(default_factory=list)
+    parsed_params: Optional[ParsedQueryParameters] = Field(default=None, description="Ekstraksi parameter kueri cerdas untuk backend")
 
 class DynamicContextData(BaseModel):
     programs: List[Dict[str, Any]] = Field(default_factory=list)

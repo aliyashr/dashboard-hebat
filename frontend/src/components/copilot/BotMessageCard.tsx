@@ -3,19 +3,68 @@ import {
   AlertCircle,
   Clock,
   BookOpen,
-  Zap,
-  FileCheck,
   ChevronDown,
   ChevronUp,
-  ShieldAlert,
   Paperclip,
 } from 'lucide-react';
+import asriLogo from '../../assets/asri-logo.webp';
 import type { AIReasoningOutput } from '../../services/ai';
 
 interface BotMessageCardProps {
   data: AIReasoningOutput;
   timestamp?: string;
 }
+
+export const renderMarkdownText = (text?: string) => {
+  if (!text) return null;
+
+  const lines = text.split('\n');
+
+  return (
+    <div className="space-y-1 text-xs">
+      {lines.map((line, lineIdx) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          return <div key={lineIdx} className="h-1.5" />;
+        }
+
+        // Deteksi baris bullet point (•, -, *, atau angka 1.) tanpa memotong **bold**
+        const bulletMatch = trimmed.match(/^([•\-]\s*|\*\s+|\d+\.\s+)/);
+        const isBullet = Boolean(bulletMatch);
+        const content = isBullet ? trimmed.replace(/^([•\-]\s*|\*\s+|\d+\.\s+)/, '') : line;
+
+        // Pisahkan teks untuk mencari pola **bold**
+        const parts = content.split(/(\*\*[^*]+?\*\*)/g);
+
+        const renderedLine = parts.map((part, partIdx) => {
+          if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
+            return (
+              <strong key={partIdx} className="font-bold text-gray-900">
+                {part.slice(2, -2)}
+              </strong>
+            );
+          }
+          return part;
+        });
+
+        if (isBullet) {
+          return (
+            <div key={lineIdx} className="flex items-start gap-1.5 pl-0.5 leading-relaxed">
+              <span className="text-emerald-600 font-bold select-none text-[13px] leading-tight">•</span>
+              <span className="flex-1 text-gray-800">{renderedLine}</span>
+            </div>
+          );
+        }
+
+        return (
+          <div key={lineIdx} className="leading-relaxed text-gray-800">
+            {renderedLine}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
 
 export const BotMessageCard: React.FC<BotMessageCardProps> = ({ data, timestamp }) => {
   const [showAttachments, setShowAttachments] = useState<boolean>(true);
@@ -25,27 +74,32 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({ data, timestamp 
   const conversationalText = data.conversational_answer || data.summary_headline;
   const hasIssues = data.problem_identification && data.problem_identification.length > 0;
   const hasLegal = data.regulatory_citations && data.regulatory_citations.length > 0;
-  const actionPlan = data.action_plan;
-  const hasActionPlan =
-    (actionPlan?.quick_wins && actionPlan.quick_wins.length > 0) ||
-    (actionPlan?.administrative && actionPlan.administrative.length > 0) ||
-    (actionPlan?.escalation && actionPlan.escalation.length > 0);
 
-  const shouldShowAttachments = data.has_attachments !== false && (hasIssues || hasLegal || hasActionPlan);
+  const shouldShowAttachments = data.has_attachments !== false && (hasIssues || hasLegal);
 
   return (
     <div className="w-full space-y-2.5 text-gray-800 font-sans">
-      {/* 1. Respons Teks Utama dari AI (Conversational Text First) */}
-      <div className="rounded-2xl rounded-tl-none border border-gray-200 bg-white p-4 text-xs leading-relaxed shadow-xs">
-        <div className="whitespace-pre-line text-gray-800">
-          {conversationalText}
+      {/* 1. Respons Teks Utama dari ASRI (Conversational Text First dengan Bold Markdown Parser) */}
+      <div className="rounded-2xl rounded-tl-none border border-gray-200 bg-white p-4 text-xs leading-relaxed shadow-xs space-y-2">
+        {/* Brand Header */}
+        <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+          <div className="flex items-center gap-2">
+            <div className="flex h-5 w-7 items-center justify-center rounded bg-gray-50 p-0.5 border border-gray-200">
+              <img src={asriLogo} alt="ASRI" className="h-full w-full object-contain" />
+            </div>
+            <span className="font-bold text-[11px] text-gray-800 tracking-tight">ASRI</span>
+            <span className="text-[10px] text-gray-400">• Asisten Riset Indonesia</span>
+          </div>
+          {timestamp && (
+            <div className="text-[10px] text-gray-400">
+              {timestamp}
+            </div>
+          )}
         </div>
 
-        {timestamp && (
-          <div className="mt-2 text-right text-[10px] text-gray-400">
-            {timestamp}
-          </div>
-        )}
+        <div className="pt-0.5">
+          {renderMarkdownText(conversationalText)}
+        </div>
       </div>
 
       {/* 2. Lampiran Terstruktur (Attachment Card di bawah teks) */}
@@ -55,7 +109,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({ data, timestamp 
           <div className="flex items-center justify-between border-b border-gray-100 pb-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-gray-800">
               <Paperclip className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Lampiran Analisis & Rekomendasi Terstruktur</span>
+              <span>Lampiran Analisis & Dasar Regulasi</span>
             </div>
             
             <div className="flex items-center gap-2">
@@ -168,83 +222,6 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({ data, timestamp 
                       ))}
                     </div>
                   )}
-                </div>
-              )}
-
-              {/* Action Plan Matrix */}
-              {hasActionPlan && (
-                <div className="space-y-2 pt-2 border-t border-gray-100">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                    Rekomendasi Tindakan (Action Plan)
-                  </p>
-
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    {/* Quick Wins */}
-                    {actionPlan.quick_wins && actionPlan.quick_wins.length > 0 && (
-                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5 text-xs">
-                        <div className="flex items-center gap-1 font-bold text-emerald-800 mb-1 text-[11px]">
-                          <Zap className="h-3 w-3 text-emerald-600" />
-                          <span>Quick Win (1-3 Hari)</span>
-                        </div>
-                        <div className="space-y-1.5">
-                          {actionPlan.quick_wins.map((item, idx) => (
-                            <div key={idx} className="rounded-lg bg-white p-2 border border-emerald-100 shadow-2xs">
-                              <p className="font-semibold text-gray-900 text-[11px]">{item.title}</p>
-                              <p className="text-[10px] text-gray-600 mt-0.5">{item.description}</p>
-                              <div className="mt-1 flex items-center justify-between text-[9px] text-emerald-700">
-                                <span>PIC: {item.responsible_party}</span>
-                                <span className="font-bold">{item.priority}</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Administratif */}
-                    {actionPlan.administrative && actionPlan.administrative.length > 0 && (
-                      <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-2.5 text-xs">
-                        <div className="flex items-center gap-1 font-bold text-blue-800 mb-1 text-[11px]">
-                          <FileCheck className="h-3 w-3 text-blue-600" />
-                          <span>Administratif / SOP</span>
-                        </div>
-                        <div className="space-y-1.5">
-                          {actionPlan.administrative.map((item, idx) => (
-                            <div key={idx} className="rounded-lg bg-white p-2 border border-blue-100 shadow-2xs">
-                              <p className="font-semibold text-gray-900 text-[11px]">{item.title}</p>
-                              <p className="text-[10px] text-gray-600 mt-0.5">{item.description}</p>
-                              <div className="mt-1 flex items-center justify-between text-[9px] text-blue-700">
-                                <span>PIC: {item.responsible_party}</span>
-                                <span className="font-bold">{item.priority}</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Eskalasi */}
-                    {actionPlan.escalation && actionPlan.escalation.length > 0 && (
-                      <div className="rounded-xl border border-purple-200 bg-purple-50/50 p-2.5 text-xs">
-                        <div className="flex items-center gap-1 font-bold text-purple-800 mb-1 text-[11px]">
-                          <ShieldAlert className="h-3 w-3 text-purple-600" />
-                          <span>Eskalasi Pimpinan</span>
-                        </div>
-                        <div className="space-y-1.5">
-                          {actionPlan.escalation.map((item, idx) => (
-                            <div key={idx} className="rounded-lg bg-white p-2 border border-purple-100 shadow-2xs">
-                              <p className="font-semibold text-gray-900 text-[11px]">{item.title}</p>
-                              <p className="text-[10px] text-gray-600 mt-0.5">{item.description}</p>
-                              <div className="mt-1 flex items-center justify-between text-[9px] text-purple-700">
-                                <span>PIC: {item.responsible_party}</span>
-                                <span className="font-bold">{item.priority}</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
                 </div>
               )}
             </div>

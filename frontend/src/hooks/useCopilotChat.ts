@@ -1,33 +1,33 @@
-import { useState, useEffect, useCallback } from 'react';
-import { askCopilot, fetchProactiveSummary, ChatMessage, AIReasoningOutput } from '../services/ai';
+import { useState, useCallback } from 'react';
+import { askCopilot, ChatMessage, AIReasoningOutput } from '../services/ai';
+
+const createInitialGreeting = (): ChatMessage => ({
+  id: 'welcome-asri-init',
+  sender: 'bot',
+  structuredResponse: {
+    conversational_answer: 'Halo! Saya **ASRI (Asisten Riset Indonesia)**, asisten AI cerdas untuk Dashboard Monitoring Program Strategis Ditjen Risbang (Kemdiktisaintek).\n\nSaya siap mendampingi Anda dalam:\n• **Pemantauan Program**: Tracking progres, capaian SLA, dan realisasi anggaran 6 Program Strategis.\n• **Analisis Kendala**: Mengidentifikasi bottleneck dan tahapan program yang mengalami keterlambatan (*overdue*).\n• **Konsultasi Regulasi**: Menelaah dasar hukum, perizinan riset asing, tata kelola dana abadi, hingga pembagian royalti paten.\n\nSilakan ajukan pertanyaan seputar program dan regulasi, atau pilih salah satu topik cepat di bawah untuk memulai!',
+    summary_headline: 'ASRI siap membantu pemantauan program strategis dan konsultasi regulasi.',
+    status_and_timeline: 'Monitoring aktif Program Strategis Ditjen Risbang.',
+    problem_identification: [],
+    root_cause_analysis: [],
+    compliance_analysis: [],
+    regulatory_citations: [],
+    action_plan: { quick_wins: [], administrative: [], escalation: [] },
+    has_attachments: false,
+    formatted_for_widget: {},
+  },
+  timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+});
 
 export function useCopilotChat(programId?: string) {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // Langsung inisialisasi dengan pesan sambutan ASRI dari frontend (0ms latency, tanpa perlu tunggu LLM)
+  const [messages, setMessages] = useState<ChatMessage[]>([createInitialGreeting()]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [proactiveSummary, setProactiveSummary] = useState<AIReasoningOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // 1. On Mount: Muat Proactive Summary (Zero Local Storage Policy)
-  useEffect(() => {
-    let isMounted = true;
-    async function loadSummary() {
-      try {
-        const response = await fetchProactiveSummary();
-        if (isMounted && response?.reasoning_result) {
-          setProactiveSummary(response.reasoning_result);
-        }
-      } catch (err) {
-        console.warn('Gagal memuat proaktif summary copilot:', err);
-      }
-    }
-    loadSummary();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  // 2. Kirim Pesan ke AI Copilot
+  // Kirim Pesan ke AI Copilot
   const sendMessage = useCallback(async (queryText: string) => {
     if (!queryText || !queryText.trim() || isLoading) return;
 
@@ -55,15 +55,14 @@ export function useCopilotChat(programId?: string) {
         intent: response.classification?.intent,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
-
       setMessages((prev) => [...prev, botMsg]);
     } catch (err: any) {
-      console.error('Copilot send error:', err);
-      setError(err?.response?.data?.message || 'Maaf, gagal memproses permintaan ke AI Copilot.');
+      console.error('ASRI send error:', err);
+      setError(err?.response?.data?.message || 'Maaf, gagal memproses permintaan ke ASRI.');
       const errorMsg: ChatMessage = {
         id: `err-${Date.now()}`,
         sender: 'bot',
-        text: 'Maaf, terjadi kendala saat menghubungkan ke AI Reasoning Engine. Silakan coba kembali sesaat lagi.',
+        text: 'Maaf, terjadi kendala saat menghubungkan ke ASRI. Silakan coba kembali sesaat lagi.',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, errorMsg]);
@@ -77,7 +76,8 @@ export function useCopilotChat(programId?: string) {
   }, []);
 
   const clearChat = useCallback(() => {
-    setMessages([]);
+    setMessages([createInitialGreeting()]);
+    setError(null);
   }, []);
 
   return {

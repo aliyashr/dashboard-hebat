@@ -12,9 +12,10 @@ class RAGService:
     """
 
     @classmethod
-    def retrieve_relevant_regulations(cls, query: str, top_k: int = 4) -> List[Dict[str, Any]]:
+    def retrieve_relevant_regulations(cls, query: str, top_k: int = 4, min_similarity: float = 0.35) -> List[Dict[str, Any]]:
         """
         Melakukan semantic retrieval terhadap basis data regulasi di PostgreSQL.
+        Hanya mengembalikan chunk yang memiliki skor similaritas kosinus >= min_similarity.
         """
         try:
             # 1. Ubah query menjadi vektor embedding
@@ -22,7 +23,9 @@ class RAGService:
             
             # 2. Cari dokumen paling mirip di database PostgreSQL
             results = VectorDBManager.search_similar_regulations(query_vector, top_k=top_k)
-            return results
+            # Filter berdasarkan threshold relevansi
+            filtered = [r for r in results if r.get("similarity_score", 0.0) >= min_similarity]
+            return filtered
         except Exception as e:
             print(f"⚠️ Error saat semantic vector search di PostgreSQL: {e}")
             return []

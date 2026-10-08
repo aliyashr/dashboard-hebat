@@ -54,41 +54,30 @@ class VectorDBManager:
                 """)
 
                 # 3. Buat tabel regulation_embeddings
-                if has_pgvector:
-                    cur.execute(f"""
-                        CREATE TABLE IF NOT EXISTS regulation_embeddings (
-                            id SERIAL PRIMARY KEY,
-                            doc_name VARCHAR(255) NOT NULL,
-                            category VARCHAR(100),
-                            bab VARCHAR(150),
-                            pasal VARCHAR(100) NOT NULL,
-                            ayat VARCHAR(50),
-                            content TEXT NOT NULL,
-                            token_count INT DEFAULT 0,
-                            embedding vector({embedding_dim}),
-                            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                        );
-                    """)
-                else:
-                    cur.execute("""
-                        CREATE TABLE IF NOT EXISTS regulation_embeddings (
-                            id SERIAL PRIMARY KEY,
-                            doc_name VARCHAR(255) NOT NULL,
-                            category VARCHAR(100),
-                            bab VARCHAR(150),
-                            pasal VARCHAR(100) NOT NULL,
-                            ayat VARCHAR(50),
-                            content TEXT NOT NULL,
-                            token_count INT DEFAULT 0,
-                            embedding float8[] NOT NULL,
-                            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                        );
-                    """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS regulation_embeddings (
+                        id SERIAL PRIMARY KEY,
+                        doc_name TEXT NOT NULL,
+                        category TEXT,
+                        bab TEXT,
+                        pasal TEXT NOT NULL,
+                        ayat TEXT,
+                        content TEXT NOT NULL,
+                        token_count INT DEFAULT 0,
+                        embedding float8[] NOT NULL,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    );
+                    -- Pastikan tipe kolom fleksibel jika tabel lama sudah ada
+                    ALTER TABLE regulation_embeddings ALTER COLUMN doc_name TYPE TEXT;
+                    ALTER TABLE regulation_embeddings ALTER COLUMN category TYPE TEXT;
+                    ALTER TABLE regulation_embeddings ALTER COLUMN bab TYPE TEXT;
+                    ALTER TABLE regulation_embeddings ALTER COLUMN pasal TYPE TEXT;
+                    ALTER TABLE regulation_embeddings ALTER COLUMN ayat TYPE TEXT;
+                """)
 
                 # 4. Buat index metadata untuk pencarian cepat
                 cur.execute("""
                     CREATE INDEX IF NOT EXISTS idx_reg_embeddings_doc ON regulation_embeddings (doc_name);
-                    CREATE INDEX IF NOT EXISTS idx_reg_embeddings_pasal ON regulation_embeddings (pasal);
                 """)
                 conn.commit()
                 print(">>> Tabel 'regulation_embeddings' siap digunakan di PostgreSQL.")
@@ -113,6 +102,19 @@ class VectorDBManager:
         with psycopg2.connect(settings.DATABASE_URL) as conn:
             with conn.cursor() as cur:
                 cur.execute(query, (doc_name, category, bab, pasal, ayat, content, token_count, embedding))
+                conn.commit()
+
+    @classmethod
+    def insert_chunks_batch(cls, chunks_data: List[tuple]):
+        """Menyimpan kumpulan chunk regulasi secara batch (cepat)."""
+        from psycopg2.extras import execute_values
+        query = """
+            INSERT INTO regulation_embeddings (doc_name, category, bab, pasal, ayat, content, token_count, embedding)
+            VALUES %s
+        """
+        with psycopg2.connect(settings.DATABASE_URL) as conn:
+            with conn.cursor() as cur:
+                execute_values(cur, query, chunks_data, page_size=500)
                 conn.commit()
 
     @classmethod
