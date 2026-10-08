@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, LogOut, Menu, Settings, ShieldCheck, X } from 'lucide-react';
+import { FileText, LogOut, Settings, ShieldCheck } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import type { User as AuthUser } from '../../types/auth';
 
@@ -17,29 +17,21 @@ const getInitials = (user: AuthUser | null) => {
 export const DashboardHeader: React.FC<{
   user: AuthUser | null;
   isOperator: boolean;
-  isSidebarOpen: boolean;
-  onToggleMenu: () => void;
   onLogout: () => void;
-}> = ({ user, isOperator, isSidebarOpen, onToggleMenu, onLogout }) => (
-  <header className={`sticky top-0 z-50 flex shrink-0 flex-col border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur sm:px-6 lg:px-8 ${isOperator ? 'gap-2 py-3' : 'h-[108px] justify-center gap-1 py-2 sm:h-20 sm:flex-row sm:items-center sm:justify-between sm:gap-4'}`}>
+}> = ({ user, isOperator, onLogout }) => (
+  <header className="sticky top-0 z-50 flex shrink-0 flex-col gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur sm:px-6 lg:px-8">
     <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:flex-nowrap">
       <div className="flex min-w-0 items-center gap-3">
-        {!isOperator && (
-          <button
-            type="button"
-            aria-label={isSidebarOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-            onClick={onToggleMenu}
-            className="shrink-0 rounded-lg bg-white p-2 text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 lg:hidden"
-          >
-            {isSidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        )}
-
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <img
+            src="/logos/logo-kemdiktisaintek.png"
+            alt="Kemdiktisaintek"
+            className="h-auto w-[clamp(108px,14vw,176px)] max-h-11 shrink-0 object-contain"
+          />
           <img
             src="/logos/risbang.png"
             alt="Ditjen Risbang"
-            className="h-9 w-auto max-w-[72px] shrink-0 object-contain sm:h-11 sm:max-w-[100px]"
+            className="h-8 w-auto max-w-[64px] shrink-0 object-contain sm:h-10 sm:max-w-[84px] lg:h-11 lg:max-w-[100px]"
           />
           <div className="min-w-0 border-l border-slate-200 pl-2 sm:pl-3">
             <h1 className="text-lg font-extrabold leading-tight text-slate-900 sm:text-2xl">Dashboard Penelitian</h1>

@@ -23,7 +23,7 @@ export const SidebarNav: React.FC<{
   showGlobalAnalytics: boolean;
   operatorDirektorat?: OperatorDirektorat | null;
 }> = ({ showAdmin, showGlobalAnalytics, operatorDirektorat }) => (
-  <nav className="space-y-2">
+  <nav aria-label="Navigasi utama" className="flex min-w-0 items-center gap-2 overflow-x-auto py-1">
     {MAIN_MENU.filter((item) => showGlobalAnalytics || item.to === '/programs').map((item) => (
       <SidebarNavItem key={item.to} {...item} />
     ))}
