@@ -176,6 +176,7 @@ export const ProgramDetailModal: React.FC<{
           </>
         }
         confirmLabel="Rilis"
+        confirmButtonClassName="w-full rounded-xl border border-[#a8dc61] bg-[#d1fae5] px-4 py-2.5 text-xs font-bold text-[#0a6249] shadow-sm transition hover:bg-[#b9ed6c] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         onConfirm={handleMockRelease}
         onCancel={() => setReleaseOpen(false)}
       />

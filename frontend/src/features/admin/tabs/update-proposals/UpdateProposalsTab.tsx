@@ -233,19 +233,19 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
             <button
               type="button"
               onClick={handleSelectAllProposals}
-              className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4 text-left transition-all hover:border-blue-400/60 hover:bg-gradient-to-r hover:from-blue-900/10 hover:via-blue-800/10 hover:to-blue-700/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-blue-200 bg-[#f8fafc] bg-gradient-to-r px-5 py-4 text-left shadow-sm transition hover:from-blue-900/95 hover:via-blue-800/90 hover:to-blue-700/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               <span className="min-w-0">
-                <span className="block text-base font-extrabold text-slate-900 transition-colors group-hover:text-blue-900">
+                <span className="block text-base font-bold text-blue-950 transition-colors group-hover:text-white">
                   Semua Proposal
                 </span>
 
-                <span className="mt-1 block text-xs text-slate-500">
+                <span className="mt-1 block text-xs text-slate-600 transition-colors group-hover:text-blue-100">
                   Lihat dan kelola seluruh proposal tanpa memilih program
                 </span>
               </span>
 
-              <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-700" />
+              <ArrowRight className="h-4 w-4 shrink-0 text-blue-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
             </button>
 
             {/* Pencarian program */}
@@ -279,25 +279,25 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
                     key={program.id}
                     type="button"
                     onClick={() => handleSelectProgram(program.id)}
-                    className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-blue-200 bg-gradient-to-r from-blue-900/95 via-blue-800/90 to-blue-700/85 px-4 py-3 text-left text-white shadow-sm transition hover:from-blue-900 hover:via-blue-800 hover:to-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-blue-200 bg-[#f8fafc] bg-gradient-to-r px-4 py-3 text-left text-blue-950 shadow-sm transition hover:from-blue-900/95 hover:via-blue-800/90 hover:to-blue-700/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-base font-extrabold text-white">
+                      <span className="block truncate text-base font-bold text-blue-950 transition-colors group-hover:text-white">
                         {program.nama_program}
                       </span>
 
-                      <span className="mt-1 block text-xs text-white/80">
+                      <span className="mt-1 block text-xs text-slate-600 transition-colors group-hover:text-blue-100">
                         {program.direktorat}{' '}
                         <span aria-hidden="true">·</span>{' '}
                         {program.sumber_dana}{' '}
                       </span>
 
-                      <span className="mt-1 block truncate text-white text-white/100">
+                      <span className="mt-1 block truncate text-xs text-slate-600 transition-colors group-hover:text-blue-100">
                         {program.total_proposal_count ?? 0} proposal
                       </span>
                     </span>
 
-                    <ArrowRight className="h-4 w-4 shrink-0 text-white/50 transition group-hover:translate-x-0.5 group-hover:text-white/100" />
+                    <ArrowRight className="h-4 w-4 shrink-0 text-blue-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
                   </button>
                 ))}
               </div>
@@ -310,21 +310,21 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
             ========================= */}
         {hasSelectedTarget && (
           <>
-            <div className="rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-900/95 via-blue-800/90 to-blue-700/85 px-5 py-4 text-white shadow-sm">
+            <div className="flex min-h-28 flex-col justify-center rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-900/95 via-blue-800/90 to-blue-700/85 px-5 py-4 text-white shadow-xl">
               <div className="text-[10px] font-bold uppercase tracking-wider text-blue-200">
                 {showAllProposals
                   ? 'SEMUA PROPOSAL'
                   : 'PROGRAM TERPILIH'}
               </div>
 
-              <div className="mt-1 text-base font-extrabold">
+              <div className="mt-1 break-words text-lg font-extrabold">
                 {showAllProposals
                   ? 'Seluruh Proposal'
                   : selectedProgram?.nama_program}
               </div>
 
               {!showAllProposals && selectedProgram && (
-                <div className="mt-1 text-xs text-blue-100">
+                <div className="mt-2 text-[10px] text-blue-100">
                   {selectedProgram.direktorat} · {selectedProgram.sumber_dana}
                 </div>
               )}

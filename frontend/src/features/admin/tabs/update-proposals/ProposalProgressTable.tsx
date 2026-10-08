@@ -29,10 +29,9 @@ export const ProposalProgressTable: React.FC<{
   const showRows = !isLoading && !error && proposals.length > 0;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 text-[11px]">
+    <div className="max-h-[560px] overflow-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <table className="w-full text-left text-xs">
+          <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-600">
             <tr>
               <th className="p-3 w-10 text-center">
                 <input
@@ -80,7 +79,6 @@ export const ProposalProgressTable: React.FC<{
             )}
           </tbody>
         </table>
-      </div>
       {total > proposals.length && (
         <p className="px-4 py-2 text-[11px] text-slate-400 border-t border-slate-100">
           Menampilkan {proposals.length} dari {total} proposal.

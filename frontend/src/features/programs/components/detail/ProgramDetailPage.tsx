@@ -71,7 +71,7 @@ const InfoItem: React.FC<{
       {label}
     </p>
 
-    <div className="mt-2 break-words text-base font-medium leading-relaxed text-slate-800">
+    <div className="mt-1 break-words text-base font-medium leading-relaxed text-slate-800">
       {value}
     </div>
   </div>
@@ -615,7 +615,7 @@ export const ProgramDetailPage: React.FC = () => {
         />
       )}
 
-      <div className="program-detail-font-scale mx-auto w-full max-w-[1200px]">
+      <div className="mx-auto w-full max-w-[1200px]">
 
         {/* =================================================
             HEADER
@@ -1059,7 +1059,7 @@ export const ProgramDetailPage: React.FC = () => {
           </>
         }
         confirmLabel="Rilis"
-        confirmButtonClassName="w-full rounded-xl bg-[#83f671] px-4 py-2.5 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-[#72e961] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        confirmButtonClassName="w-full rounded-xl border border-[#a8dc61] bg-[#d1fae5] px-4 py-2.5 text-xs font-bold text-[#0a6249] shadow-sm transition hover:bg-[#b9ed6c] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         onConfirm={
           handleMockRelease
         }

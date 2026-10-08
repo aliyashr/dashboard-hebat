@@ -18,6 +18,9 @@ export const StageTimelineSection: React.FC<{
           <Calendar className="w-4 h-4 text-blue-600" />
           2. Penetapan Timeline Rancangan ({stages.length} Tahapan)
         </h4>
+        <p className="mt-0.5 text-[9px] text-slate-500">
+          Tanggal target menjadi acuan deteksi <strong>overdue otomatis</strong>.
+        </p>
       </div>
       <div className="flex items-center gap-2 self-start sm:self-auto">
         <button

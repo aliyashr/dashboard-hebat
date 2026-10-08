@@ -41,12 +41,12 @@ export const StageDateFields: React.FC<{
       </div>
 
       <div className="space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-        <label className="text-[11px] font-bold text-slate-600 flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-bold text-slate-600">
           <span className="flex items-center gap-1.5">
             <CalendarCheck className="w-3.5 h-3.5 text-emerald-600" />
             Tanggal Realisasi Penyelesaian:
           </span>
-        </label>
+        </div>
         <div className="flex min-w-0 items-center gap-2">
           <DateCommitInput
             key={`a-${resetToken}`}
@@ -56,16 +56,7 @@ export const StageDateFields: React.FC<{
               isCompleted ? 'bg-emerald-50/50 border-emerald-300' : 'bg-white border-slate-200'
             }`}
           />
-          {isCompleted ? (
-            <button
-              type="button"
-              onClick={() => onSetActual(null)}
-              title="Kembalikan ke belum selesai"
-              className="min-h-9 shrink-0 rounded-lg bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-700 transition hover:bg-red-100 cursor-pointer"
-            >
-              Reset
-            </button>
-          ) : (
+          {!isCompleted && (
             <button
               type="button"
               onClick={() => onSetActual(today)}
