@@ -6,7 +6,7 @@ import { ProposalTableRow } from './ProposalTableRow';
 
 const COLUMNS: { label: string; className?: string }[] = [
   { label: 'No', className: 'w-[4%] text-center' },
-  { label: 'Judul Proposal & Ringkasan', className: 'w-[31%]' },
+  { label: 'Judul Proposal & Informasi', className: 'w-[31%]' },
   { label: 'Perguruan Tinggi', className: 'w-[12%]' },
   { label: 'Program', className: 'w-[14%]' },
   { label: 'Dana Disetujui', className: 'w-[9%]' },

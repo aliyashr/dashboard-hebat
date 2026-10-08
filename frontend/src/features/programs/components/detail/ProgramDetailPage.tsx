@@ -544,7 +544,7 @@ export const ProgramDetailPage: React.FC = () => {
   if (!id) {
     return (
       <DashboardLayout>
-        <div className="w-full">
+        <div className="font-scale-up w-full">
           <ErrorState
             error={
               new Error(
@@ -561,7 +561,7 @@ export const ProgramDetailPage: React.FC = () => {
   if (detailQuery.isLoading) {
     return (
       <DashboardLayout>
-        <div className="w-full">
+        <div className="font-scale-up w-full">
           <LoadingState
             label="Memuat detail program..."
           />
@@ -577,7 +577,7 @@ export const ProgramDetailPage: React.FC = () => {
   ) {
     return (
       <DashboardLayout>
-        <div className="w-full">
+        <div className="font-scale-up w-full">
           <ErrorState
             error={
               detailQuery.error ??
@@ -607,6 +607,7 @@ export const ProgramDetailPage: React.FC = () => {
 
   return (
     <DashboardLayout>
+      <div className="font-scale-up">
 
       {notification && (
         <AdminNotification
@@ -868,75 +869,6 @@ export const ProgramDetailPage: React.FC = () => {
                   )}
                 </section>
               </div>
-              {/* PROGRESS */}
-              <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
-
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">
-                      Progress Tahapan
-                    </p>
-
-                    <p className="mt-1 text-lg font-extrabold text-slate-900">
-                      {
-                        completedStages
-                      }{' '}
-                      dari{' '}
-                      {
-                        stages.length
-                      }{' '}
-                      tahapan selesai
-                    </p>
-                  </div>
-
-                  <span className="text-xl font-extrabold text-blue-600">
-                    {
-                      progressPercentage
-                    }
-                    %
-                  </span>
-                </div>
-
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full rounded-full bg-blue-600 transition-all duration-500"
-                    style={{
-                      width: `${progressPercentage}%`,
-                    }}
-                  />
-                </div>
-
-                <div className="mt-2 flex flex-col gap-1 text-[10px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-                  <span>
-                    {currentStage
-                      ? `Sedang berjalan: ${currentStage.stage_name}`
-                      : 'Tidak ada tahap aktif'}
-                  </span>
-
-                  <span>
-                    Total dana cair:{' '}
-                    <strong className="text-slate-600">
-                      {formatRupiah(
-                        totalDanaCair,
-                      )}
-                    </strong>{' '}
-                    ({persentaseCair}%)
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setActiveTab(
-                      'timeline',
-                    )
-                  }
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-100"
-                >
-                  <Clock className="h-3.5 w-3.5" />
-                  Lihat Tahapan
-                </button>
-              </section>
             </div>
           )}
 
@@ -1067,6 +999,7 @@ export const ProgramDetailPage: React.FC = () => {
           setReleaseOpen(false)
         }
       />
+      </div>
     </DashboardLayout>
   );
 };

@@ -271,21 +271,23 @@ export const ProgramsPage: React.FC = () => {
           }
         />
 
-        <ProgramTable
-          programs={
-            visibleFilteredPrograms
-          }
-          isLoading={
-            filteredQuery.isLoading
-          }
-          error={
-            filteredQuery.error
-          }
-          onRetry={() =>
-            filteredQuery.refetch()
-          }
-          onOpen={openProgram}
-        />
+        <div className="font-scale-up">
+          <ProgramTable
+            programs={
+              visibleFilteredPrograms
+            }
+            isLoading={
+              filteredQuery.isLoading
+            }
+            error={
+              filteredQuery.error
+            }
+            onRetry={() =>
+              filteredQuery.refetch()
+            }
+            onOpen={openProgram}
+          />
+        </div>
       </section>
     </DashboardLayout>
   );

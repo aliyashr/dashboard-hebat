@@ -35,7 +35,7 @@ export const ProgramTableRow: React.FC<{
         {prog.sumber_dana}
       </span>
     </td>
-    <td className="px-4 py-4 font-bold text-slate-800">{formatRupiah(prog.total_anggaran)}</td>
+    <td className="whitespace-nowrap px-4 py-4 font-bold tabular-nums text-slate-800">{formatRupiah(prog.total_anggaran)}</td>
     <td className="px-4 py-4">
       <ProgramStatusBadge status={prog.status} activeStage={prog.tahap_aktif} />
     </td>

@@ -115,18 +115,20 @@ export const ProposalsPage: React.FC = () => {
             totalCount={summary?.top_stats.total_proposal ?? 0}
           />
 
-          <ProposalTable
-            proposals={listQuery.data?.data ?? []}
-            firstRowNumber={(page - 1) * PAGE_SIZE + 1}
-            isLoading={listQuery.isLoading}
-            isRefreshing={listQuery.isFetching && !listQuery.isLoading}
-            error={listQuery.error}
-            onRetry={() => listQuery.refetch()}
-            onOpen={setSelectedProposal}
-            page={meta?.current_page ?? page}
-            totalPages={meta?.total_pages ?? 0}
-            onPageChange={setPage}
-          />
+          <div className="font-scale-up">
+            <ProposalTable
+              proposals={listQuery.data?.data ?? []}
+              firstRowNumber={(page - 1) * PAGE_SIZE + 1}
+              isLoading={listQuery.isLoading}
+              isRefreshing={listQuery.isFetching && !listQuery.isLoading}
+              error={listQuery.error}
+              onRetry={() => listQuery.refetch()}
+              onOpen={setSelectedProposal}
+              page={meta?.current_page ?? page}
+              totalPages={meta?.total_pages ?? 0}
+              onPageChange={setPage}
+            />
+          </div>
         </section>
 
         {selectedProposal && (

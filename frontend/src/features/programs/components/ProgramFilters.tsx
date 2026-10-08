@@ -9,7 +9,7 @@ export interface ProgramFilterState {
 }
 
 const selectClass =
-  'bg-white border border-slate-200 text-slate-700 text-xs rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm';
+  'bg-white border border-slate-200 text-slate-700 text-sm rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm';
 
 /** Bar pencarian + filter direktorat, sumber dana, dan status. */
 export const ProgramFilters: React.FC<{
@@ -35,7 +35,7 @@ export const ProgramFilters: React.FC<{
       <select
         value={value.direktorat}
         onChange={(e) => onChange({ direktorat: e.target.value })}
-        className="w-full bg-white border border-slate-200 text-xs rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm sm:w-auto"
+        className="w-full bg-white border border-slate-200 text-sm rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm sm:w-auto"
       >
         <option value="ALL">Semua Direktorat</option>
         {direktoratOptions.map((dir) => (

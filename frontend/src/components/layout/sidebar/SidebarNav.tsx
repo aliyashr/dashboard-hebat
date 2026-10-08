@@ -19,9 +19,14 @@ const ADMIN_MENU: NavItemConfig = {
 export const SidebarNav: React.FC<{
   showAdmin: boolean;
   showGlobalAnalytics: boolean;
-}> = ({ showAdmin, showGlobalAnalytics }) => (
+  showOperatorProposals?: boolean;
+}> = ({ showAdmin, showGlobalAnalytics, showOperatorProposals = false }) => (
   <nav aria-label="Navigasi utama" className="flex min-w-0 items-center gap-3 overflow-x-auto py-2">
-    {MAIN_MENU.filter((item) => showGlobalAnalytics || item.to === '/programs').map((item) => (
+    {MAIN_MENU.filter((item) =>
+      item.to === '/programs' ||
+      showGlobalAnalytics ||
+      (showOperatorProposals && item.to === '/proposals')
+    ).map((item) => (
       <SidebarNavItem key={item.to} {...item} />
     ))}
     {showAdmin && <SidebarNavItem {...ADMIN_MENU} />}

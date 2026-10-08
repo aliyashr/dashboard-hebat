@@ -65,6 +65,18 @@ describe('Modul Proposal - Unit Testing', () => {
         ])
       );
     });
+
+    it('SCOPE: Filter direktorat client tidak dapat menggantikan direktorat operator', () => {
+      const where = proposalService.buildProposalWhere({
+        direktorat: 'DHK',
+        operatorDirektorat: 'DPPM',
+      });
+
+      expect(where.AND).toEqual(expect.arrayContaining([
+        { program: { direktorat: { equals: 'DPPM', mode: 'insensitive' } } },
+        { program: { direktorat: { equals: 'DHK', mode: 'insensitive' } } },
+      ]));
+    });
   });
 
   // =========================================================================
@@ -201,6 +213,22 @@ describe('Modul Proposal - Unit Testing', () => {
   // 4. GET /api/proposals/:id/detail
   // =========================================================================
   describe('getProposalDetail', () => {
+    it('SCOPE: Hanya mengembalikan detail dari direktorat operator', async () => {
+      prisma.proposal.findFirst.mockResolvedValueOnce(null);
+
+      await expect(proposalService.getProposalDetail('proposal-1', 'DPPM')).rejects.toMatchObject({
+        statusCode: 404,
+      });
+
+      expect(prisma.proposal.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+        where: {
+          id: 'proposal-1',
+          archivedAt: null,
+          program: { direktorat: { equals: 'DPPM', mode: 'insensitive' } },
+        },
+      }));
+    });
+
     it('SUCCESS: Menyajikan informasi detail dan tahapan TANPA tanggal', async () => {
       const mockProposal = {
         id: 'prop-uuid-1',

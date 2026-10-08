@@ -8,7 +8,7 @@ const COLUMNS: { label: string; className?: string }[] = [
   { label: 'Nama Program' },
   { label: 'Direktorat' },
   { label: 'Sumber Dana' },
-  { label: 'Total Anggaran' },
+  { label: 'Total Anggaran', className: 'whitespace-nowrap' },
   { label: 'Status' },
   { label: 'Progress', className: 'w-28' },
   { label: 'Aksi', className: 'text-center' },

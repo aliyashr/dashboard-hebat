@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, Eye, User } from 'lucide-react';
+import { Building2, Eye, GraduationCap, User } from 'lucide-react';
 import { formatRupiah, OUTPUT_LABELS } from '../../../lib/format';
 import type { ProposalListItem } from '../../../types/api';
 import { OUTPUT_BADGE, statusBadge } from '../lib/proposalStyles';
@@ -7,19 +7,16 @@ import { OUTPUT_BADGE, statusBadge } from '../lib/proposalStyles';
 const TitleCell: React.FC<{ prop: ProposalListItem }> = ({ prop }) => (
   <td className="break-words px-2 py-3.5 align-top">
     <div title={prop.judul_proposal} className="line-clamp-2 break-words text-[16px] leading-relaxed font-bold text-slate-900 transition-colors group-hover:text-blue-700">{prop.judul_proposal}</div>
-    {prop.abstrak && prop.abstrak !== '-' && (
-      <div title={prop.abstrak} className="mt-1 line-clamp-3 break-words text-[14px] leading-relaxed text-slate-500">{prop.abstrak}</div>
-    )}
-    <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1 text-[14px] leading-relaxed text-slate-600">
-      <span title={prop.peneliti_ketua} className="flex min-w-0 max-w-full items-center gap-1 font-semibold text-slate-700">
+    <div className="mt-1.5 grid min-w-0 gap-1 text-[14px] leading-relaxed text-slate-600">
+      <span title={prop.peneliti_ketua} className="flex min-w-0 items-center gap-1 font-semibold text-slate-700">
         <User className="h-3 w-3 shrink-0 text-slate-400" />
         <span className="truncate">{prop.peneliti_ketua}</span>
       </span>
       {prop.kategori.length > 0 && (
-        <>
-          <span>•</span>
-          <span title={prop.kategori.join(', ')} className="max-w-full truncate font-bold text-blue-700">{prop.kategori.join(', ')}</span>
-        </>
+        <span title={prop.kategori.join(', ')} className="flex min-w-0 items-center gap-1 font-bold text-blue-700">
+          <GraduationCap className="h-3 w-3 shrink-0" />
+          <span className="truncate">{prop.kategori.join(', ')}</span>
+        </span>
       )}
     </div>
   </td>
