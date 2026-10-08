@@ -544,7 +544,7 @@ export const ProgramDetailPage: React.FC = () => {
   if (!id) {
     return (
       <DashboardLayout>
-        <div className="mx-auto w-full max-w-[1200px]">
+        <div className="w-full">
           <ErrorState
             error={
               new Error(
@@ -561,7 +561,7 @@ export const ProgramDetailPage: React.FC = () => {
   if (detailQuery.isLoading) {
     return (
       <DashboardLayout>
-        <div className="mx-auto w-full max-w-[1200px]">
+        <div className="w-full">
           <LoadingState
             label="Memuat detail program..."
           />
@@ -577,7 +577,7 @@ export const ProgramDetailPage: React.FC = () => {
   ) {
     return (
       <DashboardLayout>
-        <div className="mx-auto w-full max-w-[1200px]">
+        <div className="w-full">
           <ErrorState
             error={
               detailQuery.error ??
@@ -615,7 +615,7 @@ export const ProgramDetailPage: React.FC = () => {
         />
       )}
 
-      <div className="mx-auto w-full max-w-[1200px]">
+      <div className="w-full">
 
         {/* =================================================
             HEADER

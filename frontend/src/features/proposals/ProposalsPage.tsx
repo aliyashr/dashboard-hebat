@@ -78,15 +78,6 @@ export const ProposalsPage: React.FC = () => {
         )}
 
         <div className="font-scale-up">
-          <div className="mb-6">
-            <h1 className="text-xxl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-              Direktori Proposal Penelitian
-            </h1>
-            <p className="text-s text-slate-500 mt-1">
-              Lihat ringkasan kegiatan penelitian dan daftar proposal penelitian
-            </p>
-          </div>
-
           {/* 1. Ringkasan */}
           <section className="space-y-4">
 

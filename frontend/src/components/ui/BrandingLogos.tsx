@@ -4,7 +4,7 @@ export const DitjenRisetbangLogo: React.FC<{ className?: string }> = ({
   className = 'h-8 w-auto' 
 }) => (
   <img 
-    src="/logos/risbang.png" 
+    src="/logos/logo-risbang.webp" 
     alt="Logo Ditjen Risetbang" 
     className={`object-contain ${className}`} 
   />

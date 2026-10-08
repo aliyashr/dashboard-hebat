@@ -151,21 +151,6 @@ export const ProgramsPage: React.FC = () => {
   return (
     <DashboardLayout>
       {/* =====================================================
-          HEADER
-      ====================================================== */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-          Direktori Program Kegiatan
-        </h1>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Lihat ringkasan dan detail program
-          kegiatan Direktorat Jenderal Riset
-          dan Pengembangan
-        </p>
-      </div>
-
-      {/* =====================================================
           1. KARTU METRIK & WIDGET
       ====================================================== */}
       <section className="space-y-4">

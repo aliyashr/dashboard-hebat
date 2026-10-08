@@ -37,13 +37,6 @@ export const KnowledgePage: React.FC = () => {
   return (
     <DashboardLayout>
       <div className="font-scale-up">
-      <div className="mb-6">
-        <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Peta & Knowledge Base Penelitian Strategis</h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Sebaran Institusi Perguruan Tinggi, Pemetaan Topik Riset, dan Direktori Luaran Inovasi
-        </p>
-      </div>
-
       {/* 1. Peta & peringkat institusi */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         <InstitutionMapCard
