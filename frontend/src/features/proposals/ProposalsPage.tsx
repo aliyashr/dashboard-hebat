@@ -94,7 +94,7 @@ export const ProposalsPage: React.FC = () => {
               isLoading={summaryQuery.isLoading}
             />
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.1fr)]">
               <FinancialStatsCard keuangan={summary?.keuangan} />
               <StageStatusCard
                 stages={summary?.stage_stats ?? []}

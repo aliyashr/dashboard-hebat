@@ -14,7 +14,7 @@ export const ProgramStatusBadge: React.FC<{
   status ? (
     <div className="flex flex-col items-start gap-1">
       <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold text-white ${STATUS_CLASS[status]}`}>
-        {status.toLocaleUpperCase('id')}
+        {status}
       </span>
       {status === 'Pelaksanaan' && activeStage && (
         <span

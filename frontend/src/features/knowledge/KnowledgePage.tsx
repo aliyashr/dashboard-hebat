@@ -36,50 +36,50 @@ export const KnowledgePage: React.FC = () => {
 
   return (
     <DashboardLayout>
-      <div className="font-scale-up">
-      {/* 1. Peta & peringkat institusi */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-        <InstitutionMapCard
-          points={mapQuery.data ?? []}
-          isError={mapQuery.isError}
-          selected={selectedUniversity}
-          onSelect={setSelectedUniversity}
-        />
-        <TopInstitutionsCard
-          institutions={topQuery.data ?? []}
-          isLoading={topQuery.isLoading}
-          isSuccess={topQuery.isSuccess}
-          error={topQuery.error}
-          onRetry={() => topQuery.refetch()}
-          selected={selectedUniversity}
-          onSelect={setSelectedUniversity}
-        />
-      </div>
+      <div className="font-scale-up space-y-6">
+        {/* 1. Peta & peringkat institusi */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <InstitutionMapCard
+            points={mapQuery.data ?? []}
+            isError={mapQuery.isError}
+            selected={selectedUniversity}
+            onSelect={setSelectedUniversity}
+          />
+          <TopInstitutionsCard
+            institutions={topQuery.data ?? []}
+            isLoading={topQuery.isLoading}
+            isSuccess={topQuery.isSuccess}
+            error={topQuery.error}
+            onRetry={() => topQuery.refetch()}
+            selected={selectedUniversity}
+            onSelect={setSelectedUniversity}
+          />
+        </div>
 
-      {/* 2. Topik penelitian */}
-      <TopicChips topics={topicsQuery.data} selected={selectedTag} onSelect={setSelectedTag} />
-      </div>
+        {/* 2. Topik penelitian */}
+        <TopicChips topics={topicsQuery.data} selected={selectedTag} onSelect={setSelectedTag} />
 
-      {/* 3. Kartu riset */}
-      <section className="knowledge-directory rounded-3xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6">
-        <ResearchFilters
-          search={searchQuery}
-          onSearchChange={setSearchQuery}
-          output={selectedOutput}
-          onOutputChange={setSelectedOutput}
-          total={activitiesQuery.data?.meta.total_data ?? 0}
-        />
-        <ResearchGrid
-          researches={activitiesQuery.data?.data ?? []}
-          total={activitiesQuery.data?.meta.total_data ?? 0}
-          isLoading={activitiesQuery.isLoading}
-          isFetching={activitiesQuery.isFetching}
-          error={activitiesQuery.error}
-          onRetry={() => activitiesQuery.refetch()}
-          onOpen={setSelectedResearch}
-          onLoadMore={() => setLimit((l) => l + PAGE_SIZE)}
-        />
-      </section>
+        {/* 3. Kartu riset (Soft Blue Container) */}
+        <section className="knowledge-directory rounded-3xl border border-blue-100 bg-[#eff6ff] p-5 sm:p-7 shadow-2xs">
+          <ResearchFilters
+            search={searchQuery}
+            onSearchChange={setSearchQuery}
+            output={selectedOutput}
+            onOutputChange={setSelectedOutput}
+            total={activitiesQuery.data?.meta.total_data ?? 0}
+          />
+          <ResearchGrid
+            researches={activitiesQuery.data?.data ?? []}
+            total={activitiesQuery.data?.meta.total_data ?? 0}
+            isLoading={activitiesQuery.isLoading}
+            isFetching={activitiesQuery.isFetching}
+            error={activitiesQuery.error}
+            onRetry={() => activitiesQuery.refetch()}
+            onOpen={setSelectedResearch}
+            onLoadMore={() => setLimit((l) => l + PAGE_SIZE)}
+          />
+        </section>
+      </div>
 
       {selectedResearch && (
         <div className="font-scale-up">

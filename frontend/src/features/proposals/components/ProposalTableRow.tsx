@@ -6,8 +6,8 @@ import { OUTPUT_BADGE, statusBadge } from '../lib/proposalStyles';
 
 const TitleCell: React.FC<{ prop: ProposalListItem }> = ({ prop }) => (
   <td className="break-words px-2 py-3.5 align-top">
-    <div title={prop.judul_proposal} className="line-clamp-2 break-words text-[16px] leading-relaxed font-bold text-slate-900 transition-colors group-hover:text-blue-700">{prop.judul_proposal}</div>
-    <div className="mt-1.5 grid min-w-0 gap-1 text-[14px] leading-relaxed text-slate-600">
+    <div title={prop.judul_proposal} className="line-clamp-2 break-words text-lg leading-snug font-bold text-slate-900 transition-colors group-hover:text-blue-700">{prop.judul_proposal}</div>
+    <div className="mt-1.5 grid min-w-0 gap-1 text-[15px] leading-relaxed text-slate-600">
       <span title={prop.peneliti_ketua} className="flex min-w-0 items-center gap-1 font-semibold text-slate-700">
         <User className="h-3 w-3 shrink-0 text-slate-400" />
         <span className="truncate">{prop.peneliti_ketua}</span>
@@ -42,17 +42,17 @@ export const ProposalTableRow: React.FC<{
     <td className="px-1 py-3.5 text-center align-top text-xs font-bold text-slate-400">{rowNumber}</td>
     <TitleCell prop={prop} />
     <td className="break-words px-2 py-3.5 align-top">
-      <span title={prop.perguruan_tinggi} className="flex min-w-0 items-start gap-1 break-words text-[14px] leading-relaxed font-semibold text-slate-700">
+      <span title={prop.perguruan_tinggi} className="flex min-w-0 items-start gap-1 break-words text-base leading-relaxed font-semibold text-slate-700">
         <Building2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
         <span className="min-w-0 break-words">{prop.perguruan_tinggi}</span>
       </span>
     </td>
     <td className="break-words px-2 py-3.5 align-top">
-      <span title={prop.nama_program} className="block line-clamp-2 break-words text-[14px] leading-relaxed font-semibold text-slate-600">{prop.nama_program}</span>
-      <span title={prop.direktorat} className="block max-w-full truncate text-[14px] font-bold text-blue-700">{prop.direktorat}</span>
+      <span title={prop.nama_program} className="block line-clamp-2 break-words text-base leading-relaxed font-semibold text-slate-600">{prop.nama_program}</span>
+      <span title={prop.direktorat} className="block max-w-full truncate text-[15px] font-bold text-blue-700">{prop.direktorat}</span>
     </td>
-    <td className="break-words px-2 py-3.5 align-top text-[13px] font-bold leading-relaxed text-slate-800">
-      <span title={formatRupiah(prop.dana_disetujui)} className="block max-w-full whitespace-normal">{formatRupiah(prop.dana_disetujui)}</span>
+    <td className="px-2 py-3.5 align-top text-base font-bold leading-relaxed text-slate-800">
+      <span title={formatRupiah(prop.dana_disetujui)} className="block whitespace-nowrap">{formatRupiah(prop.dana_disetujui)}</span>
     </td>
     <td className="px-2 py-3.5 align-top">
       <OutputBadges luaran={prop.luaran} />

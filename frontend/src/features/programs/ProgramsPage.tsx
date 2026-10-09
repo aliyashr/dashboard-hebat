@@ -186,10 +186,10 @@ export const ProgramsPage: React.FC = () => {
           }
         />
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-stretch gap-5 2xl:grid-cols-2">
           {operatorDirektorat ? (
             <>
-              <div className="min-w-0 lg:col-span-5">
+              <div className="min-w-0">
                 <OperatorBudgetCard
                   directorate={operatorDirektorat}
                   stats={budgetStats}
@@ -202,7 +202,7 @@ export const ProgramsPage: React.FC = () => {
                 />
               </div>
 
-              <div className="min-w-0 lg:col-span-7">
+              <div className="min-w-0">
                 <OperatorProgramStatusCard
                   directorate={operatorDirektorat}
                   counts={summary?.status_count}
@@ -219,7 +219,7 @@ export const ProgramsPage: React.FC = () => {
             </>
           ) : (
             <>
-              <div className="min-w-0 lg:col-span-5">
+              <div className="min-w-0">
                 <BudgetDistributionCard
                   stats={budgetStats}
                   totalAnggaran={toMiliar(
@@ -231,7 +231,7 @@ export const ProgramsPage: React.FC = () => {
                 />
               </div>
 
-              <div className="min-w-0 lg:col-span-7">
+              <div className="min-w-0">
                 <DirektoratProgressCard
                   stats={dirProgressStats}
                   isLoading={allProgramsQuery.isLoading}

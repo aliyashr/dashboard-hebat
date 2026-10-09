@@ -6,11 +6,11 @@ import { ProposalTableRow } from './ProposalTableRow';
 
 const COLUMNS: { label: string; className?: string }[] = [
   { label: 'No', className: 'w-[4%] text-center' },
-  { label: 'Judul Proposal & Informasi', className: 'w-[31%]' },
-  { label: 'Perguruan Tinggi', className: 'w-[12%]' },
-  { label: 'Program', className: 'w-[14%]' },
-  { label: 'Dana Disetujui', className: 'w-[9%]' },
-  { label: 'Luaran', className: 'w-[10%]' },
+  { label: 'Judul Proposal & Informasi', className: 'w-[28%]' },
+  { label: 'Perguruan Tinggi', className: 'w-[11%]' },
+  { label: 'Program', className: 'w-[12%]' },
+  { label: 'Dana Disetujui', className: 'w-[16%]' },
+  { label: 'Luaran', className: 'w-[9%]' },
   { label: 'Status', className: 'w-[13%]' },
   { label: 'Aksi', className: 'w-[7%] text-center' },
 ];
@@ -26,26 +26,49 @@ export const ProposalTable: React.FC<{
   page: number;
   totalPages: number;
   onPageChange: (page: number) => void;
-}> = ({ proposals, firstRowNumber, isLoading, isRefreshing, error, onRetry, onOpen, page, totalPages, onPageChange }) => {
+}> = ({
+  proposals,
+  firstRowNumber,
+  isLoading,
+  isRefreshing,
+  error,
+  onRetry,
+  onOpen,
+  page,
+  totalPages,
+  onPageChange,
+}) => {
   const showRows = !isLoading && !error && proposals.length > 0;
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="w-full overflow-x-auto">
-        <table className="w-full min-w-[900px] table-fixed text-left text-xs">
-          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-sm">
+        <table className="w-full min-w-[1100px] table-fixed text-left text-xs">
+          <thead className="bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] text-white font-bold uppercase tracking-wider text-xs sm:text-sm">
             <tr>
               {COLUMNS.map((col) => (
-                <th key={col.label} className={`break-words px-2 py-3 leading-tight${col.className ? ` ${col.className}` : ''}`}>
+                <th
+                  key={col.label}
+                  className={`break-words px-3 py-3.5 leading-tight text-white font-bold${col.className ? ` ${col.className}` : ''}`}
+                >
                   {col.label}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className={`divide-y divide-slate-100 ${isRefreshing ? 'opacity-60' : ''}`}>
+          <tbody
+            className={`divide-y divide-slate-100 ${
+              isRefreshing ? 'opacity-60' : ''
+            }`}
+          >
             {showRows ? (
               proposals.map((prop, idx) => (
-                <ProposalTableRow key={prop.id} proposal={prop} rowNumber={firstRowNumber + idx} onOpen={onOpen} />
+                <ProposalTableRow
+                  key={prop.id}
+                  proposal={prop}
+                  rowNumber={firstRowNumber + idx}
+                  onOpen={onOpen}
+                />
               ))
             ) : (
               <TableStateRow
@@ -62,7 +85,11 @@ export const ProposalTable: React.FC<{
           </tbody>
         </table>
       </div>
-      <Pagination page={page} totalPages={totalPages} onChange={onPageChange} />
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        onChange={onPageChange}
+      />
     </div>
   );
 };
