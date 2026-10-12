@@ -795,18 +795,6 @@ export const ProgramDetailPage: React.FC = () => {
         ================================================== */}
         {activeTab === 'proposals' && canViewProposals && (
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <div className="mb-4 border-b border-slate-100 pb-4">
-              <h2 className="text-lg font-bold text-slate-900">
-                Daftar Proposal Terlampir
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Proposal yang tercatat dalam program{' '}
-                <strong className="text-slate-700">
-                  {program.nama_program}
-                </strong>
-                .
-              </p>
-            </div>
             <ProgramProposalsTab program={programListItem} />
           </section>
         )}

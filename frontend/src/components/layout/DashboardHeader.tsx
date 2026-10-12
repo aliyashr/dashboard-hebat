@@ -41,22 +41,15 @@ export const DashboardHeader: React.FC<{
   }, [isProfileMenuOpen]);
 
   return (
-    <header className="sticky top-0 z-50 flex shrink-0 border-b border-slate-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 flex shrink-0 border-b border-slate-200 bg-white/95 px-4 py-4 shadow-sm backdrop-blur sm:px-6 sm:py-5 lg:px-8">
       <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:flex-nowrap">
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-center gap-4">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <img
               src="/logos/logo-kemdiktisaintek.png"
               alt="Kemdiktisaintek"
-              className="h-auto w-[clamp(108px,14vw,176px)] max-h-11 shrink-0 object-contain"
+              className="h-auto w-[clamp(96px,12vw,156px)] max-h-11 shrink-0 object-contain"
             />
-            <div className="shrink-0 border-l border-slate-300/60 pl-2 sm:pl-3">
-              <img
-                src="/logos/logo-risbang.webp"
-                alt="Ditjen Risbang"
-                className="h-8 w-auto max-w-[64px] shrink-0 object-contain sm:h-10 sm:max-w-[84px] lg:h-11 lg:max-w-[100px]"
-              />
-            </div>
             <div className="shrink-0 border-l border-slate-300/60 pl-2 sm:pl-3">
               <img
                 src="/logos/Logo-Tersier-White-Background-1024x396.png"
@@ -64,7 +57,17 @@ export const DashboardHeader: React.FC<{
                 className="h-auto w-[clamp(96px,13vw,168px)] max-h-14 shrink-0 object-contain"
               />
             </div>
+            <div className="shrink-0 border-l border-slate-300/60 pl-2 sm:pl-3">
+              <img
+                src="/logos/logo-risbang.webp"
+                alt="Ditjen Risbang"
+                className="h-8 w-auto max-w-[64px] shrink-0 object-contain sm:h-10 sm:max-w-[84px] lg:h-11 lg:max-w-[100px]"
+              />
+            </div>
           </div>
+          <h1 className="font-poppins whitespace-nowrap text-2xl font-semibold leading-tight text-slate-900 sm:text-3xl">
+            Dashboard <span className="text-amber-400">Penelitian</span>
+          </h1>
         </div>
 
         <div className="relative ml-auto shrink-0" ref={profileMenuRef}>

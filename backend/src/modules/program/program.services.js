@@ -69,6 +69,16 @@ function resolveProgramStatus(fase, stageSchedules = []) {
 
   if (skPenerimaCompleted) return 'Ongoing';
 
+  // Fase tersimpan bisa tertinggal setelah jadwal tahap diubah. Status selesai
+  // hanya valid jika seluruh jadwal selesai; selain itu hitung dari tahap aktif.
+  if (fase === 'SELESAI' && stageSchedules.length > 0) {
+    const current = sortSchedules(stageSchedules).find(
+      (schedule) => schedule.actualEnd === null || schedule.actualEnd === undefined,
+    );
+    const category = current?.stageMaster?.category || current?.customCategory || '';
+    return ['Pelaksanaan', 'Selesai'].includes(category) ? 'Ongoing' : 'Perumusan';
+  }
+
   return mapFaseToStatus(fase);
 }
 

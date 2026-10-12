@@ -27,13 +27,6 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
         onLogout={handleLogout}
       />
 
-      <div className="shrink-0 bg-white px-4 pb-2 pt-3 sm:px-6 lg:px-8">
-        <h1 className="font-poppins mt-6 text-3xl font-semibold leading-tight sm:text-4xl">
-          <span className="text-slate-900">Dashboard</span>{' '}
-          <span className="text-amber-400">Penelitian</span>
-        </h1>
-      </div>
-
       <div className="shrink-0 border-b border-slate-200 bg-white px-4 py-2 sm:px-6 lg:px-8">
         <SidebarNav
           showAdmin={showAdmin}

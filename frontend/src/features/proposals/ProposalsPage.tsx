@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { ErrorState } from '../../components/ui/QueryState';
 import { useProposalFilterOptions, useProposals, useProposalSummary } from '../../hooks/queries';
@@ -25,7 +26,23 @@ const INITIAL_FILTERS: ProposalFilterState = {
 };
 
 export const ProposalsPage: React.FC = () => {
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [searchParams] = useSearchParams();
+  const [filters, setFilters] = useState<ProposalFilterState>(() => ({
+    ...INITIAL_FILTERS,
+    program_id: searchParams.get('program_id') || INITIAL_FILTERS.program_id,
+    direktorat: searchParams.get('direktorat') || INITIAL_FILTERS.direktorat,
+  }));
+
+  useEffect(() => {
+    if (window.location.hash !== '#proposal-directory') return;
+
+    requestAnimationFrame(() => {
+      document.getElementById('proposal-directory')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    });
+  }, []);
 
   const updateFilters = (patch: Partial<ProposalFilterState>) =>
     setFilters((f) => ({ ...f, ...patch }));
@@ -107,7 +124,7 @@ export const ProposalsPage: React.FC = () => {
         </div>
 
         {/* 2. Direktori proposal */}
-        <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
+        <section id="proposal-directory" className="mt-4 scroll-mt-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
 
           <ProposalFilters
             value={filters}

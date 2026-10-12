@@ -3,20 +3,7 @@ import { Trash2 } from 'lucide-react';
 import { formatIndoDate } from '../../../../lib/format';
 import type { FormStage } from './programDraft';
 
-const getCategoryBadgeClass = (category: string) => {
-  switch (category) {
-    case 'Penyiapan Dokumen':
-      return 'bg-[#fef3c7] text-[#92400e]';
-    case 'Review':
-      return 'bg-[#dbeafe] text-[#1e40af]';
-    case 'Penetapan':
-      return 'bg-[#1e3a8a] text-white';
-    case 'Sosialisasi':
-      return 'bg-[#f59e0b] text-white';
-    default:
-      return 'bg-slate-100 text-slate-700';
-  }
-};
+const getCategoryBadgeClass = (_category: string) => 'bg-slate-100 text-slate-600';
 
 /** Kartu satu tahapan pada formulir buat program: nama, kategori, target tanggal. */
 export const StageTargetCard: React.FC<{

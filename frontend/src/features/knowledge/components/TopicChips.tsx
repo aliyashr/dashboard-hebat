@@ -47,7 +47,7 @@ export const TopicChips: React.FC<{
             onClick={() => onSelect(isSelected ? null : tag)}
             className={`inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer shadow-2xs ${
               isSelected
-                ? `${RESEARCH_CATEGORY_BADGE} font-bold shadow-sm ring-1 ring-[#417fca]/20`
+                ? 'border border-[#417fca] bg-[#417fca] font-bold text-white shadow-sm ring-1 ring-[#417fca]/20'
                 : `${RESEARCH_CATEGORY_BADGE} hover:bg-[#dceafa]`
             }`}
           >

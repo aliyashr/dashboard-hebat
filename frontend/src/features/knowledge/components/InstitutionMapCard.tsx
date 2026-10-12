@@ -18,9 +18,9 @@ export const InstitutionMapCard: React.FC<{
       }`;
 
   return (
-    <div className="lg:col-span-2 bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
+    <div className="lg:col-span-2 flex min-w-0 flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="font-extrabold text-slate-900 text-lg flex items-center gap-2">
+        <h3 className="flex items-center gap-2 font-extrabold text-slate-900 text-xl">
           <MapPin className="w-4 h-4 text-blue-600" />
           Peta Persebaran Perguruan Tinggi Riset
         </h3>

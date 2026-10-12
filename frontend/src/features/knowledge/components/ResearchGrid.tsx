@@ -3,8 +3,12 @@ import { ErrorState, LoadingState } from '../../../components/ui/QueryState';
 import type { KnowledgeActivity } from '../../../types/api';
 import { ResearchCard } from './ResearchCard';
 
-const StateBox: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => (
-  <div className={`col-span-full ${className} bg-white rounded-2xl border border-slate-200`.replace(/\s+/g, ' ')}>{children}</div>
+const StateBox: React.FC<{
+  className?: string;
+  children: React.ReactNode;
+  transparent?: boolean;
+}> = ({ className = '', children, transparent = false }) => (
+  <div className={`col-span-full rounded-2xl ${transparent ? '' : 'border border-slate-200 bg-white'} ${className}`.replace(/\s+/g, ' ')}>{children}</div>
 );
 
 /** Grid kartu riset + tombol "Tampilkan lebih banyak". */
@@ -27,8 +31,8 @@ export const ResearchGrid: React.FC<{
     );
   } else if (error) {
     content = (
-      <StateBox>
-        <ErrorState error={error} onRetry={onRetry} />
+      <StateBox transparent>
+        <ErrorState error={error} onRetry={onRetry} className="py-4" />
       </StateBox>
     );
   } else if (researches.length === 0) {

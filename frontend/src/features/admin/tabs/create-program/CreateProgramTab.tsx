@@ -88,7 +88,7 @@ export const CreateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
   if (mastersQuery.isError) return <ErrorState error={mastersQuery.error} onRetry={() => mastersQuery.refetch()} />;
 
   return (
-    <div className="w-full max-w-none space-y-7 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+    <div className="w-full max-w-none space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       {/* Blue Gradient Hero Header */}
       <div className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] p-6 text-white shadow-md sm:p-7">
         <div

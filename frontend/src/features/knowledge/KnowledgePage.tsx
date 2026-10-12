@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
+import { ActiveFilterChips, type ActiveFilterChip } from '../../components/ui/ActiveFilterChips';
 import { useActivities, useMapDistribution, useTopics, useTopInstitutions } from '../../hooks/queries';
 import { useDebounce } from '../../hooks/useDebounce';
+import { OUTPUT_LABELS } from '../../lib/format';
 import type { KnowledgeActivity } from '../../types/api';
 import { InstitutionMapCard } from './components/InstitutionMapCard';
 import { ResearchDetailModal } from './components/ResearchDetailModal';
@@ -33,6 +35,22 @@ export const KnowledgePage: React.FC = () => {
   const topQuery = useTopInstitutions(baseFilters);
   const topicsQuery = useTopics({ search: debouncedSearch, output: selectedOutput, institusi });
   const activitiesQuery = useActivities({ ...baseFilters, institusi, page: 1, limit });
+
+  const activeFilters: ActiveFilterChip[] = [
+    ...(searchQuery.trim() ? [{ key: 'search', label: `Cari: ${searchQuery.trim()}` }] : []),
+    ...(selectedTag ? [{ key: 'topic', label: selectedTag }] : []),
+    ...(selectedUniversity ? [{ key: 'institution', label: selectedUniversity }] : []),
+    ...(selectedOutput !== 'ALL'
+      ? [{ key: 'output', label: OUTPUT_LABELS[selectedOutput as keyof typeof OUTPUT_LABELS] ?? selectedOutput }]
+      : []),
+  ];
+
+  const removeFilter = (key: string) => {
+    if (key === 'search') setSearchQuery('');
+    if (key === 'topic') setSelectedTag(null);
+    if (key === 'institution') setSelectedUniversity(null);
+    if (key === 'output') setSelectedOutput('ALL');
+  };
 
   return (
     <DashboardLayout>
@@ -68,6 +86,18 @@ export const KnowledgePage: React.FC = () => {
             onOutputChange={setSelectedOutput}
             total={activitiesQuery.data?.meta.total_data ?? 0}
           />
+          <div className="mb-5">
+            <ActiveFilterChips
+              filters={activeFilters}
+              onRemove={removeFilter}
+              onClearAll={() => {
+                setSearchQuery('');
+                setSelectedTag(null);
+                setSelectedUniversity(null);
+                setSelectedOutput('ALL');
+              }}
+            />
+          </div>
           <ResearchGrid
             researches={activitiesQuery.data?.data ?? []}
             total={activitiesQuery.data?.meta.total_data ?? 0}
