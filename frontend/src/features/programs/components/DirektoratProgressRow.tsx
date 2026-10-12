@@ -32,15 +32,15 @@ export const DirektoratProgressRow: React.FC<{ dir: DirektoratProgress; onDetail
   const total = items.reduce((sum, item) => sum + Math.max(0, item.count), 0);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 py-4 sm:grid-cols-[minmax(6rem,0.85fr)_minmax(6rem,1.4fr)_repeat(3,minmax(2rem,0.3fr))_auto] sm:gap-x-3">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-2.5 sm:grid-cols-[minmax(6rem,0.85fr)_minmax(6rem,1.4fr)_repeat(3,minmax(2rem,0.3fr))_auto] sm:gap-x-3">
       <div className="col-start-1 row-start-1 min-w-0">
-        <span className="inline-flex max-w-full truncate rounded-lg bg-slate-100 px-3 py-1 text-base font-bold text-slate-700" title={dir.name}>
+        <span className="inline-flex max-w-full truncate rounded-lg bg-slate-100 px-3 py-1 text-base font-bold text-slate-500" title={dir.name}>
           {dir.name}
         </span>
       </div>
 
       <div
-        className="col-span-2 row-start-2 h-3 min-w-0 overflow-hidden rounded-full bg-slate-100 sm:col-span-1 sm:col-start-2 sm:row-start-1"
+        className="col-span-2 row-start-2 h-3 min-w-0 overflow-hidden rounded-full bg-slate-100 sm:col-span-4 sm:col-start-2 sm:row-start-1"
         role="img"
         aria-label={`${items.map((item) => `${item.count} ${item.label.toLowerCase()}`).join(', ')}`}
       >
@@ -63,9 +63,9 @@ export const DirektoratProgressRow: React.FC<{ dir: DirektoratProgress; onDetail
         Detail <ArrowRight aria-hidden="true" size={16} />
       </button>
 
-      <div className="col-span-2 row-start-3 grid grid-cols-3 gap-1 sm:contents">
+      <div className="col-span-2 row-start-3 grid grid-cols-3 gap-1 sm:col-start-2 sm:col-span-4 sm:row-start-2">
         {items.map((item) => (
-          <div key={item.key} className={`min-w-0 text-center sm:row-start-1 ${item.columnClass}`}>
+          <div key={item.key} className="min-w-0 text-center">
             <span className={`text-base font-bold tabular-nums ${item.textColor}`}>{item.count}</span>
           </div>
         ))}

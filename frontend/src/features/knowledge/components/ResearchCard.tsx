@@ -1,25 +1,14 @@
 import React from 'react';
 import { Landmark, User } from 'lucide-react';
 import { OUTPUT_LABELS } from '../../../lib/format';
+import { OUTPUT_BADGE } from '../../../lib/outputBadge';
+import { RESEARCH_CATEGORY_BADGE } from '../../../lib/categoryBadge';
 import type { KnowledgeActivity } from '../../../types/api';
-
-const getOutputBadgeStyle = (label: string) => {
-  const lower = label.toLowerCase();
-  if (lower.includes('paten')) {
-    return 'bg-amber-100/80 text-amber-900';
-  }
-  if (lower.includes('jurnal') || lower.includes('publikasi')) {
-    return 'bg-[#1e3a8a] text-white';
-  }
-  return 'bg-blue-50 text-blue-700';
-};
 
 export const ResearchCard: React.FC<{ research: KnowledgeActivity; onOpen: () => void }> = ({
   research: r,
   onOpen,
 }) => {
-  const outputText = r.luaran.map((o) => OUTPUT_LABELS[o] ?? o).join(', ') || '-';
-
   return (
     <div
       onClick={onOpen}
@@ -28,16 +17,17 @@ export const ResearchCard: React.FC<{ research: KnowledgeActivity; onOpen: () =>
       <div>
         {/* Top Badges */}
         <div className="flex items-center justify-between gap-2">
-          <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold text-xs truncate max-w-[55%]">
+          <span className={`px-2.5 py-1 rounded-lg font-semibold text-xs truncate max-w-[55%] ${RESEARCH_CATEGORY_BADGE}`}>
             {r.topik}
           </span>
-          <span
-            className={`px-2.5 py-1 rounded-lg font-semibold text-xs truncate max-w-[45%] ${getOutputBadgeStyle(
-              outputText,
-            )}`}
-          >
-            {outputText}
-          </span>
+          <div className="flex max-w-[45%] flex-wrap justify-end gap-1">
+            {r.luaran.length === 0 && <span className="text-xs text-slate-400">-</span>}
+            {r.luaran.map((output) => (
+              <span key={output} className={`max-w-full truncate rounded-lg border px-2.5 py-1 text-xs font-semibold ${OUTPUT_BADGE[output] ?? OUTPUT_BADGE.LAINNYA}`}>
+                {OUTPUT_LABELS[output] ?? output}
+              </span>
+            ))}
+          </div>
         </div>
 
         {/* Title & Abstract */}

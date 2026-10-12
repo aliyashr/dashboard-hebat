@@ -6,6 +6,7 @@ import { AuthProvider } from './context/AuthContext';
 import { App } from './App';
 import './index.css';
 import '@fontsource/inter';
+import '@fontsource/poppins/800.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {

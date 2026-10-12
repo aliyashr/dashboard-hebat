@@ -1,6 +1,8 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { OUTPUT_LABELS } from '../../../../lib/format';
+import { OUTPUT_BADGE } from '../../../../lib/outputBadge';
+import { RESEARCH_CATEGORY_BADGE } from '../../../../lib/categoryBadge';
 import type { ProposalListItem } from '../../../../types/api';
 import { useAuth } from '../../../../context/AuthContext';
 
@@ -10,35 +12,32 @@ const Chip: React.FC<{ className: string; children: React.ReactNode }> = ({ clas
 
 export const ProposalDetailHeader: React.FC<{
   proposal: ProposalListItem;
-  tahun?: string;
   onClose: () => void;
   onDelete: () => void;
 }> = ({
   proposal,
-  tahun,
   onClose,
   onDelete,
 }) => {
   const { user } = useAuth();
 
   return (
-    <div className="p-6 border-b border-slate-100 flex items-start justify-between bg-slate-50/70">
+    <div className="flex items-start justify-between border-b border-slate-100 bg-slate-50/70 p-6 pb-3">
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        <Chip className="bg-blue-100 text-blue-700">{proposal.direktorat}</Chip>
+        <Chip className="border border-slate-300 bg-slate-100 text-slate-600">{proposal.direktorat}</Chip>
         {proposal.luaran.map((o) => (
-          <Chip key={o} className="bg-emerald-100 text-emerald-700">
+          <Chip key={o} className={`border ${OUTPUT_BADGE[o] ?? OUTPUT_BADGE.LAINNYA}`}>
             {OUTPUT_LABELS[o] ?? o}
           </Chip>
         ))}
         {proposal.kategori.map((k) => (
-          <Chip key={k} className="bg-purple-100 text-purple-700">
+          <Chip key={k} className={RESEARCH_CATEGORY_BADGE}>
             {k}
           </Chip>
         ))}
-        {tahun && <Chip className="bg-amber-100 text-amber-800">TA {tahun}</Chip>}
       </div>
-      <h2 className="text-base sm:text-lg font-extrabold text-slate-900 mt-2 leading-snug">{proposal.judul_proposal}</h2>
+      <h2 className="mt-3 text-base font-extrabold leading-snug text-slate-900 sm:text-lg">{proposal.judul_proposal}</h2>
     </div>
       <div className="ml-3 flex shrink-0 items-center gap-2">
         {user?.role === 'UPDATER' && (

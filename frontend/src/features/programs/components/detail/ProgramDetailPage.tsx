@@ -39,7 +39,6 @@ import {
 import type {
   PencairanInfo,
   ProgramListItem,
-  ProgramStatus,
   TahapPencairan,
 } from '../../../../types/api';
 
@@ -51,6 +50,7 @@ import { useArchiveProgram } from '../../useArchiveProgram';
 import { EditProgramModal } from '../edit/EditProgramModal';
 import { ProgramProposalsTab } from './ProgramProposalsTab';
 import { ProgramTimelineTab } from './ProgramTimelineTab';
+import { ProgramStatusBadge } from '../ProgramStatusBadge';
 
 type ProgramDetailTab =
   | 'information'
@@ -60,38 +60,6 @@ type ProgramDetailTab =
 /* =========================================================
    UI HELPERS & BADGES
 ========================================================= */
-
-const StatusBadgePill: React.FC<{ status: ProgramStatus; className?: string }> = ({
-  status,
-  className = '',
-}) => {
-  const config = {
-    Perumusan: {
-      bg: 'bg-[#fef3c7] text-[#92400e] border-[#fde68a]',
-      dot: 'bg-[#d97706]',
-    },
-    Pelaksanaan: {
-      bg: 'bg-[#e0e7ff] text-[#3730a3] border-[#c7d2fe]',
-      dot: 'bg-[#4f46e5]',
-    },
-    Selesai: {
-      bg: 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]',
-      dot: 'bg-[#16a34a]',
-    },
-  }[status] || {
-    bg: 'bg-slate-100 text-slate-800 border-slate-200',
-    dot: 'bg-slate-400',
-  };
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-semibold ${config.bg} ${className}`}
-    >
-      <span className={`h-1.5 w-1.5 rounded-full ${config.dot}`} />
-      {status}
-    </span>
-  );
-};
 
 const DisbursementBadge: React.FC<{ status: string }> = ({ status }) => {
   const normalized = status.toLocaleLowerCase('id');
@@ -455,7 +423,9 @@ export const ProgramDetailPage: React.FC = () => {
 
                 {/* Status, Direktorat, Sumber Dana chips */}
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  <StatusBadgePill status={program.status} />
+                  <span className="inline-flex items-center rounded-full border border-white/20 bg-white/15 px-3 py-0.5 text-xs font-semibold text-white">
+                    {program.status}
+                  </span>
 
                   <span className="inline-flex items-center rounded-full border border-white/20 bg-white/15 px-3 py-0.5 text-xs font-semibold text-white">
                     {program.direktorat}
@@ -616,7 +586,7 @@ export const ProgramDetailPage: React.FC = () => {
                     STATUS
                   </p>
                   <div className="mt-1.5">
-                    <StatusBadgePill status={program.status} />
+                    <ProgramStatusBadge status={program.status} activeStage={null} />
                   </div>
                 </div>
 

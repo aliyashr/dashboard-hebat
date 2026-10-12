@@ -18,7 +18,7 @@ export const StageStatusCard: React.FC<{ stages: ProposalSummary['stage_stats'];
         </div>
         <div className="flex items-center gap-4 text-sm text-slate-600" aria-label="Keterangan status">
           <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-blue-700" />Selesai</span>
-          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-amber-400" />Berjalan</span>
+          <span className="flex items-center gap-2 text-amber-600"><span className="h-2.5 w-2.5 rounded-full bg-amber-400" />Berjalan</span>
         </div>
       </div>
       {isLoading && <LoadingState />}
@@ -32,7 +32,7 @@ export const StageStatusCard: React.FC<{ stages: ProposalSummary['stage_stats'];
             const berjalanWidth = maxCount ? (stage.berjalan / maxCount) * 100 : 0;
 
             return (
-              <div key={stage.stage_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 py-4 sm:grid-cols-[minmax(120px,0.9fr)_minmax(70px,1fr)_auto] sm:gap-x-3">
+              <div key={stage.stage_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-2.5 sm:grid-cols-[minmax(120px,0.9fr)_minmax(70px,1fr)_auto] sm:gap-x-3">
                 <div className="col-span-2 flex min-w-0 items-center gap-3 sm:col-span-1">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600">{index + 1}</span>
                   <span className="min-w-0 break-words text-sm font-semibold leading-snug text-slate-800">{stage.tahap}</span>
@@ -47,7 +47,7 @@ export const StageStatusCard: React.FC<{ stages: ProposalSummary['stage_stats'];
                 </div>
                 <div className="flex justify-end gap-3 text-sm sm:min-w-[170px]">
                   <span className="whitespace-nowrap"><strong className="text-blue-700">{stage.selesai}</strong> <span className="text-slate-500">selesai</span></span>
-                  <span className="whitespace-nowrap"><strong className="text-amber-800">{stage.berjalan}</strong> <span className="text-slate-500">berjalan</span></span>
+                  <span className="whitespace-nowrap"><strong className="text-amber-600">{stage.berjalan}</strong> <span className="text-amber-600">berjalan</span></span>
                 </div>
               </div>
             );

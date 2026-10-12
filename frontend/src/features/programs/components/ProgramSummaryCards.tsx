@@ -20,7 +20,7 @@ const SummaryCard: React.FC<SummaryCardConfig & { isLoading: boolean }> = ({
   iconStyle,
   isLoading,
 }) => (
-  <div className="flex min-h-36 items-center gap-4 rounded-[20px] border border-[#D6E1FB] bg-[#EEF3FF] p-5 shadow-sm">
+  <div className="flex min-h-36 items-center gap-4 rounded-[20px] border border-[#D6E1FB] bg-[#FFFFFF] p-5 shadow-sm">
     <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${iconStyle}`}>
       <Icon aria-hidden="true" size={25} strokeWidth={2.2} />
     </div>
@@ -52,7 +52,7 @@ export const ProgramSummaryCards: React.FC<{
       description: operatorDirektorat ? 'direktorat Anda' : 'seluruh direktorat',
       onDetail: onShowAll,
       Icon: Layers3,
-      iconStyle: 'bg-white/80 text-blue-700 shadow-2xs',
+      iconStyle: 'bg-[#417fca] text-white shadow-2xs',
     },
     {
       label: 'PERUMUSAN',
@@ -60,7 +60,7 @@ export const ProgramSummaryCards: React.FC<{
       description: 'program',
       onDetail: () => onFilterStatus('PERUMUSAN'),
       Icon: FileText,
-      iconStyle: 'bg-blue-50/90 text-blue-700 shadow-2xs',
+      iconStyle: 'bg-blue-700 text-blue-50/90 shadow-2xs',
     },
     {
       label: 'PELAKSANAAN',
@@ -68,7 +68,7 @@ export const ProgramSummaryCards: React.FC<{
       description: 'program',
       onDetail: () => onFilterStatus('PELAKSANAAN'),
       Icon: Clock3,
-      iconStyle: 'bg-amber-50/90 text-amber-700 shadow-2xs',
+      iconStyle: 'bg-[#fabf24] text-amber-50/90 shadow-2xs',
     },
     {
       label: 'SELESAI',
@@ -76,7 +76,7 @@ export const ProgramSummaryCards: React.FC<{
       description: 'program',
       onDetail: () => onFilterStatus('SELESAI'),
       Icon: CheckCircle2,
-      iconStyle: 'bg-emerald-50/90 text-emerald-700 shadow-2xs',
+      iconStyle: 'bg-emerald-700 text-emerald-50/90 shadow-2xs',
     },
   ];
 

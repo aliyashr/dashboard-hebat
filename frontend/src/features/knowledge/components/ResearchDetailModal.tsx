@@ -1,6 +1,8 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { OUTPUT_LABELS } from '../../../lib/format';
+import { OUTPUT_BADGE } from '../../../lib/outputBadge';
+import { RESEARCH_CATEGORY_BADGE } from '../../../lib/categoryBadge';
 import type { KnowledgeActivity } from '../../../types/api';
 
 const InfoField: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -16,9 +18,9 @@ export const ResearchDetailModal: React.FC<{ research: KnowledgeActivity; onClos
       <div className="p-6 border-b border-slate-100 flex items-start justify-between bg-slate-50/70">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">{r.topik}</span>
+            <span className={`rounded px-2.5 py-0.5 text-[10px] font-bold ${RESEARCH_CATEGORY_BADGE}`}>{r.topik}</span>
             {r.luaran.map((o) => (
-              <span key={o} className="px-2.5 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-bold">
+              <span key={o} className={`rounded border px-2.5 py-0.5 text-[10px] font-bold ${OUTPUT_BADGE[o] ?? OUTPUT_BADGE.LAINNYA}`}>
                 {OUTPUT_LABELS[o] ?? o}
               </span>
             ))}

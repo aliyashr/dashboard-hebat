@@ -2,18 +2,19 @@ import React from 'react';
 import type { ProgramStatus } from '../../../types/api';
 
 const STATUS_CLASS: Record<ProgramStatus, string> = {
-  Selesai: 'bg-gradient-to-br from-[#fdc400] to-[#e1bd04]',
-  Pelaksanaan: 'bg-gradient-to-br from-[#fae912] to-[#bebe16]',
-  Perumusan: 'bg-gradient-to-br from-[#0088dd] to-[#00509d]',
+  Selesai: 'bg-emerald-100/90 border border-emerald-300 text-emerald-700',
+  Pelaksanaan: 'bg-amber-100/90 border border-amber-300 text-[#daa620]',
+  Perumusan: 'bg-blue-100/90 border border-blue-300 text-blue-700',
 };
 
 export const ProgramStatusBadge: React.FC<{
   status: ProgramStatus;
   activeStage: { nomor: number; nama: string } | null;
-}> = ({ status, activeStage }) =>
+  variant?: 'status' | 'neutral';
+}> = ({ status, activeStage, variant = 'status' }) =>
   status ? (
     <div className="flex flex-col items-start gap-1">
-      <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold text-white ${STATUS_CLASS[status]}`}>
+      <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-bold ${variant === 'neutral' ? 'border-slate-200 bg-slate-100 text-slate-700' : STATUS_CLASS[status]}`}>
         {status}
       </span>
       {status === 'Pelaksanaan' && activeStage && (

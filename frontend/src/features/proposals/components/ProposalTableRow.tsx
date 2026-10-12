@@ -1,8 +1,9 @@
 import React from 'react';
 import { Building2, Eye, GraduationCap, User } from 'lucide-react';
 import { formatRupiah, OUTPUT_LABELS } from '../../../lib/format';
+import { RESEARCH_CATEGORY_BADGE } from '../../../lib/categoryBadge';
 import type { ProposalListItem } from '../../../types/api';
-import { OUTPUT_BADGE, statusBadge } from '../lib/proposalStyles';
+import { OUTPUT_BADGE } from '../lib/proposalStyles';
 
 const TitleCell: React.FC<{ prop: ProposalListItem }> = ({ prop }) => (
   <td className="break-words px-2 py-3.5 align-top">
@@ -13,7 +14,7 @@ const TitleCell: React.FC<{ prop: ProposalListItem }> = ({ prop }) => (
         <span className="truncate">{prop.peneliti_ketua}</span>
       </span>
       {prop.kategori.length > 0 && (
-        <span title={prop.kategori.join(', ')} className="flex min-w-0 items-center gap-1 font-bold text-blue-700">
+        <span title={prop.kategori.join(', ')} className={`flex min-w-0 items-center gap-1 rounded px-1.5 py-0.5 font-bold ${RESEARCH_CATEGORY_BADGE}`}>
           <GraduationCap className="h-3 w-3 shrink-0" />
           <span className="truncate">{prop.kategori.join(', ')}</span>
         </span>
@@ -49,7 +50,7 @@ export const ProposalTableRow: React.FC<{
     </td>
     <td className="break-words px-2 py-3.5 align-top">
       <span title={prop.nama_program} className="block line-clamp-2 break-words text-base leading-relaxed font-semibold text-slate-600">{prop.nama_program}</span>
-      <span title={prop.direktorat} className="block max-w-full truncate text-[15px] font-bold text-blue-700">{prop.direktorat}</span>
+      <span title={prop.direktorat} className="mt-1 inline-flex max-w-full truncate rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{prop.direktorat}</span>
     </td>
     <td className="px-2 py-3.5 align-top text-base font-bold leading-relaxed text-slate-800">
       <span title={formatRupiah(prop.dana_disetujui)} className="block whitespace-nowrap">{formatRupiah(prop.dana_disetujui)}</span>
@@ -60,7 +61,7 @@ export const ProposalTableRow: React.FC<{
     <td className="break-words px-2 py-3.5 align-top">
       <span
         title={prop.tahap?.nama ?? prop.status}
-        className={`block max-w-full truncate rounded-full px-2 py-1 text-left text-sm font-bold leading-relaxed ${statusBadge(prop.status)}`}
+        className="block max-w-full truncate whitespace-nowrap rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-left text-xs font-bold leading-relaxed text-slate-700"
       >
         {prop.tahap?.nama ?? prop.status}
       </span>

@@ -19,6 +19,10 @@
 }
 
 @layer components {
+  .font-poppins {
+    font-family: 'Poppins', sans-serif;
+  }
+
   .font-scale-up [class*='text-xs'] {
     font-size: 0.875rem !important;
   }

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { KnowledgeTopics } from '../../../types/api';
+import { RESEARCH_CATEGORY_BADGE } from '../../../lib/categoryBadge';
 
 /** Pil topik penelitian; klik lagi topik aktif untuk membatalkan. */
 export const TopicChips: React.FC<{
@@ -46,8 +47,8 @@ export const TopicChips: React.FC<{
             onClick={() => onSelect(isSelected ? null : tag)}
             className={`inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer shadow-2xs ${
               isSelected
-                ? 'bg-[#1d4ed8] text-white font-bold shadow-sm'
-                : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                ? `${RESEARCH_CATEGORY_BADGE} font-bold shadow-sm ring-1 ring-[#417fca]/20`
+                : `${RESEARCH_CATEGORY_BADGE} hover:bg-[#dceafa]`
             }`}
           >
             <span>{tag}</span>

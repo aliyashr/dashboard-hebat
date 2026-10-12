@@ -1,5 +1,7 @@
 import React from 'react';
 import { formatRupiah, OUTPUT_LABELS } from '../../../../lib/format';
+import { RESEARCH_CATEGORY_BADGE } from '../../../../lib/categoryBadge';
+import { OUTPUT_BADGE } from '../../../../lib/outputBadge';
 import type { ProposalListItem } from '../../../../types/api';
 
 export const ProgramProposalItem: React.FC<{ proposal: ProposalListItem; index: number }> = ({ proposal: prop, index }) => (
@@ -13,7 +15,7 @@ export const ProgramProposalItem: React.FC<{ proposal: ProposalListItem; index: 
       </div>
       <div className="flex items-center gap-2 pl-8 sm:pl-0">
         <span className="font-extrabold text-xs text-slate-900">{formatRupiah(prop.dana_disetujui)}</span>
-        <span className="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+        <span className="inline-block whitespace-nowrap rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
           {prop.tahap?.nama ?? prop.status}
         </span>
       </div>
@@ -35,12 +37,12 @@ export const ProgramProposalItem: React.FC<{ proposal: ProposalListItem; index: 
         PT: <strong className="text-slate-700">{prop.perguruan_tinggi}</strong>
       </span>
       {prop.kategori.map((tag) => (
-        <span key={tag} className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-[10px] border border-blue-200">
+        <span key={tag} className={`rounded px-2 py-0.5 text-[10px] font-bold ${RESEARCH_CATEGORY_BADGE}`}>
           {tag}
         </span>
       ))}
       {prop.luaran.map((out) => (
-        <span key={out} className="px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-bold text-[10px] border border-purple-200">
+        <span key={out} className={`rounded border px-2 py-0.5 text-[10px] font-bold ${OUTPUT_BADGE[out] ?? OUTPUT_BADGE.LAINNYA}`}>
           {OUTPUT_LABELS[out] ?? out}
         </span>
       ))}

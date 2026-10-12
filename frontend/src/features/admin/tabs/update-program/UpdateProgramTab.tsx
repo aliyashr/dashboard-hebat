@@ -11,6 +11,7 @@ import { SelectedProgramCard } from './SelectedProgramCard';
 import { StageEditorCard } from './StageEditorCard';
 import { useProgramStageActions } from './useProgramStageActions';
 import { getErrorMessage } from '../../../../lib/api';
+import { AdminBlueHeader } from '../../components/AdminBlueHeader';
 
 /** Tab 2: update target, realisasi, berkas bukti, dan tahap kustom per program. */
 export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
@@ -122,35 +123,27 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
 
   return (
     <div className="admin-program-form w-full max-w-none space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-      <div className="flex flex-col gap-2 border-b border-slate-100 pb-2">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-              <Clock className="h-5 w-5 shrink-0 text-blue-600" />
-              {program ? 'Update Timeline & Progres Program' : 'Pilih Program untuk Diupdate'}
-            </h3>
-
-            {!program && (
-              <p className="mt-0.5 text-xs text-slate-500">
-                Cari program berdasarkan nama, direktorat, sumber dana, atau tahun anggaran.
-              </p>
-            )}
-          </div>
-
-          {program && (
-            <div className="mr-2 flex shrink-0 items-center gap-2 sm:mr-3">
-              <button
-                type="button"
-                onClick={() => setSelectedProgramId('')}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Pilih Program Lain
-              </button>
-            </div>
-          )}
+      {program ? (
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
+          <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
+            <Clock className="h-5 w-5 shrink-0 text-blue-600" />
+            Update Timeline &amp; Progres Program
+          </h3>
+          <button
+            type="button"
+            onClick={() => setSelectedProgramId('')}
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Pilih Program Lain
+          </button>
         </div>
-      </div>
+      ) : (
+        <AdminBlueHeader
+          title={<span className="flex items-center gap-2"><Clock className="h-5 w-5 shrink-0 text-white" />Pilih Program untuk Diupdate</span>}
+          description="Cari program berdasarkan nama, direktorat, sumber dana, atau tahun anggaran."
+        />
+      )}
 
       {!program && programs.length === 0 && (
         <EmptyState label="Belum ada program aktif. Buat program baru di tab pertama." />
