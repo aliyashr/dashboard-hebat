@@ -5,6 +5,7 @@ import type { OutputType } from '../../../types/api';
 
 export interface ProposalFilterState {
   search: string;
+  program_id: string;
   direktorat: string;
   institusi: string;
   output: string;
@@ -13,6 +14,7 @@ export interface ProposalFilterState {
 export interface ProposalFilterOptions {
   direktorat?: string[];
   institusi?: string[];
+  program?: { id: string; nama: string; direktorat?: string }[];
   luaran?: OutputType[];
 }
 
@@ -24,65 +26,103 @@ const FilterSelect: React.FC<{
   value: string;
   onChange: (value: string) => void;
   allLabel: string;
-  options: string[];
-  label?: (value: string) => string;
+  options: { value: string; label: string }[];
   className?: string;
-}> = ({ value, onChange, allLabel, options, label = (v) => v, className = '' }) => (
+}> = ({ value, onChange, allLabel, options, className = '' }) => (
   <select value={value} onChange={(e) => onChange(e.target.value)} className={`${selectClass}${className}`}>
     <option value="ALL">{allLabel}</option>
     {options.map((o) => (
-      <option key={o} value={o}>
-        {label(o)}
+      <option key={o.value} value={o.value}>
+        {o.label}
       </option>
     ))}
   </select>
 );
 
-/** Bar pencarian + filter direktorat, perguruan tinggi, dan luaran. */
+/** Bar pencarian + filter program, direktorat, perguruan tinggi, dan luaran. */
 export const ProposalFilters: React.FC<{
   value: ProposalFilterState;
   onChange: (patch: Partial<ProposalFilterState>) => void;
   options?: ProposalFilterOptions;
   shownCount: number;
   totalCount: number;
-}> = ({ value, onChange, options, shownCount, totalCount }) => (
-  <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-    <div className="flex w-full flex-1 flex-wrap items-center gap-3 sm:w-auto">
-      <div className="relative w-full min-w-0 max-w-md flex-1 sm:min-w-[280px]">
-        <input
-          type="text"
-          placeholder="Cari judul, abstrak, peneliti, PT, program..."
-          value={value.search}
-          onChange={(e) => onChange({ search: e.target.value })}
-          className="w-full bg-white border border-slate-200 text-slate-800 text-base rounded-xl pl-9 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+}> = ({ value, onChange, options, shownCount, totalCount }) => {
+  // Filter program sesuai direktorat jika direktorat dipilih
+  const availablePrograms = React.useMemo(() => {
+    const list = options?.program ?? [];
+    if (!value.direktorat || value.direktorat === 'ALL') {
+      return list;
+    }
+    return list.filter((p) => p.direktorat === value.direktorat);
+  }, [options?.program, value.direktorat]);
+
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="flex w-full flex-1 flex-wrap items-center gap-3 sm:w-auto">
+        <div className="relative w-full min-w-0 max-w-md flex-1 sm:min-w-[280px]">
+          <input
+            type="text"
+            placeholder="Cari judul, abstrak, peneliti, PT, program..."
+            value={value.search}
+            onChange={(e) => onChange({ search: e.target.value })}
+            className="w-full bg-white border border-slate-200 text-slate-800 text-base rounded-xl pl-9 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+          />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3.5" />
+        </div>
+
+        <FilterSelect
+          value={value.program_id}
+          onChange={(program_id) => {
+            // Jika user memilih program tertentu, kita bisa sinkronkan direktorat jika program memiliki direktorat dan direktorat saat ini ALL
+            const selectedProg = options?.program?.find((p) => p.id === program_id);
+            if (selectedProg && value.direktorat === 'ALL' && selectedProg.direktorat) {
+              onChange({ program_id, direktorat: selectedProg.direktorat });
+            } else {
+              onChange({ program_id });
+            }
+          }}
+          allLabel="Semua Program"
+          options={availablePrograms.map((p) => ({ value: p.id, label: p.nama }))}
+          className=" max-w-[260px] truncate"
         />
-        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3.5" />
+
+        <FilterSelect
+          value={value.direktorat}
+          onChange={(direktorat) => {
+            // Jika direktorat berganti dan program saat ini tidak cocok dengan direktorat baru, reset program_id
+            if (value.program_id !== 'ALL' && direktorat !== 'ALL') {
+              const currentProg = options?.program?.find((p) => p.id === value.program_id);
+              if (currentProg && currentProg.direktorat !== direktorat) {
+                onChange({ direktorat, program_id: 'ALL' });
+                return;
+              }
+            }
+            onChange({ direktorat });
+          }}
+          allLabel="Semua Direktorat"
+          options={(options?.direktorat ?? []).map((d) => ({ value: d, label: d }))}
+        />
+        <FilterSelect
+          value={value.institusi}
+          onChange={(institusi) => onChange({ institusi })}
+          allLabel="Semua Perguruan Tinggi"
+          options={(options?.institusi ?? []).map((i) => ({ value: i, label: i }))}
+          className=" max-w-[240px]"
+        />
+        <FilterSelect
+          value={value.output}
+          onChange={(output) => onChange({ output })}
+          allLabel="Semua Luaran"
+          options={(options?.luaran ?? DEFAULT_LUARAN).map((o) => ({
+            value: o,
+            label: OUTPUT_LABELS[o as OutputType] ?? o,
+          }))}
+        />
       </div>
 
-      <FilterSelect
-        value={value.direktorat}
-        onChange={(direktorat) => onChange({ direktorat })}
-        allLabel="Semua Direktorat"
-        options={options?.direktorat ?? []}
-      />
-      <FilterSelect
-        value={value.institusi}
-        onChange={(institusi) => onChange({ institusi })}
-        allLabel="Semua Perguruan Tinggi"
-        options={options?.institusi ?? []}
-        className=" max-w-[240px]"
-      />
-      <FilterSelect
-        value={value.output}
-        onChange={(output) => onChange({ output })}
-        allLabel="Semua Luaran"
-        options={options?.luaran ?? DEFAULT_LUARAN}
-        label={(o) => OUTPUT_LABELS[o as OutputType] ?? o}
-      />
+      <div className="w-full text-sm font-semibold text-slate-500 sm:w-auto">
+        Menampilkan <strong className="text-slate-800">{shownCount}</strong> dari {totalCount} proposal
+      </div>
     </div>
-
-    <div className="w-full text-sm font-semibold text-slate-500 sm:w-auto">
-      Menampilkan <strong className="text-slate-800">{shownCount}</strong> dari {totalCount} proposal
-    </div>
-  </div>
-);
+  );
+};

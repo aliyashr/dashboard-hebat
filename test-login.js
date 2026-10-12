@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const prisma = require('./backend/src/config/prisma');
 
 async function test() {
-  const email = 'updater@lpdp.go.id';
+  const email = 'updater@gmail.com';
   const password = 'updater123';
 
   const user = await prisma.user.findUnique({ where: { email } });

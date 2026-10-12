@@ -18,6 +18,7 @@ import { getErrorMessage } from '../../lib/api';
 
 const INITIAL_FILTERS: ProposalFilterState = {
   search: '',
+  program_id: 'ALL',
   direktorat: 'ALL',
   institusi: 'ALL',
   output: 'ALL',
@@ -40,13 +41,14 @@ export const ProposalsPage: React.FC = () => {
   // Kembali ke halaman 1 setiap kali filter berubah
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, filters.direktorat, filters.institusi, filters.output]);
+  }, [debouncedSearch, filters.program_id, filters.direktorat, filters.institusi, filters.output]);
 
   const optionsQuery = useProposalFilterOptions();
   const summaryQuery = useProposalSummary();
 
   const listQuery = useProposals({
     search: debouncedSearch,
+    program_id: filters.program_id === 'ALL' ? undefined : filters.program_id,
     direktorat: filters.direktorat,
     institusi: filters.institusi,
     output: filters.output,

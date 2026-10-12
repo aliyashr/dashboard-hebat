@@ -5,9 +5,8 @@ import { Input } from '../../../components/ui/Input';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { getErrorMessage } from '../../../lib/api';
 import { useLoginMutation } from '../useLoginMutation';
-import { DemoAccounts } from './DemoAccounts';
 
-/** Kartu formulir login (email, kata sandi, akun demo). */
+/** Kartu formulir login (email dan kata sandi). */
 export const LoginForm: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,12 +21,6 @@ export const LoginForm: React.FC = () => {
     if (!cleanEmail) return setValidationError('Email / Username wajib diisi.');
     if (!password) return setValidationError('Kata sandi wajib diisi.');
     loginMutation.mutate({ email: cleanEmail, password });
-  };
-
-  const pickDemo = (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    setValidationError(null);
   };
 
   const errorMessage = validationError || (loginMutation.isError ? getErrorMessage(loginMutation.error) : null);
@@ -81,8 +74,6 @@ export const LoginForm: React.FC = () => {
           {pending ? 'Memverifikasi...' : 'Login'}
         </Button>
       </form>
-
-      <DemoAccounts onPick={pickDemo} />
     </div>
   );
 };

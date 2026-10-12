@@ -47,12 +47,18 @@ function buildProposalWhere(filters = {}) {
     tahun,
     operatorDirektorat,
   } = filters;
-  const where = { archivedAt: null };
+  const where = {
+    archivedAt: null,
+    program: { archivedAt: null },
+  };
   const andConditions = [];
 
   if (operatorDirektorat) {
     andConditions.push({
-      program: { direktorat: { equals: operatorDirektorat, mode: 'insensitive' } },
+      program: {
+        archivedAt: null,
+        direktorat: { equals: operatorDirektorat, mode: 'insensitive' },
+      },
     });
   }
 
@@ -442,22 +448,28 @@ async function getProposalDetail(proposalId, operatorDirektorat) {
  * Opsi dropdown filter yang berasal dari data nyata di database.
  */
 async function getProposalFilterOptions(operatorDirektorat) {
-  const programWhere = operatorDirektorat
-    ? { direktorat: { equals: operatorDirektorat, mode: 'insensitive' }, archivedAt: null }
-    : undefined;
+  const programWhere = {
+    archivedAt: null,
+    ...(operatorDirektorat && {
+      direktorat: { equals: operatorDirektorat, mode: 'insensitive' },
+    }),
+  };
   const institutionWhere = {
     proposals: {
       some: {
         archivedAt: null,
-        ...(operatorDirektorat && {
-          program: { direktorat: { equals: operatorDirektorat, mode: 'insensitive' } },
-        }),
+        program: {
+          archivedAt: null,
+          ...(operatorDirektorat && {
+            direktorat: { equals: operatorDirektorat, mode: 'insensitive' },
+          }),
+        },
       },
     },
   };
   const [programs, institutions, stages] = await Promise.all([
     prisma.program.findMany({
-      ...(programWhere && { where: programWhere }),
+      where: programWhere,
       select: { id: true, name: true, direktorat: true, tahunAnggaran: true },
       orderBy: { name: 'asc' },
     }),
