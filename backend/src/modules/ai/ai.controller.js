@@ -50,7 +50,7 @@ function forwardToAIService(path, payload) {
 
 async function handleAIChat(req, res) {
   try {
-    const { query, programId, proposalId, limitProposals } = req.body;
+    const { query, programId, proposalId, limitProposals, history } = req.body;
     if (!query || !query.trim()) {
       return res.status(400).json({ message: 'Query pertanyaan tidak boleh kosong.' });
     }
@@ -67,6 +67,7 @@ async function handleAIChat(req, res) {
       proposal_id: proposalId || null,
       include_proposals: true,
       limit_proposals: limitProposals || 10,
+      history: Array.isArray(history) ? history.slice(-6) : [],
     };
 
     const response = await forwardToAIService('/api/ai/chat', payload);

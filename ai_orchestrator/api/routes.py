@@ -31,7 +31,7 @@ def classify_intent(req: QueryRequest):
     - OUT_OF_SCOPE
     """
     try:
-        return LLMQueryPlanner.plan(req.query)
+        return LLMQueryPlanner.plan(req.query, history=req.history)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Gagal merencanakan kueri AI: {str(e)}")
 
@@ -41,7 +41,7 @@ def get_dynamic_context(req: QueryRequest):
     Mengambil data operasional real-time dari PostgreSQL dengan keamanan read-only & RBAC.
     """
     try:
-        classification = LLMQueryPlanner.plan(req.query)
+        classification = LLMQueryPlanner.plan(req.query, history=req.history)
         return ContextGatherer.gather_context(req, classification.parsed_params)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Gagal mengambil konteks database: {str(e)}")
@@ -63,12 +63,15 @@ def orchestrate_query(req: QueryRequest):
     mencari regulasi via RAG jika ada kendala, dan memformat prompt terstruktur.
     """
     try:
-        classification = LLMQueryPlanner.plan(req.query)
+        classification = LLMQueryPlanner.plan(req.query, history=req.history)
         context_data = ContextGatherer.gather_context(req, classification.parsed_params)
         
         retrieved_regulations = []
         if classification.triggers_rag:
-            retrieved_regulations = RAGService.retrieve_relevant_regulations(req.query, top_k=4)
+            search_target = (classification.parsed_params.search_query 
+                             if classification.parsed_params and classification.parsed_params.search_query 
+                             else req.query)
+            retrieved_regulations = RAGService.retrieve_relevant_regulations(search_target, top_k=4)
 
         formatted_context = ContextBuilder.build_llm_prompt_context(
             req=req,
@@ -105,19 +108,19 @@ def chat_with_qwen(req: QueryRequest):
     """
     try:
         # 1. LLM Semantic Query Planning & Parameter Dispatch
-        classification = LLMQueryPlanner.plan(req.query)
+        classification = LLMQueryPlanner.plan(req.query, history=req.history)
 
         # 2. Eksekusi Kueri Data Dinamis PostgreSQL berdasarkan Perintah LLM
         context_data = ContextGatherer.gather_context(req, classification.parsed_params)
 
         # 3. Ambil RAG Regulasi Otomatis via Semantic Dense Vector Search
-        # Untuk semua pertanyaan non-salam, cari regulasi relevan dari PostgreSQL (similarity >= 0.35)
-        is_greeting = classification.parsed_params and classification.parsed_params.is_greeting_only
+        # Hanya picu RAG jika kueri membutuhkan konsultasi regulasi, hukum, atau analisis kendala/SOP
         retrieved_regulations = []
-        if not is_greeting:
-            retrieved_regulations = RAGService.retrieve_relevant_regulations(req.query, top_k=4, min_similarity=0.35)
-            if retrieved_regulations:
-                classification.triggers_rag = True
+        if classification.triggers_rag:
+            search_target = (classification.parsed_params.search_query 
+                             if classification.parsed_params and classification.parsed_params.search_query 
+                             else req.query)
+            retrieved_regulations = RAGService.retrieve_relevant_regulations(search_target, top_k=3, min_similarity=0.35)
 
         # 4. Susun Context Prompt
         context_prompt = ContextBuilder.build_llm_prompt_context(

@@ -38,12 +38,15 @@ class RAGService:
         if not retrieved_docs:
             return "*(Tidak ada pasal regulasi spesifik yang relevan ditemukan di basis data)*"
 
-        lines = ["### 📜 DASAR REGULASI & KEPATUHAN HUKUM TERKAIT (RAG PGVECTOR):"]
+        lines = ["### DASAR REGULASI & KEPATUHAN HUKUM TERKAIT:"]
         for idx, doc in enumerate(retrieved_docs, 1):
             score = doc.get("similarity_score", 0.0)
             score_str = f" [Skor Relevansi: {score:.2f}]" if score else ""
+            content_snippet = doc.get("content", "").strip()
+            if len(content_snippet) > 400:
+                content_snippet = content_snippet[:400] + "..."
             lines.append(
                 f"{idx}. **[{doc.get('doc_name')}]** - *{doc.get('bab', '')} ({doc.get('pasal', '')})*{score_str}\n"
-                f"   > \"{doc.get('content', '').strip()}\""
+                f"   > \"{content_snippet}\""
             )
         return "\n".join(lines)

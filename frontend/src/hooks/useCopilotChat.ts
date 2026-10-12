@@ -45,8 +45,18 @@ export function useCopilotChat(programId?: string) {
     setIsLoading(true);
     setError(null);
 
+    // Siapkan riwayat percakapan sebelumnya (maksimum 6 turn terakhir)
+    const historyPayload = messages
+      .filter((m) => m.id !== 'greeting-1')
+      .slice(-6)
+      .map((m) => ({
+        role: (m.sender === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
+        content: m.text || m.structuredResponse?.conversational_answer || m.structuredResponse?.summary_headline || '',
+      }))
+      .filter((m) => Boolean(m.content));
+
     try {
-      const response = await askCopilot(trimmed, programId);
+      const response = await askCopilot(trimmed, programId, historyPayload);
       const botMsgId = `bot-${Date.now()}`;
       const botMsg: ChatMessage = {
         id: botMsgId,
@@ -69,7 +79,7 @@ export function useCopilotChat(programId?: string) {
     } finally {
       setIsLoading(false);
     }
-  }, [isLoading, programId]);
+  }, [isLoading, programId, messages]);
 
   const toggleOpen = useCallback(() => {
     setIsOpen((prev) => !prev);

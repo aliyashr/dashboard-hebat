@@ -20,6 +20,10 @@ class PriorityLevel(str, Enum):
     SEDANG = "SEDANG"
     RENDAH = "RENDAH"
 
+class ChatTurn(BaseModel):
+    role: str = Field(..., description="Peran dalam riwayat ('user' atau 'assistant')")
+    content: str = Field(..., description="Isi pesan")
+
 class QueryRequest(BaseModel):
     query: str = Field(..., description="Pertanyaan atau instruksi dari user")
     user_role: Optional[UserRole] = Field(default=UserRole.SUPERVISOR, description="Peran user login (SUPERVISOR, UPDATER, OPERATOR)")
@@ -28,6 +32,7 @@ class QueryRequest(BaseModel):
     proposal_id: Optional[str] = Field(default=None, description="ID spesifik proposal yang sedang dibuka (jika ada)")
     include_proposals: bool = Field(default=True, description="Apakah ingin menyertakan detail proposal kegiatan")
     limit_proposals: int = Field(default=10, description="Maksimum proposal yang diambil untuk konteks prompt")
+    history: List[ChatTurn] = Field(default_factory=list, description="Riwayat percakapan sebelumnya untuk menjaga konteks multi-turn")
 
 class ParsedQueryParameters(BaseModel):
     intent: IntentType = IntentType.PERTANYAAN_UMUM
@@ -35,6 +40,7 @@ class ParsedQueryParameters(BaseModel):
     target_program_keyword: Optional[str] = Field(default=None, description="Kata kunci nama program spesifik")
     target_proposal_keyword: Optional[str] = Field(default=None, description="Nama peneliti atau kata kunci judul riset")
     target_fase: Optional[str] = Field(default=None, description="BERJALAN, PERUMUSAN, SELESAI")
+    search_query: Optional[str] = Field(default=None, description="Kata kunci kontekstual untuk pencarian RAG regulasi")
     requires_rag: bool = Field(default=False, description="True jika butuh referensi undang-undang/hukum/SOP")
     requires_sla_analysis: bool = Field(default=False, description="True jika menanyakan keterlambatan/overdue/kendala")
     is_out_of_scope: bool = Field(default=False, description="True jika pertanyaan di luar domain")

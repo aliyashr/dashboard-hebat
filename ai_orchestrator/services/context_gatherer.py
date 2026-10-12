@@ -18,7 +18,10 @@ class ContextGatherer:
             dir_filter = parsed_params.target_directorate.upper()
 
         # 2. Ambil data program (bisa difilter per direktorat atau program keyword)
-        programs = cls._get_programs(dir_filter, req.program_id)
+        target_prog_kw = parsed_params.target_program_keyword if parsed_params else None
+        target_prop_kw = parsed_params.target_proposal_keyword if parsed_params else None
+
+        programs = cls._get_programs(dir_filter, req.program_id, target_prog_kw)
         
         # 3. Ambil jadwal tahapan & deteksi keterlambatan (SLA / Overdue)
         schedules = cls._get_stage_schedules(req.program_id, dir_filter)
@@ -26,7 +29,14 @@ class ContextGatherer:
         # 4. Ambil ringkasan proposal jika diminta
         proposals = []
         if req.include_proposals:
-            proposals = cls._get_proposals(req.program_id, req.proposal_id, dir_filter, req.limit_proposals)
+            proposals = cls._get_proposals(
+                program_id=req.program_id, 
+                proposal_id=req.proposal_id, 
+                direktorat=dir_filter, 
+                target_prog_kw=target_prog_kw,
+                target_prop_kw=target_prop_kw,
+                limit=req.limit_proposals
+            )
             
         # 5. Ambil riwayat log tahapan / catatan terkini
         stage_logs = cls._get_stage_logs(req.program_id, dir_filter)
@@ -43,7 +53,7 @@ class ContextGatherer:
         )
 
     @classmethod
-    def _get_programs(cls, direktorat: Optional[str], program_id: Optional[str]) -> List[Dict[str, Any]]:
+    def _get_programs(cls, direktorat: Optional[str], program_id: Optional[str], target_prog_kw: Optional[str] = None) -> List[Dict[str, Any]]:
         query = """
             SELECT 
                 p.id,
@@ -64,6 +74,10 @@ class ContextGatherer:
         if program_id:
             query += " AND p.id = %s"
             params.append(program_id)
+        elif target_prog_kw:
+            query += " AND (p.name ILIKE %s OR p.deskripsi ILIKE %s)"
+            params.append(f"%{target_prog_kw}%")
+            params.append(f"%{target_prog_kw}%")
         elif direktorat:
             query += " AND p.direktorat = %s"
             params.append(direktorat)
@@ -116,13 +130,23 @@ class ContextGatherer:
         return execute_readonly_query(query, tuple(params))
 
     @classmethod
-    def _get_proposals(cls, program_id: Optional[str], proposal_id: Optional[str], direktorat: Optional[str], limit: int) -> List[Dict[str, Any]]:
+    def _get_proposals(
+        cls, 
+        program_id: Optional[str], 
+        proposal_id: Optional[str], 
+        direktorat: Optional[str], 
+        target_prog_kw: Optional[str] = None,
+        target_prop_kw: Optional[str] = None,
+        limit: int = 10
+    ) -> List[Dict[str, Any]]:
         query = """
             SELECT 
                 prop.id,
                 prop."judulRiset",
                 prop."namaPeneliti",
                 prop."danaDisetujui"::float as dana_disetujui,
+                prop.abstrak,
+                p.id as program_id,
                 p.name as program_name,
                 p.direktorat,
                 pt.name as nama_institusi,
@@ -139,12 +163,22 @@ class ContextGatherer:
         if proposal_id:
             query += " AND prop.id = %s"
             params.append(proposal_id)
-        elif program_id:
-            query += " AND p.id = %s"
-            params.append(program_id)
-        elif direktorat:
-            query += " AND p.direktorat = %s"
-            params.append(direktorat)
+        else:
+            if program_id:
+                query += " AND p.id = %s"
+                params.append(program_id)
+            elif target_prog_kw:
+                query += " AND (p.name ILIKE %s OR p.deskripsi ILIKE %s)"
+                params.append(f"%{target_prog_kw}%")
+                params.append(f"%{target_prog_kw}%")
+            elif direktorat:
+                query += " AND p.direktorat = %s"
+                params.append(direktorat)
+
+            if target_prop_kw:
+                query += " AND (prop.\"judulRiset\" ILIKE %s OR prop.\"namaPeneliti\" ILIKE %s OR prop.abstrak ILIKE %s OR pt.name ILIKE %s)"
+                kw = f"%{target_prop_kw}%"
+                params.extend([kw, kw, kw, kw])
 
         query += " ORDER BY prop.\"danaDisetujui\" DESC LIMIT %s"
         params.append(limit)

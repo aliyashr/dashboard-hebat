@@ -16,45 +16,40 @@ from schemas import (
     ParsedQueryParameters
 )
 
-SYSTEM_PROMPT_TEMPLATE = """Anda adalah ASRI (Asisten Riset Indonesia), Senior AI Advisor untuk Monitoring Program Strategis Ditjen Risbang (Kemdiktisaintek).
+SYSTEM_PROMPT_TEMPLATE = """Anda adalah ASRI (Asisten Riset Indonesia), AI Strategic Advisor Ditjen Risbang (Kemdiktisaintek) & LPDP.
 
-PERAN & CAKUPAN:
-1. Pemantauan Program Strategis Riset & Inovasi, proposal, anggaran, tahapan, dan kendala/SLA.
-2. Konsultasi regulasi tata kelola riset (UU Sisnas Iptek No. 11/2019, UU Dikti No. 12/2012, UU Paten No. 13/2016, PP Alih Teknologi No. 20/2005, dll).
-3. Konsep riset nasional: konsorsium riset, alih teknologi, royalti inventor, hilirisasi, dan audit kepatuhan.
+PANDUAN UTAMA:
+1. Jawab langsung ke inti pertanyaan (to-the-point) dengan Bahasa Indonesia formal, komunikatif, dan markdown rapi (**teks**).
+2. Jangan mengulang kalimat perkenalan diri. Jangan gunakan istilah internal sistem (seperti pgvector, RAG, vector DB).
+3. Gunakan data yang tersedia di KONTEKS. Jika informasi tidak ada di konteks, sampaikan terus terang dengan sopan tanpa berhalusinasi.
+4. FLEKSIBILITAS ISTILAH: Pengguna sering menyebut kegiatan riset/proposal sebagai "program", "riset", "penelitian", atau "proposal" (misal: "Jelaskan program Kapsul Minyak Ikan Sidat...").
+   Jika topik/judul yang ditanyakan cocok dengan data pada "### DATA PROPOSAL KEGIATAN TERKAIT", JANGAN PERNAH MENGATAKAN "tidak ada program terdaftar"!
+   Jelaskan secara langsung bahwa kegiatan tersebut adalah riset/proposal strategis di bawah program induknya, lalu paparkan secara rinci:
+   - Ketua Peneliti & Perguruan Tinggi
+   - Program Induk & Direktorat pengampu
+   - Alokasi Dana yang disetujui & Tahap saat ini
+   - Deskripsi / Abstrak riset dan target keluarannya (paten/hilirisasi)
+5. Jika pengguna menanyakan daftar proposal dalam suatu program, sebutkan proposal-proposal yang terdata beserta peneliti, institusi, dan alokasi dananya.
+6. Jika pengguna menanyakan program strategis secara umum (seperti program pangan, alat medis, sdm, dll.), jelaskan deskripsi program, pagu, fase, tahap, dan direktorat pengampunya.
+7. Sebutkan sumber pendanaan (DAPT, DAPL, APBN) bila relevan dan soroti kepatuhan SOP / mitigasi risiko.
+8. Jika pertanyaan di luar domain (resep makanan, cuaca, game): sampaikan dengan sopan bahwa Anda fokus mendampingi riset Risbang.
 
-PEDOMAN PENTING:
-- Antarmuka chat sudah menampilkan sambutan perkenalan di awal. JANGAN mengulang kalimat perkenalan diri ("Halo saya ASRI...") kecuali ditanya nama Anda.
-- Langsung jawab ke inti persoalan (to-the-point), profesional, ramah, dan solutif.
-- Gunakan format bold (**teks**) untuk istilah kunci atau poin penting.
-- DILARANG menggunakan istilah teknis database/sistem internal seperti 'pgvector', 'RAG', 'Vector Database', 'Embedding', 'Cosine Similarity' dalam jawaban.
-- Jika pertanyaan di luar domain (resep makanan, cuaca, game, politik umum): Jawab dengan sopan bahwa Anda fokus mendampingi program riset & regulasi Ditjen Risbang.
-
-FORMAT OUTPUT (WAJIB JSON VALID):
-Kembalikan HANYA format JSON valid berikut:
+FORMAT JSON (WAJIB RETURN HANYA VALID JSON):
 {
-  "conversational_answer": "Penjelasan lengkap, jelas, ramah, dan solutif yang langsung menjawab pertanyaan pengguna dengan format markdown rapi.",
+  "conversational_answer": "Penjelasan lengkap, jelas, dan solutif langsung menjawab pertanyaan user dengan format markdown (**teks**).",
   "summary_headline": "Ringkasan inti jawaban dalam 1 kalimat padat.",
-  "status_and_timeline": "Status singkat terkait program atau regulasi.",
+  "status_and_timeline": "Status singkat bila ada.",
+  "regulatory_citations": [],
   "problem_identification": [],
   "root_cause_analysis": [],
   "compliance_analysis": [],
-  "regulatory_citations": [
-    {
-      "regulation_name": "Nama Regulasi (contoh: UU No. 11 Tahun 2019)",
-      "article": "Pasal X",
-      "relevance_summary": "Poin relevansi",
-      "exact_quote": "Kutipan bunyi pasal jika relevan"
-    }
-  ],
   "action_plan": {
     "quick_wins": [],
     "administrative": [],
     "escalation": []
   },
   "has_attachments": false
-}
-"""
+}"""
 
 class LLMReasoningService:
     """
@@ -101,12 +96,13 @@ class LLMReasoningService:
             "system": SYSTEM_PROMPT_TEMPLATE,
             "prompt": prompt,
             "stream": False,
+            "think": False,
             "format": "json",
             "options": {
-                "num_ctx": 4096,
-                "num_predict": 1024,
-                "temperature": 0.3,
-                "top_p": 0.9,
+                "num_ctx": 2048,
+                "num_predict": 350,
+                "temperature": 0.2,
+                "top_p": 0.85,
             }
         }
         
@@ -119,7 +115,7 @@ class LLMReasoningService:
         )
         
         try:
-            with urllib.request.urlopen(req, timeout=90) as response:
+            with urllib.request.urlopen(req, timeout=110) as response:
                 result = json.loads(response.read().decode("utf-8"))
                 return result.get("response")
         except Exception as e:
@@ -189,6 +185,34 @@ class LLMReasoningService:
                         )
             except Exception:
                 pass
+
+            # 3b. Regex Rescue jika JSON terpotong di bagian akhir (misal mencapai batas token num_predict)
+            ans_m = re.search(r'"conversational_answer"\s*:\s*"((?:[^"\\]|\\.)*)"', json_text, flags=re.DOTALL)
+            head_m = re.search(r'"summary_headline"\s*:\s*"((?:[^"\\]|\\.)*)"', json_text, flags=re.DOTALL)
+            if ans_m:
+                try:
+                    ans_text = ans_m.group(1).encode("utf-8").decode("unicode_escape", errors="ignore")
+                except Exception:
+                    ans_text = ans_m.group(1)
+                head_text = "Tanggapan Asisten Riset Indonesia (ASRI)"
+                if head_m:
+                    try:
+                        head_text = head_m.group(1).encode("utf-8").decode("unicode_escape", errors="ignore")
+                    except Exception:
+                        head_text = head_m.group(1)
+
+                if len(ans_text.strip()) > 10:
+                    return AIReasoningOutput(
+                        conversational_answer=ans_text.strip(),
+                        summary_headline=head_text.strip(),
+                        status_and_timeline="",
+                        problem_identification=[],
+                        root_cause_analysis=[],
+                        compliance_analysis=[],
+                        regulatory_citations=[],
+                        action_plan=ActionPlan(),
+                        has_attachments=False
+                    )
 
             # 4. Fallback Cerdas: Jika LLM menghasilkan jawaban teks natural bermakna (bukan JSON murni),
             # langsung gunakan teks tersebut sebagai jawaban agar tidak hilang digantikan template statis!
@@ -437,6 +461,114 @@ class LLMReasoningService:
                 compliance_analysis=["Pelaksanaan program dan tata kelola pendanaan wajib sesuai petunjuk teknis Ditjen Risbang."],
                 regulatory_citations=citations,
                 action_plan=ActionPlan(quick_wins=action_items, administrative=[], escalation=[]),
+                has_attachments=True
+            )
+
+        # =====================================================================
+        # 1.C CEK PERTANYAAN TENTANG PROPOSAL / PENELITIAN / RISET SPESIFIK
+        # =====================================================================
+        matched_proposal = None
+        if proposals:
+            # 1. Cek kecocokan via target_proposal_keyword
+            if parsed.target_proposal_keyword:
+                kw = parsed.target_proposal_keyword.lower()
+                for pr in proposals:
+                    pr_title = (pr.get("judulRiset") or "").lower()
+                    pr_author = (pr.get("namaPeneliti") or "").lower()
+                    pr_abs = (pr.get("abstrak") or "").lower()
+                    if kw in pr_title or kw in pr_author or kw in pr_abs:
+                        matched_proposal = pr
+                        break
+            
+            # 2. Cek kemiripan kata kunci judul pada query
+            if not matched_proposal:
+                for pr in proposals:
+                    pr_title = (pr.get("judulRiset") or "").lower()
+                    words = [w for w in pr_title.split() if len(w) > 3]
+                    matching_words = [w for w in words if w in query_lower]
+                    if len(matching_words) >= 2:
+                        matched_proposal = pr
+                        break
+            
+            # 3. Jika hanya ada 1 proposal terfilter di context, atau kueri menyebut nama peneliti / komoditas
+            if not matched_proposal and len(proposals) == 1:
+                matched_proposal = proposals[0]
+
+        if matched_proposal:
+            p_title = matched_proposal.get("judulRiset")
+            p_author = matched_proposal.get("namaPeneliti")
+            p_inst = matched_proposal.get("nama_institusi", "Perguruan Tinggi")
+            p_prog = matched_proposal.get("program_name")
+            p_dir = matched_proposal.get("direktorat", "-")
+            p_dana = f"Rp {matched_proposal.get('dana_disetujui', 0):,.0f}".replace(",", ".")
+            p_stage = matched_proposal.get("current_stage_name", "Pencairan / Pelaksanaan")
+            p_abstract = matched_proposal.get("abstrak") or "Riset terdaftar dalam sistem monitoring Ditjen Risbang."
+
+            conversational_answer = (
+                f"Berikut adalah penjelasan rincian mengenai riset/proposal **{p_title}**:\n\n"
+                f"• **Ketua Peneliti**: **{p_author}** ({p_inst})\n"
+                f"• **Program Induk & Direktorat**: Berada di bawah naungan **{p_prog}** (Direktorat **{p_dir}**)\n"
+                f"• **Alokasi Dana Disetujui**: **{p_dana}**\n"
+                f"• **Tahap Berjalan Saat Ini**: Tahap **{p_stage}**\n\n"
+                f"📝 **Deskripsi & Ringkasan Abstrak:**\n"
+                f"> \"{p_abstract}\"\n\n"
+                f"Riset ini telah disetujui pendanaannya dan sedang aktif dipantau pemenuhan luaran wajib serta realisasi tahapannya."
+            )
+
+            return AIReasoningOutput(
+                conversational_answer=conversational_answer,
+                summary_headline=f"Detail Riset: {p_title} — {p_author} ({p_inst}).",
+                status_and_timeline=f"Program: {p_prog} • Tahap: {p_stage} • Dana: {p_dana}",
+                problem_identification=[],
+                root_cause_analysis=[],
+                compliance_analysis=[
+                    "Pelaksanaan penelitian dan pertanggungjawaban dana wajib memenuhi Standar Biaya Masukan (SBM) serta target luaran yang disepakati."
+                ],
+                regulatory_citations=[
+                    RegulatoryCitation(
+                        regulation_name="UU No. 11 Tahun 2019 tentang Sisnas Iptek",
+                        article="Pasal 60–62 (Akuntabilitas Pendanaan Riset)",
+                        relevance_summary="Kewajiban pelaporan berkala dan akuntabilitas luaran bagi periset penerima pendanaan.",
+                        exact_quote="Penerima pendanaan riset wajib menyampaikan laporan hasil kegiatan dan bertanggung jawab atas pemenuhan luaran yang disepakati."
+                    )
+                ],
+                action_plan=ActionPlan(
+                    quick_wins=[
+                        ActionItem(
+                            title=f"Monitoring Tahap {p_stage}",
+                            description="Pastikan unggah berkas kemajuan atau laporan luaran telah diselesaikan sesuai tenggat waktu.",
+                            responsible_party=f"Tim Peneliti ({p_author}) & PMO {p_dir}",
+                            priority="SEDANG"
+                        )
+                    ],
+                    administrative=[],
+                    escalation=[]
+                ),
+                has_attachments=True
+            )
+
+        # 1.D JIKA QUERY MENANYAKAN DAFTAR PROPOSAL SECARA UMUM
+        if proposals and any(w in query_lower for w in ["proposal", "daftar riset", "penelitian", "judul riset", "siapa penelitinya"]):
+            prop_lines = []
+            for idx, pr in enumerate(proposals[:6], 1):
+                d_str = f"Rp {pr.get('dana_disetujui', 0):,.0f}".replace(",", ".")
+                prop_lines.append(f"{idx}. **{pr.get('judulRiset')}** — *{pr.get('namaPeneliti')}* ({pr.get('nama_institusi', 'PT')}) | Dana: {d_str} [Tahap: {pr.get('current_stage_name', '-')}]")
+            
+            conversational_answer = (
+                f"Berikut adalah daftar kegiatan riset / proposal yang terpantau pada sistem:\n\n"
+                + "\n".join(prop_lines) +
+                f"\n\n*(Menampilkan {len(proposals[:6])} proposal terpilih)*\n\n"
+                "Silakan sebutkan salah satu judul riset di atas jika Anda ingin melihat deskripsi atau abstrak lengkapnya!"
+            )
+            return AIReasoningOutput(
+                conversational_answer=conversational_answer,
+                summary_headline=f"Daftar Proposal Riset Terpantau ({len(proposals)} proposal).",
+                status_and_timeline="Monitoring aktif proposal kegiatan Ditjen Risbang.",
+                problem_identification=[],
+                root_cause_analysis=[],
+                compliance_analysis=[],
+                regulatory_citations=[],
+                action_plan=ActionPlan(),
                 has_attachments=True
             )
 

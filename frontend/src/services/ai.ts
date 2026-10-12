@@ -54,10 +54,16 @@ export interface ChatMessage {
   intent?: string;
 }
 
-export async function askCopilot(query: string, programId?: string): Promise<AIChatResponse> {
+export interface HistoryTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export async function askCopilot(query: string, programId?: string, history?: HistoryTurn[]): Promise<AIChatResponse> {
   const { data } = await api.post<AIChatResponse>('/ai/chat', {
     query,
     programId: programId || null,
+    history: history || [],
   });
   return data;
 }

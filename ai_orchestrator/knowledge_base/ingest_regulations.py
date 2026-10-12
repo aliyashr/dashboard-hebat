@@ -36,7 +36,9 @@ def run_ingestion():
     all_chunks = []
     for file_path in doc_files:
         doc_name = file_path.stem.replace("_", " ")
-        if "UU" in file_path.stem or "Undang" in file_path.stem:
+        if file_path.stem.startswith("0") or "aturan" in file_path.stem or "glosarium" in file_path.stem or "siklus" in file_path.stem or "metrik" in file_path.stem:
+            category = "Panduan & Glosarium Risbang"
+        elif "UU" in file_path.stem or "Undang" in file_path.stem:
             category = "Undang-Undang"
         elif "PP" in file_path.stem.upper() or "pp-" in file_path.stem:
             category = "Peraturan Pemerintah"
