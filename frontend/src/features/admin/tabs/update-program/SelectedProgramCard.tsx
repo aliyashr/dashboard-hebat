@@ -130,6 +130,7 @@ export const SelectedProgramCard: React.FC<{
               <Upload className="h-4 w-4" />
               Rilis Program
             </button>
+        </div>
       </div>
 
       {actionsOpen && (
