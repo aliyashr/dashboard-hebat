@@ -45,9 +45,22 @@ function buildProposalWhere(filters = {}) {
     institusi,
     output,
     tahun,
+    operatorDirektorat,
   } = filters;
-  const where = { archivedAt: null };
+  const where = {
+    archivedAt: null,
+    program: { archivedAt: null },
+  };
   const andConditions = [];
+
+  if (operatorDirektorat) {
+    andConditions.push({
+      program: {
+        archivedAt: null,
+        direktorat: { equals: operatorDirektorat, mode: 'insensitive' },
+      },
+    });
+  }
 
   // Filter: search (Global Search dengan operator OR case-insensitive)
   if (search && search.trim()) {
@@ -333,13 +346,19 @@ async function getProposalsList(queryParams = {}) {
  * 3. GET /api/proposals/:id/detail
  * Menyajikan seluruh informasi spesifik dari satu proposal (informasi umum & tahapan)
  */
-async function getProposalDetail(proposalId) {
+async function getProposalDetail(proposalId, operatorDirektorat) {
   if (!proposalId) {
     throw badRequest('Proposal ID wajib disertakan.');
   }
 
   const proposal = await prisma.proposal.findFirst({
-    where: { id: proposalId, archivedAt: null },
+    where: {
+      id: proposalId,
+      archivedAt: null,
+      ...(operatorDirektorat && {
+        program: { direktorat: { equals: operatorDirektorat, mode: 'insensitive' } },
+      }),
+    },
     include: {
       program: true,
       perguruanTinggi: true,
@@ -428,14 +447,34 @@ async function getProposalDetail(proposalId) {
  * 4. GET /api/proposals/filters
  * Opsi dropdown filter yang berasal dari data nyata di database.
  */
-async function getProposalFilterOptions() {
+async function getProposalFilterOptions(operatorDirektorat) {
+  const programWhere = {
+    archivedAt: null,
+    ...(operatorDirektorat && {
+      direktorat: { equals: operatorDirektorat, mode: 'insensitive' },
+    }),
+  };
+  const institutionWhere = {
+    proposals: {
+      some: {
+        archivedAt: null,
+        program: {
+          archivedAt: null,
+          ...(operatorDirektorat && {
+            direktorat: { equals: operatorDirektorat, mode: 'insensitive' },
+          }),
+        },
+      },
+    },
+  };
   const [programs, institutions, stages] = await Promise.all([
     prisma.program.findMany({
+      where: programWhere,
       select: { id: true, name: true, direktorat: true, tahunAnggaran: true },
       orderBy: { name: 'asc' },
     }),
     prisma.perguruanTinggi.findMany({
-      where: { proposals: { some: { archivedAt: null } } },
+      where: institutionWhere,
       select: { name: true },
       orderBy: { name: 'asc' },
     }),

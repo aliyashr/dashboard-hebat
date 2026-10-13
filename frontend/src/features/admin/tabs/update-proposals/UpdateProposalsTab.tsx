@@ -18,6 +18,7 @@ import { ConfirmModal } from '../../../../components/ui/ConfirmModal';
 import { BulkActionBar } from './BulkActionBar';
 import { ProposalProgressTable } from './ProposalProgressTable';
 import { useProposalProgressActions } from './useProposalProgressActions';
+import { AdminBlueHeader } from '../../components/AdminBlueHeader';
 
 /** Tab 4: pindah tahap proposal (massal/individual) dan status pencairan dana. */
 export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => {
@@ -190,25 +191,21 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
             <div>
               <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
                 <Layers className="h-5 w-5 text-blue-600" />
-                Update Massal & Individual Progres Proposal (
-                {proposalStages.length} Tahapan)
+                Update Massal &amp; Individual Progres Proposal ({proposalStages.length} Tahapan)
               </h3>
-
               <p className="mt-0.5 text-xs text-slate-500">
-                Pilih program, centang proposal, lalu pindahkan tahap atau ubah
-                status pencairan dana.
+                Pilih program, centang proposal, lalu pindahkan tahap atau ubah status pencairan dana.
               </p>
             </div>
-
-            <button
-              type="button"
-              onClick={handleBackToProgramSelection}
-              className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 sm:self-auto"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Pilih Program Lain
-            </button>
-        </div>
+              <button
+                type="button"
+                onClick={handleBackToProgramSelection}
+                className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 sm:self-auto"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Pilih Program Lain
+              </button>
+          </div>
         )}
         {/* =========================
             PEMILIHAN PROGRAM
@@ -218,35 +215,10 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
             aria-label="Pilih program untuk update proposal atau lihat semua"
             className="space-y-3"
           >
-            <div>
-              <h4 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-                <Clock className="h-5 w-5 text-blue-600" />
-                Pilih Program untuk Update Proposal
-              </h4>
-
-              <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                Pilih program, lalu kelola detail dan tahapan proposalnya.
-              </p>
-            </div>
-
-            {/* Semua Proposal — selalu paling atas */}
-            <button
-              type="button"
-              onClick={handleSelectAllProposals}
-              className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4 text-left transition-all hover:border-blue-400/60 hover:bg-gradient-to-r hover:from-blue-900/10 hover:via-blue-800/10 hover:to-blue-700/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-            >
-              <span className="min-w-0">
-                <span className="block text-base font-extrabold text-slate-900 transition-colors group-hover:text-blue-900">
-                  Semua Proposal
-                </span>
-
-                <span className="mt-1 block text-xs text-slate-500">
-                  Lihat dan kelola seluruh proposal tanpa memilih program
-                </span>
-              </span>
-
-              <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-700" />
-            </button>
+            <AdminBlueHeader
+              title={<span className="flex items-center gap-2"><Clock className="h-5 w-5 shrink-0 text-white" />Pilih Program untuk Update Proposal</span>}
+              description="Pilih program, lalu kelola detail dan tahapan proposalnya."
+            />
 
             {/* Pencarian program */}
             <label className="relative block">
@@ -262,6 +234,23 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
                 className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
               />
             </label>
+
+            {/* Semua Proposal */}
+            <button
+              type="button"
+              onClick={handleSelectAllProposals}
+              className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-blue-200 bg-[#f8fafc] bg-gradient-to-r px-5 py-4 text-left shadow-sm transition hover:from-blue-900/95 hover:via-blue-800/90 hover:to-blue-700/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              <span className="min-w-0">
+                <span className="block text-base font-bold text-blue-950 transition-colors group-hover:text-white">
+                  Semua Proposal
+                </span>
+                <span className="mt-1 block text-xs text-slate-600 transition-colors group-hover:text-blue-100">
+                  Lihat dan kelola seluruh proposal tanpa memilih program
+                </span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-blue-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
+            </button>
 
             <div className="flex items-center justify-between text-xs text-slate-500">
               <span className="font-semibold">Program aktif</span>
@@ -279,25 +268,25 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
                     key={program.id}
                     type="button"
                     onClick={() => handleSelectProgram(program.id)}
-                    className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-blue-200 bg-gradient-to-r from-blue-900/95 via-blue-800/90 to-blue-700/85 px-4 py-3 text-left text-white shadow-sm transition hover:from-blue-900 hover:via-blue-800 hover:to-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-blue-200 bg-[#f8fafc] bg-gradient-to-r px-4 py-3 text-left text-blue-950 shadow-sm transition hover:from-blue-900/95 hover:via-blue-800/90 hover:to-blue-700/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-base font-extrabold text-white">
+                      <span className="block truncate text-base font-bold text-blue-950 transition-colors group-hover:text-white">
                         {program.nama_program}
                       </span>
 
-                      <span className="mt-1 block text-xs text-white/80">
+                      <span className="mt-1 block text-xs text-slate-600 transition-colors group-hover:text-blue-100">
                         {program.direktorat}{' '}
                         <span aria-hidden="true">·</span>{' '}
                         {program.sumber_dana}{' '}
                       </span>
 
-                      <span className="mt-1 block truncate text-white text-white/100">
+                      <span className="mt-1 block truncate text-xs text-slate-600 transition-colors group-hover:text-blue-100">
                         {program.total_proposal_count ?? 0} proposal
                       </span>
                     </span>
 
-                    <ArrowRight className="h-4 w-4 shrink-0 text-white/50 transition group-hover:translate-x-0.5 group-hover:text-white/100" />
+                    <ArrowRight className="h-4 w-4 shrink-0 text-blue-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
                   </button>
                 ))}
               </div>
@@ -310,21 +299,16 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
             ========================= */}
         {hasSelectedTarget && (
           <>
-            <div className="rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-900/95 via-blue-800/90 to-blue-700/85 px-5 py-4 text-white shadow-sm">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-blue-200">
-                {showAllProposals
-                  ? 'SEMUA PROPOSAL'
-                  : 'PROGRAM TERPILIH'}
-              </div>
-
-              <div className="mt-1 text-base font-extrabold">
+            <div className="relative isolate overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] px-5 py-4 text-white shadow-md">
+              <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/5 blur-xl" />
+              <div aria-hidden="true" className="pointer-events-none absolute right-10 top-1/2 h-36 w-36 -translate-y-1/2 rounded-full border border-white/10 bg-white/5" />
+              <h4 className="relative break-words text-lg font-extrabold">
                 {showAllProposals
                   ? 'Seluruh Proposal'
                   : selectedProgram?.nama_program}
-              </div>
-
+              </h4>
               {!showAllProposals && selectedProgram && (
-                <div className="mt-1 text-xs text-blue-100">
+                <div className="relative mt-2 text-xs text-blue-100">
                   {selectedProgram.direktorat} · {selectedProgram.sumber_dana}
                 </div>
               )}

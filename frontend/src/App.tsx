@@ -67,7 +67,7 @@ export const App: React.FC = () => {
 
       <Route
         element={
-          <ProtectedRoute allowedRoles={['SUPERVISOR', 'UPDATER']} />
+          <ProtectedRoute allowedRoles={['SUPERVISOR', 'UPDATER', 'OPERATOR']} />
         }
       >
         <Route

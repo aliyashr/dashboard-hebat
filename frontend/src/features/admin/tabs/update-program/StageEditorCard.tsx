@@ -24,6 +24,7 @@ export const StageEditorCard: React.FC<{ stage: ProgramStage; today: string; act
         dotClass={styles.dot}
         badgeClass={styles.badge}
         badgeLabel={styles.label}
+        onResetActual={() => actions.setActualEnd(stage, null)}
         onDeleteCustom={() => actions.deleteCustom(stage)}
       />
       <StageDateFields

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Save } from 'lucide-react';
 import { formatRupiah } from '../../../../lib/format';
+import { RESEARCH_CATEGORY_BADGE } from '../../../../lib/categoryBadge';
 import type { PreviewRow } from './excelProposals';
 
 const HEADERS = ['Judul Riset & Ringkasan', 'Peneliti', 'Perguruan Tinggi', 'Dana', 'Luaran / Bidang'];
@@ -50,7 +51,7 @@ export const ProposalPreviewTable: React.FC<{
               <td className="p-3 font-bold text-slate-900 whitespace-nowrap">{formatRupiah(row.dana)}</td>
               <td className="p-3 space-y-1">
                 <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-[10px]">{row.luaran}</span>
-                {row.bidang && <div className="text-[10px] text-slate-500">{row.bidang}</div>}
+                {row.bidang && <div className={`inline-flex rounded px-2 py-0.5 text-[10px] font-bold ${RESEARCH_CATEGORY_BADGE}`}>{row.bidang}</div>}
               </td>
             </tr>
           ))}

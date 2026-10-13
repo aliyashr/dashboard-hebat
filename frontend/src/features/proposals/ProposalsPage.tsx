@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { ErrorState } from '../../components/ui/QueryState';
 import { useProposalFilterOptions, useProposals, useProposalSummary } from '../../hooks/queries';
@@ -18,13 +19,30 @@ import { getErrorMessage } from '../../lib/api';
 
 const INITIAL_FILTERS: ProposalFilterState = {
   search: '',
+  program_id: 'ALL',
   direktorat: 'ALL',
   institusi: 'ALL',
   output: 'ALL',
 };
 
 export const ProposalsPage: React.FC = () => {
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [searchParams] = useSearchParams();
+  const [filters, setFilters] = useState<ProposalFilterState>(() => ({
+    ...INITIAL_FILTERS,
+    program_id: searchParams.get('program_id') || INITIAL_FILTERS.program_id,
+    direktorat: searchParams.get('direktorat') || INITIAL_FILTERS.direktorat,
+  }));
+
+  useEffect(() => {
+    if (window.location.hash !== '#proposal-directory') return;
+
+    requestAnimationFrame(() => {
+      document.getElementById('proposal-directory')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    });
+  }, []);
 
   const updateFilters = (patch: Partial<ProposalFilterState>) =>
     setFilters((f) => ({ ...f, ...patch }));
@@ -40,13 +58,14 @@ export const ProposalsPage: React.FC = () => {
   // Kembali ke halaman 1 setiap kali filter berubah
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, filters.direktorat, filters.institusi, filters.output]);
+  }, [debouncedSearch, filters.program_id, filters.direktorat, filters.institusi, filters.output]);
 
   const optionsQuery = useProposalFilterOptions();
   const summaryQuery = useProposalSummary();
 
   const listQuery = useProposals({
     search: debouncedSearch,
+    program_id: filters.program_id === 'ALL' ? undefined : filters.program_id,
     direktorat: filters.direktorat,
     institusi: filters.institusi,
     output: filters.output,
@@ -78,15 +97,6 @@ export const ProposalsPage: React.FC = () => {
         )}
 
         <div className="font-scale-up">
-          <div className="mb-6">
-            <h1 className="text-xxl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-              Direktori Proposal Penelitian
-            </h1>
-            <p className="text-s text-slate-500 mt-1">
-              Lihat ringkasan kegiatan penelitian dan daftar proposal penelitian
-            </p>
-          </div>
-
           {/* 1. Ringkasan */}
           <section className="space-y-4">
 
@@ -103,7 +113,7 @@ export const ProposalsPage: React.FC = () => {
               isLoading={summaryQuery.isLoading}
             />
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.1fr)]">
               <FinancialStatsCard keuangan={summary?.keuangan} />
               <StageStatusCard
                 stages={summary?.stage_stats ?? []}
@@ -114,7 +124,7 @@ export const ProposalsPage: React.FC = () => {
         </div>
 
         {/* 2. Direktori proposal */}
-        <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
+        <section id="proposal-directory" className="mt-4 scroll-mt-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
 
           <ProposalFilters
             value={filters}
@@ -124,18 +134,20 @@ export const ProposalsPage: React.FC = () => {
             totalCount={summary?.top_stats.total_proposal ?? 0}
           />
 
-          <ProposalTable
-            proposals={listQuery.data?.data ?? []}
-            firstRowNumber={(page - 1) * PAGE_SIZE + 1}
-            isLoading={listQuery.isLoading}
-            isRefreshing={listQuery.isFetching && !listQuery.isLoading}
-            error={listQuery.error}
-            onRetry={() => listQuery.refetch()}
-            onOpen={setSelectedProposal}
-            page={meta?.current_page ?? page}
-            totalPages={meta?.total_pages ?? 0}
-            onPageChange={setPage}
-          />
+          <div className="font-scale-up">
+            <ProposalTable
+              proposals={listQuery.data?.data ?? []}
+              firstRowNumber={(page - 1) * PAGE_SIZE + 1}
+              isLoading={listQuery.isLoading}
+              isRefreshing={listQuery.isFetching && !listQuery.isLoading}
+              error={listQuery.error}
+              onRetry={() => listQuery.refetch()}
+              onOpen={setSelectedProposal}
+              page={meta?.current_page ?? page}
+              totalPages={meta?.total_pages ?? 0}
+              onPageChange={setPage}
+            />
+          </div>
         </section>
 
         {selectedProposal && (

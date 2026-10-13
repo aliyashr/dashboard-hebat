@@ -8,7 +8,7 @@ const COLUMNS: { label: string; className?: string }[] = [
   { label: 'Nama Program' },
   { label: 'Direktorat' },
   { label: 'Sumber Dana' },
-  { label: 'Total Anggaran' },
+  { label: 'Total Anggaran', className: 'whitespace-nowrap' },
   { label: 'Status' },
   { label: 'Progress', className: 'w-28' },
   { label: 'Aksi', className: 'text-center' },
@@ -39,10 +39,13 @@ export const ProgramTable: React.FC<{
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-sm">
+          <thead className="bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] text-white font-bold uppercase tracking-wider text-xs sm:text-sm">
             <tr>
               {COLUMNS.map((col) => (
-                <th key={col.label} className={`px-4 py-3.5${col.className ? ` ${col.className}` : ''}`}>
+                <th
+                  key={col.label}
+                  className={`px-4 py-3.5 text-white font-bold${col.className ? ` ${col.className}` : ''}`}
+                >
                   {col.label}
                 </th>
               ))}
@@ -50,7 +53,14 @@ export const ProgramTable: React.FC<{
           </thead>
           <tbody className="divide-y divide-slate-100">
             {showRows
-              ? programs.map((prog, index) => <ProgramTableRow key={prog.id} program={prog} index={index} onOpen={onOpen} />)
+              ? programs.map((prog, index) => (
+                  <ProgramTableRow
+                    key={prog.id}
+                    program={prog}
+                    index={index}
+                    onOpen={onOpen}
+                  />
+                ))
               : stateRow}
           </tbody>
         </table>

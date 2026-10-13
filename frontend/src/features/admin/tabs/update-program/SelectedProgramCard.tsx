@@ -3,10 +3,11 @@ import {
   Pencil,
   PlusCircle,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { formatRupiah } from '../../../../lib/format';
-import type { ProgramListItem } from '../../../../types/api';
+import type { ProgramListItem, ProgramStage } from '../../../../types/api';
 
 const Meta: React.FC<{
   label: string;
@@ -21,10 +22,13 @@ const Meta: React.FC<{
 /** Ringkasan program terpilih + tombol edit/hapus + indikator overdue. */
 export const SelectedProgramCard: React.FC<{
   program: ProgramListItem;
+  stages: ProgramStage[];
   onEdit: () => void;
+  onRelease: () => void;
+  canRelease: boolean;
   onInsertCustomStage: () => void;
   onDelete: () => void;
-}> = ({ program, onEdit, onInsertCustomStage, onDelete }) => {
+}> = ({ program, stages, onEdit, onRelease, canRelease, onInsertCustomStage, onDelete }) => {
   const [actionsOpen, setActionsOpen] = useState(false);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const firstActionRef = useRef<HTMLButtonElement>(null);
@@ -45,28 +49,43 @@ export const SelectedProgramCard: React.FC<{
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [actionsOpen]);
 
-  const posisi = program.tahap_aktif
-    ? `Tahap ${program.tahap_aktif.nomor} / ${program.total_tahapan}`
-    : '-';
+  const completedStageCount = stages.filter((stage) => Boolean(stage.actual_end)).length;
+  const posisi = stages.length
+    ? `${completedStageCount} / ${stages.length}`
+    : program.tahap_aktif
+      ? `${program.tahapan_selesai} / ${program.total_tahapan}`
+      : '-';
 
   const meta: [string, string, React.ReactNode][] = [
-    ['Direktorat', 'text-blue-200', program.direktorat],
-    ['Sumber Dana', 'text-blue-200', program.sumber_dana],
-    ['Anggaran', 'text-blue-200', formatRupiah(program.total_anggaran)],
-    ['Posisi', 'text-blue-200', posisi],
-    ['Progress', 'text-blue-200', `${program.progress_percentage}%`],
-    ['Status', 'text-blue-200', program.status],
+    ['Direktorat', 'text-white', program.direktorat],
+    ['Sumber Dana', 'text-white', program.sumber_dana],
+    ['Anggaran', 'text-white', formatRupiah(program.total_anggaran)],
+    ['Posisi', 'text-white', posisi],
+    ['Progress', 'text-white', `${program.progress_percentage}%`],
   ];
 
   return (
-    <div className="space-y-3">
-      <div className= "rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-900/95 via-blue-800/90 to-blue-700/85 px-5 py-4 text-white shadow-sm2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h4 className="font-extrabold text-l text-white">
+    <div>
+      <div className="relative isolate overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] px-5 py-7 text-white shadow-md">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/5 blur-xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute right-10 top-1/2 h-36 w-36 -translate-y-1/2 rounded-full border border-white/10 bg-white/5" />
+        <div className="relative flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h4 className="min-w-0 break-words text-lg font-extrabold">
             {program.nama_program}
           </h4>
+          <span className={`inline-flex shrink-0 items-center rounded-lg border px-3 py-1 text-xs font-bold ${
+            program.is_overdue
+              ? 'border-red-200 bg-red-100 text-red-800'
+              : 'border-green-200 bg-green-100 text-green-800'
+          }`}>
+            {program.is_overdue ? 'Overdue' : 'On-Track'}
+          </span>
+        </div>
+        <div className="relative mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold text-white/90">Status: {program.status}</p>
 
-          <div className="text-xs text-white flex flex-wrap items-center gap-3 mt-1">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] text-white/80">
             {meta.map(([label, valueClass, value], i) => (
               <React.Fragment key={label}>
                 {i > 0 && <span>•</span>}
@@ -78,19 +97,30 @@ export const SelectedProgramCard: React.FC<{
           </div>
         </div>
 
-        {/* Area kanan: status di atas, tombol aksi di bawah */}
-        <div className="flex w-full shrink-0 flex-col items-stretch sm:w-auto sm:items-end">
-          <button
-            type="button"
-            ref={editButtonRef}
-            onClick={() => setActionsOpen(true)}
-            aria-haspopup="dialog"
-            className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-blue-300 bg-white px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-50 cursor-pointer sm:w-auto"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-            Edit
-          </button>
+        <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
+            <button
+              type="button"
+              ref={editButtonRef}
+              onClick={() => setActionsOpen(true)}
+              aria-haspopup="dialog"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/70 bg-white px-3.5 py-2 text-sm font-semibold text-blue-800 transition hover:bg-blue-50"
+            >
+              <Pencil className="h-4 w-4" />
+              Edit Detail
+            </button>
+            <button
+              type="button"
+              onClick={onRelease}
+              disabled={!canRelease}
+              className={canRelease
+                ? 'inline-flex items-center gap-1.5 rounded-lg bg-[#f59e0b] px-4 py-2 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-[#d97706]'
+                : 'inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-400'}
+            >
+              <Upload className="h-4 w-4" />
+              Rilis Program
+            </button>
         </div>
+      </div>
       </div>
 
       {actionsOpen && (
@@ -108,7 +138,7 @@ export const SelectedProgramCard: React.FC<{
           >
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <h3 id="program-actions-title" className="text-base font-extrabold text-slate-900">
-                Aksi Program
+                Edit Detail Program
               </h3>
               <button
                 type="button"
@@ -130,7 +160,7 @@ export const SelectedProgramCard: React.FC<{
                 className="inline-flex min-h-11 w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-bold text-slate-800 transition hover:bg-slate-50"
               >
                 <Pencil className="h-4 w-4 text-blue-700" />
-                Edit Detail
+                Edit Detail Program
               </button>
               <button
                 type="button"

@@ -24,7 +24,7 @@ export const OperatorProgramStatusCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">{directorate}</p>
-          <h3 className="mt-1 text-base font-extrabold text-slate-900">Komposisi Status Program</h3>
+          <h3 className="mt-1 text-lg font-extrabold text-slate-900 sm:text-xl">Komposisi Status Program</h3>
         </div>
         <div className="rounded-lg bg-slate-50 px-3 py-2 text-right">
           <p className="text-[9px] font-bold uppercase tracking-wide text-slate-500">Total program</p>
@@ -66,12 +66,12 @@ export const OperatorProgramStatusCard: React.FC<{
                   className="min-w-0 rounded-lg px-1 py-2 text-left transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:px-2"
                   aria-label={`Tampilkan ${count} program berstatus ${item.label}`}
                 >
-                  <span className="flex min-w-0 items-center gap-1.5 text-[10px] font-semibold text-slate-600 sm:text-xs">
+                  <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-slate-600 sm:text-sm">
                     <span className={`h-2 w-2 shrink-0 rounded-full ${item.color}`} aria-hidden="true" />
                     <span className="truncate">{item.label}</span>
                   </span>
-                  <span className="mt-1 block text-base font-extrabold tabular-nums text-slate-900 sm:text-lg">{count}</span>
-                  <span className="block text-[9px] font-medium tabular-nums text-slate-500 sm:text-[10px]">{percentage.toFixed(1)}%</span>
+                  <span className="mt-1 block text-lg font-extrabold tabular-nums text-slate-900 sm:text-xl">{count}</span>
+                  <span className="block text-[10px] font-medium tabular-nums text-slate-500 sm:text-xs">{percentage.toFixed(1)}%</span>
                 </button>
               );
             })}

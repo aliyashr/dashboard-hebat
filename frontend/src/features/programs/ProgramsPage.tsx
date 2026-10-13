@@ -151,21 +151,6 @@ export const ProgramsPage: React.FC = () => {
   return (
     <DashboardLayout>
       {/* =====================================================
-          HEADER
-      ====================================================== */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-          Direktori Program Kegiatan
-        </h1>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Lihat ringkasan dan detail program
-          kegiatan Direktorat Jenderal Riset
-          dan Pengembangan
-        </p>
-      </div>
-
-      {/* =====================================================
           1. KARTU METRIK & WIDGET
       ====================================================== */}
       <section className="space-y-4">
@@ -201,10 +186,10 @@ export const ProgramsPage: React.FC = () => {
           }
         />
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-stretch gap-5 2xl:grid-cols-2">
           {operatorDirektorat ? (
             <>
-              <div className="min-w-0 lg:col-span-5">
+              <div className="min-w-0">
                 <OperatorBudgetCard
                   directorate={operatorDirektorat}
                   stats={budgetStats}
@@ -217,7 +202,7 @@ export const ProgramsPage: React.FC = () => {
                 />
               </div>
 
-              <div className="min-w-0 lg:col-span-7">
+              <div className="min-w-0">
                 <OperatorProgramStatusCard
                   directorate={operatorDirektorat}
                   counts={summary?.status_count}
@@ -234,7 +219,7 @@ export const ProgramsPage: React.FC = () => {
             </>
           ) : (
             <>
-              <div className="min-w-0 lg:col-span-5">
+              <div className="min-w-0">
                 <BudgetDistributionCard
                   stats={budgetStats}
                   totalAnggaran={toMiliar(
@@ -246,7 +231,7 @@ export const ProgramsPage: React.FC = () => {
                 />
               </div>
 
-              <div className="min-w-0 lg:col-span-7">
+              <div className="min-w-0">
                 <DirektoratProgressCard
                   stats={dirProgressStats}
                   isLoading={allProgramsQuery.isLoading}
@@ -286,21 +271,23 @@ export const ProgramsPage: React.FC = () => {
           }
         />
 
-        <ProgramTable
-          programs={
-            visibleFilteredPrograms
-          }
-          isLoading={
-            filteredQuery.isLoading
-          }
-          error={
-            filteredQuery.error
-          }
-          onRetry={() =>
-            filteredQuery.refetch()
-          }
-          onOpen={openProgram}
-        />
+        <div className="font-scale-up">
+          <ProgramTable
+            programs={
+              visibleFilteredPrograms
+            }
+            isLoading={
+              filteredQuery.isLoading
+            }
+            error={
+              filteredQuery.error
+            }
+            onRetry={() =>
+              filteredQuery.refetch()
+            }
+            onOpen={openProgram}
+          />
+        </div>
       </section>
     </DashboardLayout>
   );

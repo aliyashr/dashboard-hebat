@@ -84,4 +84,14 @@ const isSupervisorOrUpdater = (req, res, next) => {
   next();
 };
 
-module.exports = { verifyToken, isUpdater, isUpdaterOrOperator, requireProgramScope, isSupervisorOrUpdater };
+const isProposalViewer = (req, res, next) => {
+  if (!['SUPERVISOR', 'UPDATER', 'OPERATOR'].includes(req.user.role)) {
+    return res.status(403).json({ message: 'Akses ditolak.' });
+  }
+  if (req.user.role === 'OPERATOR' && !OPERATOR_DIREKTORAT.has(req.user.operatorDirektorat)) {
+    return res.status(403).json({ message: 'Akun operator tidak memiliki direktorat yang valid.' });
+  }
+  next();
+};
+
+module.exports = { verifyToken, isUpdater, isUpdaterOrOperator, requireProgramScope, isSupervisorOrUpdater, isProposalViewer };

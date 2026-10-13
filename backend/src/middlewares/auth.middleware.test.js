@@ -6,7 +6,7 @@ jest.mock('../config/prisma', () => ({
 }));
 
 const prisma = require('../config/prisma');
-const { verifyToken, requireProgramScope } = require('./auth.middleware');
+const { verifyToken, requireProgramScope, isProposalViewer } = require('./auth.middleware');
 
 const JWT_SECRET = 'operator-scope-test-secret-at-least-32-characters';
 process.env.JWT_SECRET = JWT_SECRET;
@@ -83,5 +83,27 @@ describe('operator authorization scope', () => {
       select: { id: true },
     });
     expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it('mengizinkan operator dengan direktorat valid untuk membaca proposal', () => {
+    const request = { user: { role: 'OPERATOR', operatorDirektorat: 'DPPM' } };
+    const response = createResponse();
+    const next = jest.fn();
+
+    isProposalViewer(request, response, next);
+
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(response.status).not.toHaveBeenCalled();
+  });
+
+  it('menolak operator tanpa direktorat valid untuk membaca proposal', () => {
+    const request = { user: { role: 'OPERATOR', operatorDirektorat: null } };
+    const response = createResponse();
+    const next = jest.fn();
+
+    isProposalViewer(request, response, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(response.status).toHaveBeenCalledWith(403);
   });
 });

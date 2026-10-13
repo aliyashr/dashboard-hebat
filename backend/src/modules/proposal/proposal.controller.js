@@ -1,6 +1,9 @@
 // File: proposal.controller.js
 const proposalService = require('./proposal.services');
 
+const getOperatorScope = (req) =>
+  req.user.role === 'OPERATOR' ? req.user.operatorDirektorat : undefined;
+
 /**
  * 1. GET /api/proposals/summary
  * Statistik dashboard atas yang reaktif terhadap filter aktif
@@ -21,6 +24,7 @@ async function getSummary(req, res) {
       institusi,
       output,
       tahun,
+      operatorDirektorat: getOperatorScope(req),
     });
 
     return res.status(200).json(summary);
@@ -64,6 +68,7 @@ async function getProposalsList(req, res) {
       tahun,
       page,
       limit,
+      operatorDirektorat: getOperatorScope(req),
     });
 
     return res.status(200).json(list);
@@ -80,7 +85,7 @@ async function getProposalsList(req, res) {
 async function getProposalDetail(req, res) {
   try {
     const { id } = req.params;
-    const detail = await proposalService.getProposalDetail(id);
+    const detail = await proposalService.getProposalDetail(id, getOperatorScope(req));
     return res.status(200).json(detail);
   } catch (error) {
     const statusCode = error.statusCode || 500;
@@ -93,7 +98,7 @@ async function getProposalDetail(req, res) {
  */
 async function getFilterOptions(req, res) {
   try {
-    const result = await proposalService.getProposalFilterOptions();
+    const result = await proposalService.getProposalFilterOptions(getOperatorScope(req));
     return res.status(200).json(result);
   } catch (error) {
     const statusCode = error.statusCode || 500;

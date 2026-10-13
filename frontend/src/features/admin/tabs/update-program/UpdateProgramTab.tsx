@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Clock, Search, Upload } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Search } from 'lucide-react';
 import { ConfirmModal } from '../../../../components/ui/ConfirmModal';
 import { EmptyState, ErrorState, LoadingState } from '../../../../components/ui/QueryState';
 import { usePrograms, useProgramStages } from '../../../../hooks/queries';
@@ -11,6 +11,7 @@ import { SelectedProgramCard } from './SelectedProgramCard';
 import { StageEditorCard } from './StageEditorCard';
 import { useProgramStageActions } from './useProgramStageActions';
 import { getErrorMessage } from '../../../../lib/api';
+import { AdminBlueHeader } from '../../components/AdminBlueHeader';
 
 /** Tab 2: update target, realisasi, berkas bukti, dan tahap kustom per program. */
 export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
@@ -121,60 +122,28 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
   );
 
   return (
-    <div className="admin-program-form w-full max-w-none space-y-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-      <div className="flex flex-col gap-3 border-b border-slate-100 pb-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-              <Clock className="h-5 w-5 shrink-0 text-blue-600" />
-              {program ? 'Update Timeline & Progres Program' : 'Pilih Program untuk Diupdate'}
-            </h3>
-
-            {!program && (
-              <p className="mt-0.5 text-xs text-slate-500">
-                Cari program berdasarkan nama, direktorat, sumber dana, atau tahun anggaran.
-              </p>
-            )}
-          </div>
-
-          {program && (
-            <span className={`shrink-0 rounded-lg border px-2.5 py-1 text-xs font-bold ${
-              program.is_overdue
-                ? 'border-red-200 bg-red-100 text-red-800'
-                : 'border-green-200 bg-green-100 text-green-800'
-            }`}>
-              {program.is_overdue ? 'Overdue' : 'On-Track'}
-            </span>
-          )}
+    <div className="admin-program-form w-full max-w-none space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      {program ? (
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
+          <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
+            <Clock className="h-5 w-5 shrink-0 text-blue-600" />
+            Update Timeline &amp; Progres Program
+          </h3>
+          <button
+            type="button"
+            onClick={() => setSelectedProgramId('')}
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Pilih Program Lain
+          </button>
         </div>
-
-        {program && (
-          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-            <button
-              type="button"
-              onClick={() => setSelectedProgramId('')}
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 sm:w-auto"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Pilih Program Lain
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setReleaseOpen(true)}
-              disabled={!canReleaseProgram}
-              className={
-                canReleaseProgram
-                  ? 'inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#00d900] bg-[#39d573] px-3 py-2 text-xs font-bold text-slate-900 shadow-sm transition hover:from-[#00f000] hover:via-[#00e600] hover:to-[#00d000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 sm:w-auto'
-                  : 'inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-400 cursor-not-allowed sm:w-auto'
-              }
-            >
-              <Upload className="h-4 w-4" />
-              Rilis Program
-            </button>
-          </div>
-        )}
-      </div>
+      ) : (
+        <AdminBlueHeader
+          title={<span className="flex items-center gap-2"><Clock className="h-5 w-5 shrink-0 text-white" />Pilih Program untuk Diupdate</span>}
+          description="Cari program berdasarkan nama, direktorat, sumber dana, atau tahun anggaran."
+        />
+      )}
 
       {!program && programs.length === 0 && (
         <EmptyState label="Belum ada program aktif. Buat program baru di tab pertama." />
@@ -208,21 +177,21 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedProgramId(item.id)}
-                  className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-blue-200 bg-gradient-to-r from-blue-900/95 via-blue-800/90 to-blue-700/85 px-4 py-3 text-left text-white shadow-sm transition hover:from-blue-900 hover:via-blue-800 hover:to-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-blue-200 bg-[#f8fafc] bg-gradient-to-r px-4 py-3 text-left text-blue-950 shadow-sm transition hover:from-blue-900/95 hover:via-blue-800/90 hover:to-blue-700/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-base font-bold text-white">
+                    <span className="block truncate text-base font-bold text-blue-950 transition-colors group-hover:text-white">
                       {item.nama_program}
                     </span>
 
-                    <span className="mt-1 block text-xs text-blue-100">
+                    <span className="mt-1 block text-xs text-slate-600 transition-colors group-hover:text-blue-100">
                       {item.direktorat}{' '}
                       <span aria-hidden="true">·</span>{' '}
                       {item.sumber_dana}{' '}
                     </span>
                   </span>
 
-                  <ArrowRight className="h-4 w-4 shrink-0 text-blue-200 transition group-hover:translate-x-0.5 group-hover:text-white" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-blue-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
                 </button>
               ))}
             </div>
@@ -233,7 +202,10 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
       {program && (
         <SelectedProgramCard
           program={program}
+          stages={stages}
           onEdit={() => setEditOpen(true)}
+          onRelease={() => setReleaseOpen(true)}
+          canRelease={canReleaseProgram}
           onInsertCustomStage={openCustomModal}
           onDelete={() => setDeleteOpen(true)}
         />
@@ -319,6 +291,7 @@ export const UpdateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
           </>
         }
         confirmLabel="Rilis"
+        confirmButtonClassName="w-full rounded-xl border border-[#a8dc61] bg-[#d1fae5] px-4 py-2.5 text-xs font-bold text-[#0a6249] shadow-sm transition hover:bg-[#b9ed6c] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         onConfirm={handleMockRelease}
         onCancel={() => setReleaseOpen(false)}
       />

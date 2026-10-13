@@ -48,6 +48,6 @@ export const InstitutionMap: React.FC<{
   }, [points, selected]);
 
   return (
-    <div ref={containerRef} className="w-full h-80 rounded-2xl overflow-hidden border border-slate-200 shadow-inner z-10"></div>
+    <div ref={containerRef} className="z-10 h-96 w-full min-w-0 overflow-hidden rounded-2xl border border-slate-200 shadow-inner"></div>
   );
 };

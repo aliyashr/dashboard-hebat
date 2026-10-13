@@ -20,7 +20,7 @@ export const ExcelDropzone: React.FC<{ fileName?: string; onSelect: (file: File 
           Kolom wajib: nama_perguruan_tinggi, judul_riset, nama_peneliti. Maksimal {MAX_EXCEL_MB} MB.
         </p>
       </div>
-      <label className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer shadow-sm">
+      <label className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer shadow-sm">
         Pilih Berkas Excel
         <input
           type="file"

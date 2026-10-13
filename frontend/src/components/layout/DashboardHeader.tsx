@@ -1,6 +1,5 @@
-import React from 'react';
-import { FileText, LogOut, Settings, ShieldCheck } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, LogOut, ShieldCheck } from 'lucide-react';
 import type { User as AuthUser } from '../../types/auth';
 
 const getRoleLabel = (user: AuthUser | null) =>
@@ -16,75 +15,100 @@ const getInitials = (user: AuthUser | null) => {
 
 export const DashboardHeader: React.FC<{
   user: AuthUser | null;
-  isOperator: boolean;
   onLogout: () => void;
-}> = ({ user, isOperator, onLogout }) => (
-  <header className="sticky top-0 z-50 flex shrink-0 flex-col gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur sm:px-6 lg:px-8">
-    <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:flex-nowrap">
-      <div className="flex min-w-0 items-center gap-3">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <img
-            src="/logos/logo-kemdiktisaintek.png"
-            alt="Kemdiktisaintek"
-            className="h-auto w-[clamp(108px,14vw,176px)] max-h-11 shrink-0 object-contain"
-          />
-          <img
-            src="/logos/risbang.png"
-            alt="Ditjen Risbang"
-            className="h-8 w-auto max-w-[64px] shrink-0 object-contain sm:h-10 sm:max-w-[84px] lg:h-11 lg:max-w-[100px]"
-          />
-          <div className="min-w-0 border-l border-slate-200 pl-2 sm:pl-3">
-            <h1 className="text-lg font-extrabold leading-tight text-slate-900 sm:text-2xl">Dashboard Penelitian</h1>
-            <p className="mt-0.5 hidden text-xs font-medium leading-tight text-slate-500 sm:block">
-              Direktorat Jenderal Riset dan Pengembangan
-            </p>
+}> = ({ user, onLogout }) => {
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isProfileMenuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!profileMenuRef.current?.contains(event.target as Node)) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsProfileMenuOpen(false);
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isProfileMenuOpen]);
+
+  return (
+    <header className="sticky top-0 z-50 flex shrink-0 border-b border-slate-200 bg-white/95 px-4 py-4 shadow-sm backdrop-blur sm:px-6 sm:py-5 lg:px-8">
+      <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:flex-nowrap">
+        <div className="flex min-w-0 items-center gap-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <img
+              src="/logos/logo-kemdiktisaintek.png"
+              alt="Kemdiktisaintek"
+              className="h-auto w-[clamp(96px,12vw,156px)] max-h-11 shrink-0 object-contain"
+            />
+            <div className="shrink-0 border-l border-slate-300/60 pl-2 sm:pl-3">
+              <img
+                src="/logos/Logo-Tersier-White-Background-1024x396.png"
+                alt="Logo Tersier"
+                className="h-auto w-[clamp(96px,13vw,168px)] max-h-14 shrink-0 object-contain"
+              />
+            </div>
+            <div className="shrink-0 border-l border-slate-300/60 pl-2 sm:pl-3">
+              <img
+                src="/logos/logo-risbang.webp"
+                alt="Ditjen Risbang"
+                className="h-8 w-auto max-w-[64px] shrink-0 object-contain sm:h-10 sm:max-w-[84px] lg:h-11 lg:max-w-[100px]"
+              />
+            </div>
           </div>
+          <h1 className="font-poppins whitespace-nowrap text-2xl font-semibold leading-tight text-slate-900 sm:text-3xl">
+            Dashboard <span className="text-amber-400">Penelitian</span>
+          </h1>
+        </div>
+
+        <div className="relative ml-auto shrink-0" ref={profileMenuRef}>
+          <button
+            type="button"
+            aria-label="Buka menu profil"
+            aria-haspopup="menu"
+            aria-expanded={isProfileMenuOpen}
+            onClick={() => setIsProfileMenuOpen((open) => !open)}
+            className="inline-flex max-w-full items-center gap-2 rounded-lg p-1 text-left transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-700 text-[11px] font-extrabold text-white sm:h-10 sm:w-10">
+              {getInitials(user)}
+            </span>
+            <span className="min-w-0">
+              <span className="block max-w-[140px] truncate text-xs font-extrabold leading-tight text-slate-900 sm:max-w-[200px] sm:text-sm" title={user?.email}>
+                {user?.name || user?.email || 'Pengguna'}
+              </span>
+              <span className="mt-1 inline-flex max-w-full items-center gap-1 rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-800 sm:text-[10px]">
+                <ShieldCheck className="h-3 w-3 shrink-0" />
+                <span className="truncate">{getRoleLabel(user)}</span>
+              </span>
+            </span>
+            <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${isProfileMenuOpen ? 'rotate-180' : ''}`} />
+          </button>
+
+          {isProfileMenuOpen && (
+            <div role="menu" aria-label="Menu profil" className="absolute right-0 top-full z-10 mt-2 w-48 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={onLogout}
+                className="flex min-h-10 w-full items-center gap-2 rounded-md px-3 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              >
+                <LogOut className="h-4 w-4 shrink-0" />
+                Keluar
+              </button>
+            </div>
+          )}
         </div>
       </div>
-
-      <div className="ml-auto flex min-w-0 max-w-full items-center gap-2 sm:gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-700 text-[11px] font-extrabold text-white sm:h-10 sm:w-10">
-          {getInitials(user)}
-        </div>
-        <div className="min-w-0">
-          <div className="max-w-[180px] truncate text-xs font-extrabold leading-tight text-slate-900 sm:max-w-[240px] sm:text-sm" title={user?.email}>
-            {user?.name || user?.email || 'Pengguna'}
-          </div>
-          <div className="mt-1 inline-flex max-w-full items-center gap-1 rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-800 sm:text-[10px]">
-            <ShieldCheck className="h-3 w-3 shrink-0" />
-            <span className="truncate">{getRoleLabel(user)}</span>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={onLogout}
-          aria-label="Keluar"
-          title="Keluar"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full border border-red-200 text-xs font-bold text-red-700 transition hover:bg-red-50 sm:h-10 sm:w-auto sm:px-3"
-        >
-          <LogOut className="h-4 w-4 shrink-0" />
-          <span className="hidden sm:inline">Keluar</span>
-        </button>
-      </div>
-    </div>
-
-    {isOperator && (
-      <nav aria-label="Navigasi operator" className="flex min-w-0 items-center gap-1.5 border-t border-slate-100 pt-2 sm:gap-3">
-        <NavLink
-          to="/programs"
-          className={({ isActive }) => `inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold transition sm:min-h-12 sm:gap-2 sm:px-5 sm:text-sm ${isActive ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
-        >
-          <FileText className="h-4 w-4 shrink-0" />
-          Program
-        </NavLink>
-        <NavLink
-          to="/admin"
-          className={({ isActive }) => `inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold transition sm:min-h-12 sm:gap-2 sm:px-5 sm:text-sm ${isActive ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
-        >
-          <Settings className="h-4 w-4 shrink-0" />
-          Panel Admin
-        </NavLink>
-      </nav>
-    )}
-  </header>
-);
+    </header>
+  );
+};

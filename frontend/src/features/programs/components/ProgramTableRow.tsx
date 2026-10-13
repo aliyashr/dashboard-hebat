@@ -26,7 +26,7 @@ export const ProgramTableRow: React.FC<{
       )}
     </td>
     <td className="px-4 py-4">
-      <span className="inline-block px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold text-xs border border-blue-200">
+      <span className="inline-block rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
         {prog.direktorat}
       </span>
     </td>
@@ -35,7 +35,7 @@ export const ProgramTableRow: React.FC<{
         {prog.sumber_dana}
       </span>
     </td>
-    <td className="px-4 py-4 font-bold text-slate-800">{formatRupiah(prog.total_anggaran)}</td>
+    <td className="whitespace-nowrap px-4 py-4 font-bold tabular-nums text-slate-800">{formatRupiah(prog.total_anggaran)}</td>
     <td className="px-4 py-4">
       <ProgramStatusBadge status={prog.status} activeStage={prog.tahap_aktif} />
     </td>

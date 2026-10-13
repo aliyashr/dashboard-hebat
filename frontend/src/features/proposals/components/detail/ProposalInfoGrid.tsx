@@ -30,6 +30,7 @@ export const ProposalInfoGrid: React.FC<{ info: Info }> = ({ info }) => {
     ['Perguruan Tinggi', `${info.perguruan_tinggi}${wilayah}`],
     ['Program', info.nama_program],
     ['Sumber Dana', info.sumber_dana],
+    ['Tahun Anggaran', info.tahun],
   ];
 
   return (
@@ -40,9 +41,9 @@ export const ProposalInfoGrid: React.FC<{ info: Info }> = ({ info }) => {
           <span className="mt-1 block font-normal leading-relaxed text-slate-800 text-xs">{value}</span>
         </div>
       ))}
-      <div className="col-span-full pt-2 border-t border-slate-200">
+      <div className="col-span-full flex flex-wrap items-baseline gap-x-3 border-t border-slate-200 pt-2">
         <span className={labelClass}>Dana Disetujui</span>
-        <span className="mt-1 block font-extrabold leading-relaxed text-emerald-700 text-sm">{formatRupiah(info.dana_disetujui)}</span>
+        <span className="whitespace-nowrap text-sm font-extrabold leading-relaxed text-emerald-700">{formatRupiah(info.dana_disetujui)}</span>
       </div>
       {info.data_tambahan && Object.keys(info.data_tambahan).length > 0 && <ExtraData data={info.data_tambahan} />}
     </div>

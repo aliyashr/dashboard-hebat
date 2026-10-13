@@ -293,26 +293,26 @@ async function main() {
   const dbtppPass = await bcrypt.hash('dbtpp1234567', 10);
 
   const supervisor = await prisma.user.upsert({
-  where: { email: 'supervisor@lpdp.go.id' },
-  update: { passwordHash: supervisorPass, name: 'Admin Supervisor', role: 'SUPERVISOR', isActive: true },
-  create: {
-    name: 'Admin Supervisor',
-    email: 'supervisor@lpdp.go.id',
-    passwordHash: supervisorPass,
-    role: 'SUPERVISOR',
-  },
-});
+    where: { email: 'supervisor@gmail.com' },
+    update: { passwordHash: supervisorPass, name: 'Admin Supervisor', role: 'SUPERVISOR', isActive: true },
+    create: {
+      name: 'Admin Supervisor',
+      email: 'supervisor@gmail.com',
+      passwordHash: supervisorPass,
+      role: 'SUPERVISOR',
+    },
+  });
 
-const updater = await prisma.user.upsert({
-  where: { email: 'updater@lpdp.go.id' },
-  update: { passwordHash: updaterPass, name: 'Admin Updater', role: 'UPDATER', isActive: true },
-  create: {
-    name: 'Admin Updater',
-    email: 'updater@lpdp.go.id',
-    passwordHash: updaterPass,
-    role: 'UPDATER',
-  },
-});
+  const updater = await prisma.user.upsert({
+    where: { email: 'updater@gmail.com' },
+    update: { passwordHash: updaterPass, name: 'Admin Updater', role: 'UPDATER', isActive: true },
+    create: {
+      name: 'Admin Updater',
+      email: 'updater@gmail.com',
+      passwordHash: updaterPass,
+      role: 'UPDATER',
+    },
+  });
 
 const dppm = await prisma.user.upsert({
   where: { email: 'dppm@gmail.com' },

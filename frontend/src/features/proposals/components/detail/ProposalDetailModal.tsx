@@ -27,16 +27,15 @@ export const ProposalDetailModal: React.FC<{
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-        <div className="proposal-detail-font-scale bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="font-scale-up fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+        <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
           <ProposalDetailHeader
             proposal={proposal}
-            tahun={info?.tahun}
             onClose={onClose}
             onDelete={() => setDeleteOpen(true)}
           />
 
-          <div className="p-6 overflow-y-auto flex-1 space-y-5 text-xs">
+          <div className="flex-1 overflow-y-auto px-6 pb-6 pt-3 text-xs space-y-5">
             {detailQuery.isLoading && <LoadingState label="Memuat detail proposal..." />}
             {detailQuery.isError && <ErrorState error={detailQuery.error} onRetry={() => detailQuery.refetch()} />}
 

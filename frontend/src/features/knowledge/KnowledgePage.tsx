@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
+import { ActiveFilterChips, type ActiveFilterChip } from '../../components/ui/ActiveFilterChips';
 import { useActivities, useMapDistribution, useTopics, useTopInstitutions } from '../../hooks/queries';
 import { useDebounce } from '../../hooks/useDebounce';
+import { OUTPUT_LABELS } from '../../lib/format';
 import type { KnowledgeActivity } from '../../types/api';
 import { InstitutionMapCard } from './components/InstitutionMapCard';
 import { ResearchDetailModal } from './components/ResearchDetailModal';
@@ -34,59 +36,80 @@ export const KnowledgePage: React.FC = () => {
   const topicsQuery = useTopics({ search: debouncedSearch, output: selectedOutput, institusi });
   const activitiesQuery = useActivities({ ...baseFilters, institusi, page: 1, limit });
 
+  const activeFilters: ActiveFilterChip[] = [
+    ...(searchQuery.trim() ? [{ key: 'search', label: `Cari: ${searchQuery.trim()}` }] : []),
+    ...(selectedTag ? [{ key: 'topic', label: selectedTag }] : []),
+    ...(selectedUniversity ? [{ key: 'institution', label: selectedUniversity }] : []),
+    ...(selectedOutput !== 'ALL'
+      ? [{ key: 'output', label: OUTPUT_LABELS[selectedOutput as keyof typeof OUTPUT_LABELS] ?? selectedOutput }]
+      : []),
+  ];
+
+  const removeFilter = (key: string) => {
+    if (key === 'search') setSearchQuery('');
+    if (key === 'topic') setSelectedTag(null);
+    if (key === 'institution') setSelectedUniversity(null);
+    if (key === 'output') setSelectedOutput('ALL');
+  };
+
   return (
     <DashboardLayout>
-      <div className="font-scale-up">
-      <div className="mb-6">
-        <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Peta & Knowledge Base Penelitian Strategis</h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Sebaran Institusi Perguruan Tinggi, Pemetaan Topik Riset, dan Direktori Luaran Inovasi
-        </p>
-      </div>
+      <div className="font-scale-up space-y-6">
+        {/* 1. Peta & peringkat institusi */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <InstitutionMapCard
+            points={mapQuery.data ?? []}
+            isError={mapQuery.isError}
+            selected={selectedUniversity}
+            onSelect={setSelectedUniversity}
+          />
+          <TopInstitutionsCard
+            institutions={topQuery.data ?? []}
+            isLoading={topQuery.isLoading}
+            isSuccess={topQuery.isSuccess}
+            error={topQuery.error}
+            onRetry={() => topQuery.refetch()}
+            selected={selectedUniversity}
+            onSelect={setSelectedUniversity}
+          />
+        </div>
 
-      {/* 1. Peta & peringkat institusi */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-        <InstitutionMapCard
-          points={mapQuery.data ?? []}
-          isError={mapQuery.isError}
-          selected={selectedUniversity}
-          onSelect={setSelectedUniversity}
-        />
-        <TopInstitutionsCard
-          institutions={topQuery.data ?? []}
-          isLoading={topQuery.isLoading}
-          isSuccess={topQuery.isSuccess}
-          error={topQuery.error}
-          onRetry={() => topQuery.refetch()}
-          selected={selectedUniversity}
-          onSelect={setSelectedUniversity}
-        />
-      </div>
+        {/* 2. Topik penelitian */}
+        <TopicChips topics={topicsQuery.data} selected={selectedTag} onSelect={setSelectedTag} />
 
-      {/* 2. Topik penelitian */}
-      <TopicChips topics={topicsQuery.data} selected={selectedTag} onSelect={setSelectedTag} />
+        {/* 3. Kartu riset (Soft Blue Container) */}
+        <section className="knowledge-directory rounded-3xl border border-blue-100 bg-[#eff6ff] p-5 sm:p-7 shadow-2xs">
+          <ResearchFilters
+            search={searchQuery}
+            onSearchChange={setSearchQuery}
+            output={selectedOutput}
+            onOutputChange={setSelectedOutput}
+            total={activitiesQuery.data?.meta.total_data ?? 0}
+          />
+          <div className="mb-5">
+            <ActiveFilterChips
+              filters={activeFilters}
+              onRemove={removeFilter}
+              onClearAll={() => {
+                setSearchQuery('');
+                setSelectedTag(null);
+                setSelectedUniversity(null);
+                setSelectedOutput('ALL');
+              }}
+            />
+          </div>
+          <ResearchGrid
+            researches={activitiesQuery.data?.data ?? []}
+            total={activitiesQuery.data?.meta.total_data ?? 0}
+            isLoading={activitiesQuery.isLoading}
+            isFetching={activitiesQuery.isFetching}
+            error={activitiesQuery.error}
+            onRetry={() => activitiesQuery.refetch()}
+            onOpen={setSelectedResearch}
+            onLoadMore={() => setLimit((l) => l + PAGE_SIZE)}
+          />
+        </section>
       </div>
-
-      {/* 3. Kartu riset */}
-      <section className="knowledge-directory rounded-3xl border border-slate-200 bg-slate-200/60 p-4 sm:p-6">
-        <ResearchFilters
-          search={searchQuery}
-          onSearchChange={setSearchQuery}
-          output={selectedOutput}
-          onOutputChange={setSelectedOutput}
-          total={activitiesQuery.data?.meta.total_data ?? 0}
-        />
-        <ResearchGrid
-          researches={activitiesQuery.data?.data ?? []}
-          total={activitiesQuery.data?.meta.total_data ?? 0}
-          isLoading={activitiesQuery.isLoading}
-          isFetching={activitiesQuery.isFetching}
-          error={activitiesQuery.error}
-          onRetry={() => activitiesQuery.refetch()}
-          onOpen={setSelectedResearch}
-          onLoadMore={() => setLimit((l) => l + PAGE_SIZE)}
-        />
-      </section>
 
       {selectedResearch && (
         <div className="font-scale-up">

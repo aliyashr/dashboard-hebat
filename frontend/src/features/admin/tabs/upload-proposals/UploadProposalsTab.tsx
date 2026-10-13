@@ -12,6 +12,7 @@ import { ExcelDropzone } from './ExcelDropzone';
 import { downloadProposalTemplate, MAX_EXCEL_MB, parseProposalWorkbook, type PreviewRow } from './excelProposals';
 import { ClientErrorsBox, ImportResultBox } from './ImportMessages';
 import { ProposalPreviewTable } from './ProposalPreviewTable';
+import { AdminBlueHeader } from '../../components/AdminBlueHeader';
 
 /** Tab 3: unggah proposal massal dari Excel dengan pratinjau sebelum disimpan. */
 export const UploadProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => {
@@ -78,24 +79,19 @@ export const UploadProposalsTab: React.FC<{ notify: Notify }> = ({ notify }) => 
 
   return (
     <div className="admin-program-form w-full max-w-none space-y-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-      <div className="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-            <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
-            Upload Berkas Proposal Massal (Excel .xlsx)
-          </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Unduh template, isi daftar proposal, periksa pratinjau, lalu simpan ke server.
-          </p>
-        </div>
-        <button
-          onClick={downloadTemplate}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition cursor-pointer shrink-0"
-        >
-          <Download className="w-4 h-4" />
-          Unduh Template Excel (.xlsx)
-        </button>
-      </div>
+      <AdminBlueHeader
+        title={<span className="flex items-center gap-2"><FileSpreadsheet className="h-5 w-5 text-white" />Upload Berkas Proposal Massal (Excel .xlsx)</span>}
+        description="Unduh template, isi daftar proposal, periksa pratinjau, lalu simpan ke server."
+        actions={(
+          <button
+            onClick={downloadTemplate}
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 cursor-pointer"
+          >
+            <Download className="h-4 w-4" />
+            Unduh Template Excel (.xlsx)
+          </button>
+        )}
+      />
 
       <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
         <label className="text-xs font-bold text-slate-800 block">1. Pilih Program Tujuan Proposal:</label>
