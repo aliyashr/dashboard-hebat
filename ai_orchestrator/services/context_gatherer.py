@@ -1,47 +1,66 @@
-from typing import Optional, Dict, Any, List
+import json
+from typing import Dict, Any, List, Optional
+from psycopg2 import sql
 from database import execute_readonly_query
-from schemas import UserRole, QueryRequest, DynamicContextData, ParsedQueryParameters
+from schemas import QueryRequest, DynamicContextData, ParsedQueryParameters
 
 class ContextGatherer:
     """
-    Service untuk mengumpulkan konteks data operasional dari PostgreSQL secara aman dan dinamis.
-    Menerapkan RBAC (Role Based Access Control) serta eksekusi filter berdasarkan Semantic Query Parser.
+    Dynamic SQL Execution Engine (Lokal - Tanpa AI):
+    Menerima dictionary 'sql_filters' dari LLM Planner dan merakit query SELECT
+    secara dinamis, aman, dan parameterized menggunakan psycopg2.sql untuk mencegah SQL Injection.
     """
 
     @classmethod
-    def gather_context(cls, req: QueryRequest, parsed_params: Optional[ParsedQueryParameters] = None) -> DynamicContextData:
-        # 1. Bangun filter RBAC & Semantic Directorate
-        dir_filter = None
-        if req.user_role == UserRole.OPERATOR and req.operator_direktorat:
-            dir_filter = req.operator_direktorat.upper()
-        elif parsed_params and parsed_params.target_directorate:
-            dir_filter = parsed_params.target_directorate.upper()
+    def gather_context(cls, req: QueryRequest, parsed_params_or_filters: Any = None) -> DynamicContextData:
+        """
+        Mengeksekusi pengambilan data dinamis berdasarkan sql_filters dari LLM Planner.
+        Mendukung dictionary sql_filters maupun ParsedQueryParameters legacy.
+        """
+        # Ekstraksi dictionary filters
+        sql_filters: Dict[str, Any] = {}
+        if isinstance(parsed_params_or_filters, dict):
+            sql_filters = parsed_params_or_filters
+        elif hasattr(parsed_params_or_filters, "sql_filters"):
+            sql_filters = getattr(parsed_params_or_filters, "sql_filters") or {}
+        elif isinstance(parsed_params_or_filters, ParsedQueryParameters):
+            p = parsed_params_or_filters
+            if p.target_directorate:
+                sql_filters["direktorat"] = p.target_directorate
+            if p.target_program_keyword:
+                sql_filters["program_name"] = p.target_program_keyword
+            if p.target_proposal_keyword:
+                sql_filters["proposal_keyword"] = p.target_proposal_keyword
+            if p.target_fase:
+                sql_filters["fase"] = p.target_fase
+            if p.requires_sla_analysis:
+                sql_filters["is_overdue"] = True
 
-        # 2. Ambil data program (bisa difilter per direktorat atau program keyword)
-        target_prog_kw = parsed_params.target_program_keyword if parsed_params else None
-        target_prop_kw = parsed_params.target_proposal_keyword if parsed_params else None
+        # Override dari session/request pengguna jika ada
+        if req.operator_direktorat and "direktorat" not in sql_filters:
+            sql_filters["direktorat"] = req.operator_direktorat
+        if req.program_id:
+            sql_filters["program_id"] = req.program_id
+        if req.proposal_id:
+            sql_filters["proposal_id"] = req.proposal_id
 
-        programs = cls._get_programs(dir_filter, req.program_id, target_prog_kw)
-        
-        # 3. Ambil jadwal tahapan & deteksi keterlambatan (SLA / Overdue)
-        schedules = cls._get_stage_schedules(req.program_id, dir_filter)
-        
-        # 4. Ambil ringkasan proposal jika diminta
+        limit = req.limit_proposals or int(sql_filters.get("limit", 10))
+
+        # 1. Eksekusi Query Program Dinamis
+        programs = cls._query_programs_dynamic(sql_filters)
+
+        # 2. Eksekusi Query Jadwal & SLA Keterlambatan Dinamis
+        schedules = cls._query_schedules_dynamic(sql_filters)
+
+        # 3. Eksekusi Query Proposal Dinamis (termasuk abstrak dan dana)
         proposals = []
-        if req.include_proposals:
-            proposals = cls._get_proposals(
-                program_id=req.program_id, 
-                proposal_id=req.proposal_id, 
-                direktorat=dir_filter, 
-                target_prog_kw=target_prog_kw,
-                target_prop_kw=target_prop_kw,
-                limit=req.limit_proposals
-            )
-            
-        # 5. Ambil riwayat log tahapan / catatan terkini
-        stage_logs = cls._get_stage_logs(req.program_id, dir_filter)
+        if req.include_proposals or sql_filters.get("proposal_keyword") or sql_filters.get("target_table") in ["proposals", "all"]:
+            proposals = cls._query_proposals_dynamic(sql_filters, limit=limit)
 
-        # 6. Hitung agregasi statistik singkat
+        # 4. Ambil Riwayat Perubahan Tahapan
+        stage_logs = cls._query_stage_logs_dynamic(sql_filters)
+
+        # 5. Hitung Statistik Agregasi Real-Time
         stats = cls._calculate_summary_stats(programs, schedules, proposals)
 
         return DynamicContextData(
@@ -53,8 +72,9 @@ class ContextGatherer:
         )
 
     @classmethod
-    def _get_programs(cls, direktorat: Optional[str], program_id: Optional[str], target_prog_kw: Optional[str] = None) -> List[Dict[str, Any]]:
-        query = """
+    def _query_programs_dynamic(cls, filters: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """Merakit parameterized dynamic query untuk tabel programs."""
+        base_query = sql.SQL("""
             SELECT 
                 p.id,
                 p.name,
@@ -64,30 +84,108 @@ class ContextGatherer:
                 p.fase,
                 p.pagu::float as pagu,
                 p.deskripsi,
+                sm.id as current_stage_id,
                 sm.name as current_stage_name,
                 sm."order" as current_stage_order
             FROM programs p
             LEFT JOIN stage_masters sm ON p."currentStageId" = sm.id
-            WHERE p."archivedAt" IS NULL
-        """
+        """)
+
+        where_conditions = [sql.SQL("p.\"archivedAt\" IS NULL")]
         params = []
-        if program_id:
-            query += " AND p.id = %s"
-            params.append(program_id)
-        elif target_prog_kw:
-            query += " AND (p.name ILIKE %s OR p.deskripsi ILIKE %s)"
-            params.append(f"%{target_prog_kw}%")
-            params.append(f"%{target_prog_kw}%")
-        elif direktorat:
-            query += " AND p.direktorat = %s"
-            params.append(direktorat)
-            
-        query += " ORDER BY p.\"tahunAnggaran\" DESC, p.name ASC"
-        return execute_readonly_query(query, tuple(params))
+
+        if filters.get("program_id"):
+            where_conditions.append(sql.SQL("p.id = %s"))
+            params.append(filters["program_id"])
+        elif filters.get("program_name"):
+            where_conditions.append(sql.SQL("(p.name ILIKE %s OR p.deskripsi ILIKE %s)"))
+            kw = f"%{filters['program_name']}%"
+            params.extend([kw, kw])
+
+        if filters.get("direktorat"):
+            where_conditions.append(sql.SQL("p.direktorat = %s"))
+            params.append(filters["direktorat"].upper())
+
+        if filters.get("fase"):
+            where_conditions.append(sql.SQL("p.fase = %s"))
+            params.append(filters["fase"].upper())
+
+        if filters.get("tahun_anggaran") or filters.get("tahunAnggaran"):
+            th = filters.get("tahun_anggaran") or filters.get("tahunAnggaran")
+            where_conditions.append(sql.SQL('p."tahunAnggaran" = %s'))
+            params.append(int(th))
+
+        where_clause = sql.SQL(" WHERE ") + sql.SQL(" AND ").join(where_conditions)
+        order_clause = sql.SQL(' ORDER BY p."tahunAnggaran" DESC, p.name ASC')
+
+        full_query = base_query + where_clause + order_clause
+        return execute_readonly_query(full_query, tuple(params))
 
     @classmethod
-    def _get_stage_schedules(cls, program_id: Optional[str], direktorat: Optional[str]) -> List[Dict[str, Any]]:
-        query = """
+    def _query_proposals_dynamic(cls, filters: Dict[str, Any], limit: int = 10) -> List[Dict[str, Any]]:
+        """Merakit parameterized dynamic query untuk tabel proposals."""
+        base_query = sql.SQL("""
+            SELECT 
+                prop.id,
+                prop."judulRiset",
+                prop."namaPeneliti",
+                prop."danaDisetujui"::float as dana_disetujui,
+                prop.abstrak,
+                p.id as program_id,
+                p.name as program_name,
+                p.direktorat,
+                pt.name as nama_institusi,
+                pt.province as provinsi,
+                pt."isPTNBH",
+                sm.name as current_stage_name
+            FROM proposals prop
+            JOIN programs p ON prop."programId" = p.id
+            LEFT JOIN perguruan_tinggis pt ON prop."perguruanTinggiId" = pt.id
+            LEFT JOIN stage_masters sm ON prop."currentStageId" = sm.id
+        """)
+
+        where_conditions = [sql.SQL("prop.\"archivedAt\" IS NULL")]
+        params = []
+
+        if filters.get("proposal_id"):
+            where_conditions.append(sql.SQL("prop.id = %s"))
+            params.append(filters["proposal_id"])
+        
+        if filters.get("program_id"):
+            where_conditions.append(sql.SQL("p.id = %s"))
+            params.append(filters["program_id"])
+        elif filters.get("program_name"):
+            where_conditions.append(sql.SQL("(p.name ILIKE %s OR p.deskripsi ILIKE %s)"))
+            kw = f"%{filters['program_name']}%"
+            params.extend([kw, kw])
+
+        if filters.get("direktorat"):
+            where_conditions.append(sql.SQL("p.direktorat = %s"))
+            params.append(filters["direktorat"].upper())
+
+        # Filter kata kunci proposal (judul riset, peneliti, abstrak, institusi)
+        prop_kw = filters.get("proposal_keyword") or filters.get("keyword")
+        if prop_kw:
+            where_conditions.append(sql.SQL("""
+                (prop."judulRiset" ILIKE %s 
+                 OR prop."namaPeneliti" ILIKE %s 
+                 OR prop.abstrak ILIKE %s 
+                 OR pt.name ILIKE %s)
+            """))
+            kw = f"%{prop_kw}%"
+            params.extend([kw, kw, kw, kw])
+
+        where_clause = sql.SQL(" WHERE ") + sql.SQL(" AND ").join(where_conditions)
+        order_clause = sql.SQL(' ORDER BY prop."danaDisetujui" DESC LIMIT %s')
+        params.append(limit)
+
+        full_query = base_query + where_clause + order_clause
+        return execute_readonly_query(full_query, tuple(params))
+
+    @classmethod
+    def _query_schedules_dynamic(cls, filters: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """Merakit parameterized dynamic query untuk tabel program_stage_schedules."""
+        base_query = sql.SQL("""
             SELECT 
                 pss.id,
                 p.name as program_name,
@@ -116,77 +214,37 @@ class ContextGatherer:
             JOIN programs p ON pss."programId" = p.id
             JOIN stage_masters sm ON pss."stageMasterId" = sm.id
             LEFT JOIN stage_documents sd ON pss.id = sd."stageScheduleId"
-            WHERE p."archivedAt" IS NULL
-        """
-        params = []
-        if program_id:
-            query += " AND p.id = %s"
-            params.append(program_id)
-        elif direktorat:
-            query += " AND p.direktorat = %s"
-            params.append(direktorat)
+        """)
 
-        query += " ORDER BY p.name ASC, sm.\"order\" ASC"
-        return execute_readonly_query(query, tuple(params))
+        where_conditions = [sql.SQL("p.\"archivedAt\" IS NULL")]
+        params = []
+
+        if filters.get("program_id"):
+            where_conditions.append(sql.SQL("p.id = %s"))
+            params.append(filters["program_id"])
+        elif filters.get("program_name"):
+            where_conditions.append(sql.SQL("(p.name ILIKE %s OR p.deskripsi ILIKE %s)"))
+            kw = f"%{filters['program_name']}%"
+            params.extend([kw, kw])
+
+        if filters.get("direktorat"):
+            where_conditions.append(sql.SQL("p.direktorat = %s"))
+            params.append(filters["direktorat"].upper())
+
+        # Jika filter secara eksplisit meminta hanya tahapan yang overdue
+        if filters.get("is_overdue") is True or str(filters.get("status", "")).lower() == "overdue":
+            where_conditions.append(sql.SQL("pss.\"actualEnd\" IS NULL AND pss.\"plannedEnd\" < CURRENT_DATE"))
+
+        where_clause = sql.SQL(" WHERE ") + sql.SQL(" AND ").join(where_conditions)
+        order_clause = sql.SQL(' ORDER BY p.name ASC, sm."order" ASC')
+
+        full_query = base_query + where_clause + order_clause
+        return execute_readonly_query(full_query, tuple(params))
 
     @classmethod
-    def _get_proposals(
-        cls, 
-        program_id: Optional[str], 
-        proposal_id: Optional[str], 
-        direktorat: Optional[str], 
-        target_prog_kw: Optional[str] = None,
-        target_prop_kw: Optional[str] = None,
-        limit: int = 10
-    ) -> List[Dict[str, Any]]:
-        query = """
-            SELECT 
-                prop.id,
-                prop."judulRiset",
-                prop."namaPeneliti",
-                prop."danaDisetujui"::float as dana_disetujui,
-                prop.abstrak,
-                p.id as program_id,
-                p.name as program_name,
-                p.direktorat,
-                pt.name as nama_institusi,
-                pt.province as provinsi,
-                pt."isPTNBH",
-                sm.name as current_stage_name
-            FROM proposals prop
-            JOIN programs p ON prop."programId" = p.id
-            LEFT JOIN perguruan_tinggis pt ON prop."perguruanTinggiId" = pt.id
-            LEFT JOIN stage_masters sm ON prop."currentStageId" = sm.id
-            WHERE prop."archivedAt" IS NULL
-        """
-        params = []
-        if proposal_id:
-            query += " AND prop.id = %s"
-            params.append(proposal_id)
-        else:
-            if program_id:
-                query += " AND p.id = %s"
-                params.append(program_id)
-            elif target_prog_kw:
-                query += " AND (p.name ILIKE %s OR p.deskripsi ILIKE %s)"
-                params.append(f"%{target_prog_kw}%")
-                params.append(f"%{target_prog_kw}%")
-            elif direktorat:
-                query += " AND p.direktorat = %s"
-                params.append(direktorat)
-
-            if target_prop_kw:
-                query += " AND (prop.\"judulRiset\" ILIKE %s OR prop.\"namaPeneliti\" ILIKE %s OR prop.abstrak ILIKE %s OR pt.name ILIKE %s)"
-                kw = f"%{target_prop_kw}%"
-                params.extend([kw, kw, kw, kw])
-
-        query += " ORDER BY prop.\"danaDisetujui\" DESC LIMIT %s"
-        params.append(limit)
-        return execute_readonly_query(query, tuple(params))
-
-    @classmethod
-    def _get_stage_logs(cls, program_id: Optional[str], direktorat: Optional[str]) -> List[Dict[str, Any]]:
-        query = """
+    def _query_stage_logs_dynamic(cls, filters: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """Mengambil riwayat log tahapan."""
+        base_query = sql.SQL("""
             SELECT 
                 psh.id,
                 p.name as program_name,
@@ -199,18 +257,23 @@ class ContextGatherer:
             JOIN programs p ON psh."programId" = p.id
             JOIN stage_masters sm ON psh."stageMasterId" = sm.id
             LEFT JOIN users u ON psh."movedById" = u.id
-            WHERE p."archivedAt" IS NULL
-        """
-        params = []
-        if program_id:
-            query += " AND p.id = %s"
-            params.append(program_id)
-        elif direktorat:
-            query += " AND p.direktorat = %s"
-            params.append(direktorat)
+        """)
 
-        query += " ORDER BY psh.\"enteredAt\" DESC LIMIT 15"
-        return execute_readonly_query(query, tuple(params))
+        where_conditions = [sql.SQL("p.\"archivedAt\" IS NULL")]
+        params = []
+
+        if filters.get("program_id"):
+            where_conditions.append(sql.SQL("p.id = %s"))
+            params.append(filters["program_id"])
+        elif filters.get("direktorat"):
+            where_conditions.append(sql.SQL("p.direktorat = %s"))
+            params.append(filters["direktorat"].upper())
+
+        where_clause = sql.SQL(" WHERE ") + sql.SQL(" AND ").join(where_conditions)
+        order_clause = sql.SQL(' ORDER BY psh."enteredAt" DESC LIMIT 10')
+
+        full_query = base_query + where_clause + order_clause
+        return execute_readonly_query(full_query, tuple(params))
 
     @classmethod
     def _calculate_summary_stats(cls, programs: List[Dict], schedules: List[Dict], proposals: List[Dict]) -> Dict[str, Any]:
@@ -239,4 +302,3 @@ class ContextGatherer:
                 for s in overdue_stages[:5]
             ]
         }
-

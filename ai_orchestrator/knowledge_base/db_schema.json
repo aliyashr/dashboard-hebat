@@ -1,0 +1,76 @@
+{
+  "database_name": "lpdp_db",
+  "description": "Kamus Skema Database Operasional Monitoring Program Strategis Ditjen Risbang x LPDP",
+  "tables": {
+    "programs": {
+      "description": "Tabel utama yang menyimpan data Program Strategis Riset Nasional di bawah Ditjen Risbang.",
+      "columns": {
+        "id": { "type": "string", "description": "Primary key UUID program" },
+        "name": { "type": "string", "description": "Nama program strategis (contoh: 'Riset Inovasi Teknologi Pangan Nasional', 'Program Hilirisasi Alat Medis & Farmasi Cerdas', 'Pengembangan SDM Peneliti Unggulan', 'Kolaborasi Riset Internasional ASEAN', 'Hilirisasi Produk Riset ke Industri')" },
+        "direktorat": { "type": "enum", "values": ["DPPM", "DBTPP", "DHK"], "description": "Direktorat pengampu: DPPM (Penelitian & Pengabdian Masyarakat), DBTPP (Bina Talenta & Peneliti Pemula), DHK (Hilirisasi & Komersialisasi)" },
+        "sumberDana": { "type": "enum", "values": ["DAPT", "DAPL", "BOPTN", "APBN"], "description": "Sumber pendanaan alokasi program" },
+        "tahunAnggaran": { "type": "integer", "description": "Tahun anggaran berjalan (contoh: 2026)" },
+        "fase": { "type": "enum", "values": ["PERUMUSAN", "BERJALAN", "SELESAI"], "description": "Fase siklus hidup program strategis" },
+        "currentStageId": { "type": "integer", "description": "ID tahapan aktif program (merujuk ke stage_masters.id, Tahap 1 sampai 15)" },
+        "pagu": { "type": "numeric", "description": "Total pagu anggaran program dalam Rupiah" },
+        "deskripsi": { "type": "text", "description": "Deskripsi ruang lingkup, fokus, dan tujuan program strategis" },
+        "archivedAt": { "type": "timestamp", "description": "Null jika program aktif, terisi jika diarsipkan" }
+      }
+    },
+    "proposals": {
+      "description": "Tabel kegiatan/proposal riset yang disetujui di bawah program strategis.",
+      "columns": {
+        "id": { "type": "string", "description": "Primary key UUID proposal riset" },
+        "programId": { "type": "string", "description": "Foreign key ke programs.id" },
+        "perguruanTinggiId": { "type": "string", "description": "Foreign key ke perguruan_tinggis.id" },
+        "judulRiset": { "type": "string", "description": "Judul lengkap riset/penelitian/proposal (contoh: 'Biofortifikasi Padi Gogo...', 'Kapsul Minyak Ikan Sidat Terenkapsulasi Nano...', 'Stent Jantung Bioabsorbable...')" },
+        "namaPeneliti": { "type": "string", "description": "Nama ketua peneliti beserta gelar (contoh: 'Prof. Dr. Ir. Achmad Subagio', 'Dr. apt. Maya Sinaga')" },
+        "danaDisetujui": { "type": "numeric", "description": "Nominal pendanaan yang disetujui dalam Rupiah" },
+        "abstrak": { "type": "text", "description": "Ringkasan isi penelitian, metodologi, dan target keluaran paten/hilirisasi" },
+        "currentStageId": { "type": "integer", "description": "ID tahapan proposal aktif (merujuk ke stage_masters.id, Tahap 16 sampai 21)" }
+      }
+    },
+    "program_stage_schedules": {
+      "description": "Tabel linimasa jadwal pelaksanaan 15 tahapan untuk setiap program strategis.",
+      "columns": {
+        "id": { "type": "string", "description": "Primary key UUID jadwal tahapan" },
+        "programId": { "type": "string", "description": "Foreign key ke programs.id" },
+        "stageMasterId": { "type": "integer", "description": "Foreign key ke stage_masters.id" },
+        "plannedStart": { "type": "date", "description": "Tanggal target mulai" },
+        "plannedEnd": { "type": "date", "description": "Tanggal target selesai (deadline SLA)" },
+        "actualStart": { "type": "date", "description": "Tanggal realisasi mulai" },
+        "actualEnd": { "type": "date", "description": "Tanggal realisasi selesai (Null jika belum selesai)" },
+        "is_overdue": { "type": "boolean", "derived": true, "description": "True jika actualEnd IS NULL dan plannedEnd < CURRENT_DATE (mengalami keterlambatan/overdue)" },
+        "overdue_days": { "type": "integer", "derived": true, "description": "Selisih hari keterlambatan jika overdue" }
+      }
+    },
+    "stage_masters": {
+      "description": "Daftar master tahapan resmi Ditjen Risbang.",
+      "columns": {
+        "id": { "type": "integer", "description": "Primary key ID tahapan" },
+        "order": { "type": "integer", "description": "Urutan tahapan (1-15 untuk Level Program, 16-21 untuk Level Proposal)" },
+        "name": { "type": "string", "description": "Nama resmi tahapan (contoh: 'Penyusunan KAK & RAB', 'Seleksi Administrasi', 'Penetapan Penerima', 'Pencairan Tahap I', 'Pelaksanaan Program', 'Monev')" },
+        "category": { "type": "string", "description": "Kategori tahapan (Perencanaan, Seleksi, Penetapan, Pencairan, Pelaksanaan, Pelaporan)" },
+        "scope": { "type": "enum", "values": ["PROGRAM", "PROPOSAL"], "description": "Cakupan tahapan" }
+      }
+    },
+    "perguruan_tinggis": {
+      "description": "Daftar perguruan tinggi mitra pelaksana riset.",
+      "columns": {
+        "id": { "type": "string", "description": "Primary key UUID perguruan tinggi" },
+        "name": { "type": "string", "description": "Nama institusi/kampus (contoh: 'Institut Pertanian Bogor', 'Universitas Sumatera Utara', 'Institut Teknologi Bandung')" },
+        "province": { "type": "string", "description": "Provinsi lokasi perguruan tinggi" },
+        "isPTNBH": { "type": "boolean", "description": "Status apakah PTN Badan Hukum" }
+      }
+    }
+  },
+  "query_filter_mappings": {
+    "direktorat": "Filter programs berdasarkan kode direktorat ('DPPM', 'DBTPP', 'DHK')",
+    "fase": "Filter status fase program ('PERUMUSAN', 'BERJALAN', 'SELESAI')",
+    "is_overdue": "Filter program/jadwal yang mengalami keterlambatan jadwal (true/false)",
+    "program_name": "Filter pencarian nama program menggunakan ILIKE",
+    "proposal_keyword": "Filter pencarian proposal berdasarkan judul riset, nama peneliti, atau komoditas (misal: 'sidat', 'padi gogo', 'stent', 'ventilator', 'Achmad Subagio')",
+    "limit": "Batasan jumlah baris yang diambil (default 10)"
+  }
+}
+

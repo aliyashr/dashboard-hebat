@@ -24,7 +24,12 @@ class Settings:
     # Node.js Backend URL (untuk callback jika diperlukan)
     NODE_BACKEND_URL: str = os.getenv("NODE_BACKEND_URL", "http://localhost:5000")
     
-    # LLM / Ollama Configuration (Gunakan 127.0.0.1 untuk mencegah IPv6 resolution hang di Windows)
+    # LLM Configuration (Remote vLLM on Colab / Local fallback)
+    VLLM_BASE_URL: str = os.getenv("VLLM_BASE_URL", os.getenv("OPENAI_BASE_URL", "https://unripe-name-triceps.ngrok-free.dev/v1"))
+    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "EMPTY")
+    LLM_MODEL: str = os.getenv("LLM_MODEL", "google/gemma-4-12b-it")
+    
+    # Local Ollama Fallback Configuration
     OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
     OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
 

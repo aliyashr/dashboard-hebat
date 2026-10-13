@@ -46,6 +46,13 @@ class ParsedQueryParameters(BaseModel):
     is_out_of_scope: bool = Field(default=False, description="True jika pertanyaan di luar domain")
     is_greeting_only: bool = Field(default=False, description="True jika sapaan murni")
 
+class PlannerOutput(BaseModel):
+    intent: IntentType = Field(default=IntentType.PERTANYAAN_UMUM, description="Tipe intent pengguna")
+    target_table: str = Field(default="programs", description="Tabel target utama ('programs', 'proposals', 'schedules', atau 'all')")
+    sql_filters: Dict[str, Any] = Field(default_factory=dict, description="Dictionary parameter database dinamis")
+    rag_keywords: Optional[str] = Field(default=None, description="Kata kunci pencarian dokumen regulasi (jika butuh RAG)")
+    reasoning: Optional[str] = Field(default=None, description="Alasan singkat routing query")
+
 class IntentClassification(BaseModel):
     intent: IntentType
     confidence: float = Field(..., ge=0.0, le=1.0)
@@ -53,6 +60,7 @@ class IntentClassification(BaseModel):
     triggers_rag: bool = Field(..., description="True jika membutuhkan pencarian regulasi/SOP (misal untuk Analisis Kendala)")
     detected_keywords: List[str] = Field(default_factory=list)
     parsed_params: Optional[ParsedQueryParameters] = Field(default=None, description="Ekstraksi parameter kueri cerdas untuk backend")
+    planner_output: Optional[PlannerOutput] = Field(default=None, description="Output Planner Gemma Dinamis")
 
 class DynamicContextData(BaseModel):
     programs: List[Dict[str, Any]] = Field(default_factory=list)
