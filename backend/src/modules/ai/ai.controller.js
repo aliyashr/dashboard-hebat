@@ -2,7 +2,7 @@
 const http = require('http');
 
 const AI_SERVICE_HOST = process.env.AI_SERVICE_HOST || '127.0.0.1';
-const AI_SERVICE_PORT = process.env.AI_SERVICE_PORT || 8000;
+const AI_SERVICE_PORT = process.env.AI_SERVICE_PORT || 8001;
 
 function forwardToAIService(path, payload) {
   return new Promise((resolve, reject) => {
@@ -65,7 +65,7 @@ async function handleAIChat(req, res) {
       operator_direktorat: operatorDirektorat,
       program_id: programId || null,
       proposal_id: proposalId || null,
-      include_proposals: true,
+      include_proposals: Boolean(proposalId),
       limit_proposals: limitProposals || 10,
       history: Array.isArray(history) ? history.slice(-6) : [],
     };

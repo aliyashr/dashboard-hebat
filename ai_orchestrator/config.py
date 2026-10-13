@@ -19,7 +19,7 @@ class Settings:
     
     # AI Sidecar Server Configuration
     HOST: str = os.getenv("AI_SERVICE_HOST", "127.0.0.1")
-    PORT: int = int(os.getenv("AI_SERVICE_PORT", "8000"))
+    PORT: int = int(os.getenv("AI_SERVICE_PORT", "8001"))
     
     # Node.js Backend URL (untuk callback jika diperlukan)
     NODE_BACKEND_URL: str = os.getenv("NODE_BACKEND_URL", "http://localhost:5000")

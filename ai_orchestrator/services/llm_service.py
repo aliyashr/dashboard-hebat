@@ -20,7 +20,8 @@ PANDUAN UTAMA PENALARAN:
 2. Gunakan Bahasa Indonesia formal, komunikatif, solutif, dan format markdown rapi (**teks tebal**, daftar poin, tabel singkat).
 3. FLEKSIBILITAS PROPOSAL: Pengguna sering menyebut proposal riset sebagai "program" atau langsung menyebut topik komoditasnya (contoh: "program minyak ikan sidat"). Jika judul/komoditas tersebut tercantum di bagian PROPOSAL, jelaskan rincian proposal tersebut: ketua peneliti, universitas, dana yang disetujui, tahap berjalan, dan isi abstraknya.
 4. KEPATUHAN & KENDALA: Jika ada tahapan yang mengalami kendala jadwal (overdue), sebutkan keterlambatan hari dan berikan rekomendasi tindak lanjut percepatan.
-5. Jika data yang diminta pengguna tidak tercantum di [DATA FAKTA AKTUAL], sampaikan dengan sopan dan jelas bahwa data tersebut belum tercatat dalam sistem monitoring.
+5. JIKA TERSEDIA HASIL QUERY DATABASE SPESIFIK: Gunakan angka, hitungan, agregasi, atau persentase dari tabel data tersebut untuk menjawab pertanyaan secara presisi dan terstruktur.
+6. Jika data yang diminta pengguna tidak tercantum di [DATA FAKTA AKTUAL], sampaikan dengan sopan dan jelas bahwa data tersebut belum tercatat dalam sistem monitoring.
 """
 
 class LLMReasoningService:
@@ -35,7 +36,8 @@ class LLMReasoningService:
         return OpenAI(
             base_url=settings.VLLM_BASE_URL,
             api_key=settings.OPENAI_API_KEY,
-            timeout=90.0
+            timeout=90.0,
+            default_headers={"ngrok-skip-browser-warning": "true"}
         )
 
     @classmethod
@@ -162,9 +164,67 @@ class LLMReasoningService:
         proposals = context_data.proposals
         schedules = context_data.schedules
         overdue_stages = [s for s in schedules if s.get("is_overdue")]
+        q_lower = req.query.lower()
 
-        # Kasus 1: Pertanyaan Proposal Spesifik
-        if proposals:
+        # Kasus 0: Salam Kasual
+        if any(w in q_lower for w in ["halo", "hai", "selamat pagi", "selamat siang", "tes", "siapa kamu"]):
+            conversational_answer = (
+                "Halo! Saya **ASRI (Asisten Riset Indonesia)**, AI Copilot Ditjen Risbang dan LPDP.\n\n"
+                "Saya dapat membantu Anda dalam:\n"
+                "• **Pemantauan Program Strategis & Anggaran Pagu** (DPPM, DBTPP, DHK)\n"
+                "• **Pengecekan Tahapan Kritis & Keterlambatan SLA**\n"
+                "• **Konsultasi Regulasi & Dasar Hukum** (aturan royalti paten, izin peneliti asing, tata kelola kontrak)\n\n"
+                "Ada yang bisa saya bantu hari ini?"
+            )
+            return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
+
+        # Kasus 1: Konsultasi Regulasi & Dasar Hukum (RAG Vector Search)
+        is_reg_query = (
+            bool(retrieved_regulations) or 
+            any(w in q_lower for w in ["royalti", "paten", "aturan", "hukum", "pasal", "uu", "regulasi", "sop", "izin"])
+        )
+        if is_reg_query:
+            if retrieved_regulations:
+                reg_items = []
+                for idx, r in enumerate(retrieved_regulations[:3], 1):
+                    doc_title = r.get("doc_name", "Regulasi Ditjen Risbang")
+                    pasal_label = f"{r.get('bab', '')} {r.get('pasal', '')}".strip()
+                    content_snippet = r.get("content", "").strip()
+                    reg_items.append(
+                        f"**{idx}. {doc_title} ({pasal_label})**\n"
+                        f"> {content_snippet}"
+                    )
+                docs_formatted = "\n\n".join(reg_items)
+                conversational_answer = (
+                    f"Berdasarkan penelusuran regulasi dan ketentuan tata kelola riset di Ditjen Risbang & LPDP, "
+                    f"berikut adalah rujukan aturan terkait **\"{req.query}\"**:\n\n"
+                    f"{docs_formatted}\n\n"
+                    f"💡 **Catatan Kepatuhan:** Pembagian royalti dan pemanfaatan kekayaan intelektual (KI) wajib dituangkan dalam perjanjian kerja sama (PKS) atau kontrak pendanaan riset yang disahkan oleh pimpinan institusi."
+                )
+            else:
+                conversational_answer = (
+                    f"Terkait pertanyaan regulasi **\"{req.query}\"**, tidak ditemukan pasal spesifik dalam basis regulasi terindeks. "
+                    f"Secara umum, pembagian royalti paten bagi peneliti berpedoman pada UU No. 13 Tahun 2016 tentang Paten dan PP No. 20 Tahun 2005 mengenai Alih Teknologi Kekayaan Intelektual, "
+                    f"di mana peneliti/inventor berhak atas imbalan royalti minimal yang diatur dalam perjanjian lisensi."
+                )
+            return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
+
+        # Kasus 2: Analisis Kendala & Overdue SLA
+        if any(w in q_lower for w in ["overdue", "terlambat", "telat", "kendala", "sla"]):
+            if overdue_stages:
+                items = [f"• **{s.get('program_name')}** (Tahap {s.get('stage_name')}): Terlambat **{s.get('overdue_days')} hari**" for s in overdue_stages[:5]]
+                conversational_answer = (
+                    f"Terpantau sebanyak **{len(overdue_stages)} tahapan kegiatan** mengalami keterlambatan SLA di sistem monitoring:\n\n"
+                    + "\n".join(items) +
+                    f"\n\n⚠️ **Rekomendasi Tindak Lanjut:** Segera hubungi PMO dan koordinator teknis terkait untuk akselerasi verifikasi dokumen."
+                )
+            else:
+                conversational_answer = "Kabar baik! Saat ini seluruh tahapan program terpantau berjalan sesuai target jadwal (tidak ada keterlambatan SLA aktif)."
+            return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
+
+        # Kasus 3: Pertanyaan Proposal Spesifik (Hanya jika benar-benar mencari proposal tertentu)
+        has_prop_keyword = bool(classification.planner_output.sql_filters.get("proposal_keyword")) if hasattr(classification, "planner_output") and classification.planner_output else False
+        if (req.proposal_id or has_prop_keyword) and proposals:
             pr = proposals[0]
             dana_str = f"Rp {pr.get('dana_disetujui', 0):,.0f}".replace(",", ".")
             conversational_answer = (
@@ -179,7 +239,7 @@ class LLMReasoningService:
             )
             return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
 
-        # Kasus 2: Pertanyaan Program Spesifik
+        # Kasus 4: Pertanyaan Program Spesifik
         if programs:
             p = programs[0]
             pagu_str = f"Rp {p.get('pagu', 0):,.0f}".replace(",", ".") if p.get('pagu') else "-"
@@ -194,12 +254,12 @@ class LLMReasoningService:
             )
             return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
 
-        # Kasus 3: Pertanyaan Umum
+        # Kasus 5: Pertanyaan Umum
         stats = context_data.stats
         conversational_answer = (
             f"Berdasarkan sistem monitoring Ditjen Risbang, saat ini terpantau **{stats.get('total_programs', 0)} program strategis** aktif. "
             f"Sebanyak **{len(overdue_stages)} tahapan** tercatat memerlukan percepatan SLA dokumen. "
-            f"Silakan tanyakan nama program atau judul proposal tertentu untuk melihat rincian alokasi dan progresnya."
+            f"Silakan tanyakan nama program atau topik riset tertentu untuk melihat rincian alokasi dan progresnya."
         )
         return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
 

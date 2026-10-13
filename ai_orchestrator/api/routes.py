@@ -64,7 +64,7 @@ def orchestrate_query(req: QueryRequest):
     """
     try:
         classification = LLMQueryPlanner.plan(req.query, history=req.history)
-        context_data = ContextGatherer.gather_context(req, classification.parsed_params)
+        context_data = ContextGatherer.gather_context(req, classification)
         
         retrieved_regulations = []
         if classification.triggers_rag:
@@ -111,7 +111,7 @@ def chat_with_qwen(req: QueryRequest):
         classification = LLMQueryPlanner.plan(req.query, history=req.history)
 
         # 2. Eksekusi Kueri Data Dinamis PostgreSQL berdasarkan Perintah LLM
-        context_data = ContextGatherer.gather_context(req, classification.parsed_params)
+        context_data = ContextGatherer.gather_context(req, classification)
 
         # 3. Ambil RAG Regulasi Otomatis via Semantic Dense Vector Search
         # Hanya picu RAG jika kueri membutuhkan konsultasi regulasi, hukum, atau analisis kendala/SOP

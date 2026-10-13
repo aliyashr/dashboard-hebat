@@ -1,23 +1,72 @@
 import json
+import re
 from typing import Dict, Any, List, Optional
 from psycopg2 import sql
 from database import execute_readonly_query
 from schemas import QueryRequest, DynamicContextData, ParsedQueryParameters
 
+CAMEL_COLS = [
+    'sumberDana', 'tahunAnggaran', 'currentStageId', 'currentStageEnteredAt',
+    'archivedAt', 'archivedById', 'createdAt', 'updatedAt', 'programId',
+    'perguruanTinggiId', 'judulRiset', 'namaPeneliti', 'danaDisetujui',
+    'stageMasterId', 'plannedStart', 'plannedEnd', 'actualStart', 'actualEnd',
+    'isPTNBH', 'tanggalCair', 'stageScheduleId', 'importId', 'categoryId'
+]
+
 class ContextGatherer:
     """
-    Dynamic SQL Execution Engine (Lokal - Tanpa AI):
-    Menerima dictionary 'sql_filters' dari LLM Planner dan merakit query SELECT
-    secara dinamis, aman, dan parameterized menggunakan psycopg2.sql untuk mencegah SQL Injection.
+    Dynamic SQL & Text-to-SQL Execution Engine (Lokal - Tanpa AI):
+    Menerima 'generated_sql' atau dictionary 'sql_filters' dari LLM Planner
+    dan mengeksekusi kueri SELECT PostgreSQL secara aman dan terisolasi.
     """
+
+    @classmethod
+    def sanitize_and_execute_custom_sql(cls, sql_query: str) -> Optional[List[Dict[str, Any]]]:
+        """Validasi dan eksekusi query Text-to-SQL yang dibuat oleh Gemma."""
+        if not sql_query or not isinstance(sql_query, str):
+            return None
+        cleaned = sql_query.strip().strip(";").strip()
+        cleaned = re.sub(r"^```(?:sql)?\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```$", "", cleaned).strip()
+
+        if not cleaned.upper().startswith("SELECT"):
+            print(f">>> Query bukan SELECT, diabaikan: {cleaned[:40]}")
+            return None
+
+        for bad in ["INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "TRUNCATE", "EXEC"]:
+            if re.search(r"\b" + bad + r"\b", cleaned, re.IGNORECASE):
+                print(f">>> Query mengandung kata terlarang {bad}, diabaikan.")
+                return None
+
+        # Auto-quote camelCase kolom Prisma jika belum berkutip
+        for col in CAMEL_COLS:
+            cleaned = re.sub(r'(?<!")\b' + col + r'\b(?!")', f'"{col}"', cleaned)
+
+        try:
+            results = execute_readonly_query(cleaned)
+            print(f">>> Dynamic Text-to-SQL Berhasil Dieksekusi ({len(results)} baris data)")
+            return results
+        except Exception as e:
+            print(f">>> Gagal mengeksekusi Text-to-SQL ({cleaned}): {e}")
+            return None
 
     @classmethod
     def gather_context(cls, req: QueryRequest, parsed_params_or_filters: Any = None) -> DynamicContextData:
         """
-        Mengeksekusi pengambilan data dinamis berdasarkan sql_filters dari LLM Planner.
-        Mendukung dictionary sql_filters maupun ParsedQueryParameters legacy.
+        Mengeksekusi pengambilan data dinamis berdasarkan generated_sql atau sql_filters dari LLM Planner.
         """
-        # Ekstraksi dictionary filters
+        # 0. Periksa apakah LLM Planner menghasilkan kueri SQL otomatis (Text-to-SQL)
+        generated_sql = None
+        if hasattr(parsed_params_or_filters, "planner_output") and parsed_params_or_filters.planner_output:
+            generated_sql = getattr(parsed_params_or_filters.planner_output, "generated_sql", None)
+        elif hasattr(parsed_params_or_filters, "generated_sql"):
+            generated_sql = getattr(parsed_params_or_filters, "generated_sql", None)
+
+        custom_sql_results = None
+        if generated_sql:
+            custom_sql_results = cls.sanitize_and_execute_custom_sql(generated_sql)
+
+        # Ekstraksi dictionary filters sebagai pelengkap / fallback
         sql_filters: Dict[str, Any] = {}
         if isinstance(parsed_params_or_filters, dict):
             sql_filters = parsed_params_or_filters
@@ -52,9 +101,15 @@ class ContextGatherer:
         # 2. Eksekusi Query Jadwal & SLA Keterlambatan Dinamis
         schedules = cls._query_schedules_dynamic(sql_filters)
 
-        # 3. Eksekusi Query Proposal Dinamis (termasuk abstrak dan dana)
+        # 3. Eksekusi Query Proposal Dinamis (hanya jika relevan)
         proposals = []
-        if req.include_proposals or sql_filters.get("proposal_keyword") or sql_filters.get("target_table") in ["proposals", "all"]:
+        should_query_proposals = (
+            bool(sql_filters.get("proposal_keyword")) or 
+            bool(sql_filters.get("proposal_id")) or 
+            bool(req.proposal_id) or 
+            (req.include_proposals and sql_filters.get("target_table") == "proposals")
+        )
+        if should_query_proposals:
             proposals = cls._query_proposals_dynamic(sql_filters, limit=limit)
 
         # 4. Ambil Riwayat Perubahan Tahapan
@@ -68,7 +123,9 @@ class ContextGatherer:
             schedules=schedules,
             proposals=proposals,
             stage_logs=stage_logs,
-            stats=stats
+            stats=stats,
+            query_results=custom_sql_results,
+            executed_sql=generated_sql if custom_sql_results is not None else None
         )
 
     @classmethod

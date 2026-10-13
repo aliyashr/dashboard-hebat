@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Union
 from pydantic import BaseModel, Field
 
 class IntentType(str, Enum):
@@ -36,7 +36,7 @@ class QueryRequest(BaseModel):
 
 class ParsedQueryParameters(BaseModel):
     intent: IntentType = IntentType.PERTANYAAN_UMUM
-    target_directorate: Optional[str] = Field(default=None, description="DPPM, DBTPP, DHK atau None")
+    target_directorate: Optional[Union[str, List[str]]] = Field(default=None, description="DPPM, DBTPP, DHK atau list direktorat")
     target_program_keyword: Optional[str] = Field(default=None, description="Kata kunci nama program spesifik")
     target_proposal_keyword: Optional[str] = Field(default=None, description="Nama peneliti atau kata kunci judul riset")
     target_fase: Optional[str] = Field(default=None, description="BERJALAN, PERUMUSAN, SELESAI")
@@ -50,6 +50,7 @@ class PlannerOutput(BaseModel):
     intent: IntentType = Field(default=IntentType.PERTANYAAN_UMUM, description="Tipe intent pengguna")
     target_table: str = Field(default="programs", description="Tabel target utama ('programs', 'proposals', 'schedules', atau 'all')")
     sql_filters: Dict[str, Any] = Field(default_factory=dict, description="Dictionary parameter database dinamis")
+    generated_sql: Optional[str] = Field(default=None, description="Query SQL SELECT dinamis yang dirakit oleh AI Text-to-SQL")
     rag_keywords: Optional[str] = Field(default=None, description="Kata kunci pencarian dokumen regulasi (jika butuh RAG)")
     reasoning: Optional[str] = Field(default=None, description="Alasan singkat routing query")
 
@@ -68,6 +69,8 @@ class DynamicContextData(BaseModel):
     proposals: List[Dict[str, Any]] = Field(default_factory=list)
     stage_logs: List[Dict[str, Any]] = Field(default_factory=list)
     stats: Dict[str, Any] = Field(default_factory=dict)
+    query_results: Optional[List[Dict[str, Any]]] = Field(default=None, description="Hasil eksekusi SQL kueri dinamis jika Text-to-SQL digunakan")
+    executed_sql: Optional[str] = Field(default=None, description="String SQL query yang berhasil dieksekusi")
 
 class ActionItem(BaseModel):
     title: str = Field(..., description="Judul aksi konkret")

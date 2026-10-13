@@ -34,7 +34,16 @@ class ContextBuilder:
         if retrieved_regulations:
             lines.append("\n" + RAGService.format_rag_context_for_prompt(retrieved_regulations[:3]))
 
-        # 3. Data Operasional Program Strategis Dinamis
+        # 3. Hasil Kueri SQL Dinamis (Text-to-SQL yang dieksekusi)
+        if data.query_results is not None:
+            lines.append("\n### HASIL QUERY DATABASE SPESIFIK (POSTGRESQL):")
+            if data.executed_sql:
+                lines.append(f"SQL yang dieksekusi: `{data.executed_sql}`")
+            import json
+            lines.append("Data Tabel Hasil Eksekusi:")
+            lines.append(json.dumps(data.query_results, default=str, indent=2))
+
+        # 4. Data Operasional Program Strategis Dinamis
         if data.programs:
             lines.append("\n### DATA PROGRAM STRATEGIS:")
             for p in data.programs[:6]:

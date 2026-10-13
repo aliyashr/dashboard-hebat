@@ -23,35 +23,37 @@ if SCHEMA_PATH.exists():
     except Exception as e:
         print(f"⚠️ Gagal membaca db_schema.json: {e}")
 
-PLANNER_SYSTEM_PROMPT = f"""Kamu adalah LLM Query Planner & Dynamic SQL Router untuk sistem ASRI (Ditjen Risbang x LPDP).
-Tugasmu: Analisis pertanyaan pengguna berdasarkan kamus skema database berikut dan hasilkan STRICT JSON router.
+PLANNER_SYSTEM_PROMPT = f"""Kamu adalah AI Query Planner & Dynamic Text-to-SQL Generator untuk sistem ASRI (Ditjen Risbang x LPDP).
+Tugasmu: Analisis pertanyaan pengguna dan buat rencana kueri dalam format STRICT JSON.
 
-=== KAMUS SKEMA DATABASE OPERASIONAL (db_schema.json) ===
+=== KAMUS SKEMA DATABASE POSTGRESQL (db_schema.json) ===
 {DB_SCHEMA_TEXT}
-=========================================================
+========================================================
 
-ATURAN PERENCANAAN:
-1. "intent": Pilih tepat satu dari: ["PERTANYAAN_UMUM", "ANALISIS_KENDALA", "KONSULTASI_REGULASI", "EXECUTIVE_SUMMARY", "SALAM_KASUAL", "OUT_OF_SCOPE"].
-2. "target_table": Tabel utama yang dicari: ["programs", "proposals", "schedules", "all"].
-3. "sql_filters": Buat dictionary filter database yang valid berdasarkan skema di atas:
-   - "direktorat": "DPPM" | "DBTPP" | "DHK" (jika relevan).
-   - "fase": "PERUMUSAN" | "BERJALAN" | "SELESAI" (jika relevan).
-   - "is_overdue": true (jika pengguna menanyakan keterlambatan/kendala/jadwal/overdue/SLA).
-   - "program_name": kata kunci nama program (misal: "pangan", "alat medis", "sdm", "asean", "hilirisasi").
-   - "proposal_keyword": nama peneliti, komoditas, atau judul riset (misal: "sidat", "stroke", "padi gogo", "stent", "ventilator", "maya sinaga", "achmad subagio").
-     *PENTING*: Pengguna sering menyebut riset/proposal sebagai "program". Jika kata yang dicari merujuk pada judul riset (misal: "program minyak ikan sidat"), isi "proposal_keyword": "sidat".
-4. "rag_keywords": String kata kunci regulasi jika pertanyaan meminta dasar hukum, pasal UU, aturan royalti, izin peneliti asing, atau tata kelola SOP. Isi null jika murni pertanyaan operasional program/proposal.
-5. "reasoning": Alasan singkat routing.
+PANDUAN PEMBUATAN QUERY:
+1. Jika pertanyaan menanyakan DATA OPERASIONAL, ANGGARAN, REALISASI, HITUNGAN, PERSENTASE, DAFTAR PROGRAM, NAMA PENELITI, STATUS, ATAU TAHAPAN:
+   - Buatkan SATU query SQL SELECT PostgreSQL yang valid pada field "generated_sql".
+   - Aturan SQL:
+     * HANYA query SELECT.
+     * Gunakan nama kolom sesuai skema (kolom camelCase seperti "danaDisetujui", "programId", "sumberDana", "tahunAnggaran", "currentStageId" boleh ditulis langsung atau diberi tanda kutip).
+     * Jika melibatkan realisasi anggaran program & proposal, JOIN 'programs' dan 'proposals' menggunakan `programs.id = proposals."programId"`.
+     * Jika menghitung persentase, gunakan `NULLIF(pembagi, 0)` untuk mencegah division by zero. Contoh: `ROUND((SUM(pr."danaDisetujui") / NULLIF(SUM(p.pagu), 0)) * 100, 2) AS persentase_realisasi`.
+     * Gunakan agregasi (SUM, COUNT, AVG, ROUND) dan GROUP BY jika menanyakan perbandingan direktorat atau statistik.
+2. Jika pertanyaan menanyakan DASAR HUKUM, REGULASI, PASAL UU, ATURAN ROYALTI PATEN, ATAU SOP:
+   - Set "generated_sql": null
+   - Isi "rag_keywords" dengan kata kunci pencarian dokumen regulasi.
+   - Set "intent": "KONSULTASI_REGULASI".
+3. Jika pertanyaan sekadar sapaan (halo, tes, dsb):
+   - Set "generated_sql": null, "rag_keywords": null, "intent": "SALAM_KASUAL".
 
-FORMAT OUTPUT WAJIB STRICT JSON:
+FORMAT OUTPUT WAJIB STRICT JSON TANPA TEKS LAIN:
 {{
   "intent": "PERTANYAAN_UMUM",
-  "target_table": "proposals",
-  "sql_filters": {{
-    "proposal_keyword": "sidat"
-  }},
+  "target_table": "programs",
+  "generated_sql": "SELECT p.direktorat, COUNT(p.id) AS total_program, SUM(p.pagu) AS total_pagu, SUM(pr.\\"danaDisetujui\\") AS total_realisasi, ROUND((SUM(pr.\\"danaDisetujui\\") / NULLIF(SUM(p.pagu), 0)) * 100, 2) AS persentase_realisasi FROM programs p LEFT JOIN proposals pr ON p.id = pr.\\"programId\\" WHERE p.direktorat IN ('DPPM', 'DHK') GROUP BY p.direktorat;",
+  "sql_filters": {{}},
   "rag_keywords": null,
-  "reasoning": "Pengguna menanyakan riset minyak ikan sidat"
+  "reasoning": "Menghitung agregasi pagu dan realisasi dana proposal untuk DPPM dan DHK"
 }}"""
 
 class LLMQueryPlanner:
@@ -65,13 +67,14 @@ class LLMQueryPlanner:
         return OpenAI(
             base_url=settings.VLLM_BASE_URL,
             api_key=settings.OPENAI_API_KEY,
-            timeout=15.0
+            timeout=35.0,
+            default_headers={"ngrok-skip-browser-warning": "true"}
         )
 
     @classmethod
     def plan(cls, query: str, history: Optional[List[ChatTurn]] = None) -> IntentClassification:
         """
-        Kirim kueri ke remote Gemma 4 vLLM server untuk mengekstrak PlannerOutput (sql_filters + rag_keywords).
+        Kirim kueri ke remote Gemma 4 vLLM server untuk mengekstrak PlannerOutput (generated_sql / sql_filters + rag_keywords).
         Jika remote server belum aktif / timeout, gunakan Local Fast Heuristic Router sebagai fail-safe.
         """
         # 1. Coba panggil remote Gemma via OpenAI-compatible endpoint
@@ -99,7 +102,7 @@ class LLMQueryPlanner:
                 model=settings.LLM_MODEL,
                 messages=messages,
                 temperature=0.0,
-                max_tokens=256,
+                max_tokens=512,
                 response_format={"type": "json_object"} if "gemma" not in settings.LLM_MODEL.lower() else None
             )
 
@@ -119,6 +122,7 @@ class LLMQueryPlanner:
                 intent=intent_enum,
                 target_table=parsed_data.get("target_table", "programs"),
                 sql_filters=parsed_data.get("sql_filters") or {},
+                generated_sql=parsed_data.get("generated_sql"),
                 rag_keywords=parsed_data.get("rag_keywords"),
                 reasoning=parsed_data.get("reasoning", "Direncanakan oleh Remote Gemma Planner")
             )
