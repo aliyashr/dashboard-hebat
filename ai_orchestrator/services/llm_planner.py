@@ -1,280 +1,227 @@
 import json
 import re
-import urllib.request
-from typing import Optional, List
+import os
+from pathlib import Path
+from typing import Optional, List, Dict, Any
 from config import settings
-from schemas import IntentType, IntentClassification, ParsedQueryParameters, ChatTurn
+from schemas import (
+    IntentClassification, 
+    IntentType, 
+    ParsedQueryParameters, 
+    PlannerOutput, 
+    ChatTurn
+)
 
-PLANNER_SYSTEM_PROMPT = """Anda adalah LLM Query Planner & Tool Dispatcher untuk Dashboard Monitoring Program Strategis Ditjen Risbang (Kemdiktisaintek).
-Tugas Anda adalah memahami maksud pertanyaan pengguna (termasuk kaitan dengan riwayat percakapan sebelumnya) dan menyusun perintah kueri backend yang tepat dalam format JSON:
+# 1. Baca Kamus Database (db_schema.json) saat inisialisasi modul
+SCHEMA_PATH = Path(__file__).resolve().parent.parent / "knowledge_base" / "db_schema.json"
+DB_SCHEMA_TEXT = "{}"
+if SCHEMA_PATH.exists():
+    try:
+        with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
+            DB_SCHEMA_TEXT = f.read()
+    except Exception as e:
+        print(f"⚠️ Gagal membaca db_schema.json: {e}")
 
-{
-  "intent": "PERTANYAAN_UMUM" | "KONSULTASI_REGULASI" | "ANALISIS_KENDALA" | "EXECUTIVE_SUMMARY" | "SALAM_KASUAL" | "OUT_OF_SCOPE",
-  "target_directorate": "DPPM" | "DBTPP" | "DHK" | null,
-  "target_program_keyword": "string kata kunci nama program" | null,
-  "target_proposal_keyword": "string nama peneliti atau topik riset" | null,
-  "target_fase": "BERJALAN" | "PERUMUSAN" | "SELESAI" | null,
-  "search_query": "kata kunci pencarian regulasi yang lengkap dan kontekstual" | null,
-  "requires_rag": true | false,
-  "requires_sla_analysis": true | false,
-  "reasoning": "penjelasan singkat alasan pemilihan perintah backend"
-}
+PLANNER_SYSTEM_PROMPT = f"""Kamu adalah LLM Query Planner & Dynamic SQL Router untuk sistem ASRI (Ditjen Risbang x LPDP).
+Tugasmu: Analisis pertanyaan pengguna berdasarkan kamus skema database berikut dan hasilkan STRICT JSON router.
 
-PANDUAN PEMILIHAN PARAMETER:
-1. Direktorat:
-   - DPPM: Jika terkait riset/pengabdian masyarakat, riset internasional ASEAN, inovasi pangan, atau alat medis.
-   - DBTPP: Jika terkait pembinaan talenta, post-doctoral, SDM peneliti unggulan, atau periset pemula.
-   - DHK: Jika terkait hilirisasi produk riset, alih teknologi paten ke industri, atau komersialisasi.
-2. Multi-turn / Pertanyaan Lanjutan:
-   - Jika pengguna bertanya singkat seperti "bagaimana syaratnya?", "siapa anggotanya?", kaitkan dengan topik sebelumnya di riwayat ke dalam search_query (misal: "persyaratan konsorsium riset").
-3. requires_rag = true: Jika menanyakan dasar hukum, pasal UU, aturan royalti, izin peneliti asing, definisi, atau tata kelola.
-4. requires_sla_analysis = true: Jika menanyakan keterlambatan, jadwal, tahapan overdue, hambatan, atau kendala.
+=== KAMUS SKEMA DATABASE OPERASIONAL (db_schema.json) ===
+{DB_SCHEMA_TEXT}
+=========================================================
 
-Kembalikan HANYA JSON valid tanpa teks lain."""
+ATURAN PERENCANAAN:
+1. "intent": Pilih tepat satu dari: ["PERTANYAAN_UMUM", "ANALISIS_KENDALA", "KONSULTASI_REGULASI", "EXECUTIVE_SUMMARY", "SALAM_KASUAL", "OUT_OF_SCOPE"].
+2. "target_table": Tabel utama yang dicari: ["programs", "proposals", "schedules", "all"].
+3. "sql_filters": Buat dictionary filter database yang valid berdasarkan skema di atas:
+   - "direktorat": "DPPM" | "DBTPP" | "DHK" (jika relevan).
+   - "fase": "PERUMUSAN" | "BERJALAN" | "SELESAI" (jika relevan).
+   - "is_overdue": true (jika pengguna menanyakan keterlambatan/kendala/jadwal/overdue/SLA).
+   - "program_name": kata kunci nama program (misal: "pangan", "alat medis", "sdm", "asean", "hilirisasi").
+   - "proposal_keyword": nama peneliti, komoditas, atau judul riset (misal: "sidat", "stroke", "padi gogo", "stent", "ventilator", "maya sinaga", "achmad subagio").
+     *PENTING*: Pengguna sering menyebut riset/proposal sebagai "program". Jika kata yang dicari merujuk pada judul riset (misal: "program minyak ikan sidat"), isi "proposal_keyword": "sidat".
+4. "rag_keywords": String kata kunci regulasi jika pertanyaan meminta dasar hukum, pasal UU, aturan royalti, izin peneliti asing, atau tata kelola SOP. Isi null jika murni pertanyaan operasional program/proposal.
+5. "reasoning": Alasan singkat routing.
+
+FORMAT OUTPUT WAJIB STRICT JSON:
+{{
+  "intent": "PERTANYAAN_UMUM",
+  "target_table": "proposals",
+  "sql_filters": {{
+    "proposal_keyword": "sidat"
+  }},
+  "rag_keywords": null,
+  "reasoning": "Pengguna menanyakan riset minyak ikan sidat"
+}}"""
 
 class LLMQueryPlanner:
     """
-    Modul LLM Query Planner:
-    Menggunakan AI untuk membaca dan memahami pertanyaan pengguna,
-    lalu mentransformasikannya menjadi perintah kueri backend & RAG.
+    Tahap 1: Dynamic LLM Planner (Panggilan API Pertama ke Gemma via vLLM / OpenAI-compatible API).
     """
 
     @classmethod
+    def get_client(cls):
+        """Inisialisasi klien OpenAI yang mengarah ke vLLM di Colab jika library tersedia."""
+        try:
+            from openai import OpenAI
+            return OpenAI(
+                base_url=settings.VLLM_BASE_URL,
+                api_key=settings.OPENAI_API_KEY,
+                timeout=15.0
+            )
+        except ImportError:
+            return None
+
+    @classmethod
     def plan(cls, query: str, history: Optional[List[ChatTurn]] = None) -> IntentClassification:
-        normalized = query.lower().strip()
+        """
+        Kirim kueri ke remote Gemma 4 vLLM server untuk mengekstrak PlannerOutput (sql_filters + rag_keywords).
+        Jika remote server belum aktif / timeout, gunakan Local Fast Heuristic Router sebagai fail-safe.
+        """
+        # 1. Coba panggil remote Gemma via OpenAI-compatible endpoint
+        remote_output = cls._call_remote_gemma_planner(query, history)
+        if remote_output:
+            return cls._build_classification_from_planner_output(remote_output, query)
 
-        # 1. Fast Semantic Intent & Entity Parser (0ms latency, zero GPU/CPU cost)
-        fast_plan = cls._fast_semantic_plan(query, normalized, history=history)
-        if fast_plan:
-            return fast_plan
-
-        # 2. Coba pemanggilan LLM Planning via Ollama jika kueri sangat ambigu
-        llm_plan = cls._call_llm_planner(query, history=history)
-        if llm_plan:
-            return llm_plan
-
-        # 3. Default fallback
-        return cls._create_default_plan(query)
+        # 2. Local Fallback Heuristic Router (Fail-Safe jika Colab/Ngrok offline)
+        local_output = cls._local_fast_planner_fallback(query, history)
+        return cls._build_classification_from_planner_output(local_output, query)
 
     @classmethod
-    def _create_default_plan(cls, query: str) -> IntentClassification:
-        params = ParsedQueryParameters(
-            intent=IntentType.PERTANYAAN_UMUM,
-            requires_rag=True,
-            search_query=query
-        )
-        return IntentClassification(
-            intent=IntentType.PERTANYAAN_UMUM,
-            confidence=0.85,
-            reasoning="Default planner fallback.",
-            triggers_rag=True,
-            detected_keywords=[],
-            parsed_params=params
-        )
+    def _call_remote_gemma_planner(cls, query: str, history: Optional[List[ChatTurn]] = None) -> Optional[PlannerOutput]:
+        """Tembak API OpenAI-compatible ke remote vLLM endpoint."""
+        try:
+            client = cls.get_client()
+            if not client:
+                return None
+
+            messages = [{"role": "system", "content": PLANNER_SYSTEM_PROMPT}]
+            if history:
+                for turn in history[-3:]:
+                    messages.append({"role": turn.role, "content": turn.content[:200]})
+            messages.append({"role": "user", "content": f'Pertanyaan Pengguna: "{query}"'})
+
+            response = client.chat.completions.create(
+                model=settings.LLM_MODEL,
+                messages=messages,
+                temperature=0.0,
+                max_tokens=256,
+                response_format={"type": "json_object"} if "gemma" not in settings.LLM_MODEL.lower() else None
+            )
+
+            raw_content = response.choices[0].message.content.strip()
+            # Bersihkan blok markdown ```json ... ``` jika ada
+            json_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", raw_content, flags=re.DOTALL)
+            json_str = json_match.group(1).strip() if json_match else raw_content
+
+            parsed_data = json.loads(json_str)
+            intent_val = parsed_data.get("intent", "PERTANYAAN_UMUM")
+            try:
+                intent_enum = IntentType(intent_val)
+            except ValueError:
+                intent_enum = IntentType.PERTANYAAN_UMUM
+
+            return PlannerOutput(
+                intent=intent_enum,
+                target_table=parsed_data.get("target_table", "programs"),
+                sql_filters=parsed_data.get("sql_filters") or {},
+                rag_keywords=parsed_data.get("rag_keywords"),
+                reasoning=parsed_data.get("reasoning", "Direncanakan oleh Remote Gemma Planner")
+            )
+        except Exception as e:
+            print(f">>> Info Remote vLLM Planner ({settings.VLLM_BASE_URL}): {e}. Mengaktifkan Local Fast Heuristic Planner.")
+            return None
 
     @classmethod
-    def _fast_semantic_plan(cls, query: str, normalized: str, history: Optional[List[ChatTurn]] = None) -> Optional[IntentClassification]:
-        """Parser semantik cerdas instan (0ms) untuk pemetaan intent, entitas, dan konteks riwayat."""
-        words = normalized.split()
-        is_greeting = len(words) <= 4 and any(w in normalized for w in ["halo", "hai", "pagi", "siang", "sore", "malam", "tes", "ping", "assalamualaikum"])
-        is_out = any(w in normalized for w in ["resep", "masak", "cuaca", "film", "game", "mobil", "motor", "bola", "zodiak", "crypto", "pacar", "lagu"])
+    def _local_fast_planner_fallback(cls, query: str, history: Optional[List[ChatTurn]] = None) -> PlannerOutput:
+        """Pencocokan aturan heuristik instan sebagai fail-safe bila remote Colab vLLM belum terhubung."""
+        q_lower = query.lower().strip()
+        sql_filters: Dict[str, Any] = {}
+        target_table = "programs"
+        rag_keywords = None
+        intent = IntentType.PERTANYAAN_UMUM
 
-        # Ekstraksi Direktorat
-        target_dir = None
-        if any(w in normalized for w in ["dppm", "penelitian dan pengabdian", "pengabdian masyarakat"]):
-            target_dir = "DPPM"
-        elif any(w in normalized for w in ["dbtpp", "sumber daya", "peneliti unggulan", "talenta", "peneliti pemula", "postdoc"]):
-            target_dir = "DBTPP"
-        elif any(w in normalized for w in ["dhk", "hilirisasi dan komersialisasi", "komersialisasi riset", "hilirisasi"]):
-            target_dir = "DHK"
+        # Direktorat
+        if "dppm" in q_lower:
+            sql_filters["direktorat"] = "DPPM"
+        elif "dbtpp" in q_lower:
+            sql_filters["direktorat"] = "DBTPP"
+        elif "dhk" in q_lower:
+            sql_filters["direktorat"] = "DHK"
 
-        # Ekstraksi Program Keyword
-        target_prog = None
-        if "asean" in normalized or "kolaborasi riset" in normalized:
-            target_prog = "Kolaborasi Riset Internasional ASEAN"
-        elif "pangan" in normalized or "teknologi pangan" in normalized:
-            target_prog = "Riset Inovasi Teknologi Pangan Nasional"
-        elif "alat medis" in normalized or "farmasi" in normalized or "medis cerdas" in normalized:
-            target_prog = "Program Hilirisasi Alat Medis & Farmasi Cerdas"
-        elif "kdmp" in normalized:
-            target_prog = "Riset Inovasi KDMP"
-        elif "sdm" in normalized or "peneliti unggulan" in normalized:
-            target_prog = "Pengembangan SDM Peneliti Unggulan"
-        elif "hilirisasi produk" in normalized or "hilirisasi riset" in normalized:
-            target_prog = "Hilirisasi Produk Riset ke Industri"
+        # Overdue / SLA
+        if any(w in q_lower for w in ["overdue", "terlambat", "telat", "kendala", "sla", "jadwal"]):
+            sql_filters["is_overdue"] = True
+            intent = IntentType.ANALISIS_KENDALA
+            target_table = "schedules"
 
-        # Ekstraksi Fase
-        target_fase = None
-        if "selesai" in normalized:
-            target_fase = "SELESAI"
-        elif "perumusan" in normalized:
-            target_fase = "PERUMUSAN"
-        elif "berjalan" in normalized:
-            target_fase = "BERJALAN"
-
-        # Ekstraksi Kata Kunci Proposal (Nama Peneliti atau Topik Komoditas/Riset/Produk)
-        target_prop = None
+        # Deteksi komoditas / proposal
         prop_keywords = [
-            "achmad subagio", "tri mulyono", "rina wulandari", "hendra gunawan", "bagus prasetyo",
-            "yudi pranoto", "bambang hermanto", "dedi supriyadi", "fitriani dewi", "siti nurjanah",
-            "asep ridwan", "syarif hidayat", "taufik nur", "erlina burhan", "antonius suwanto",
-            "anto satriyo", "sukardiman", "harry soekardi", "maya sinaga", "andi faisal",
-            "budi hartono", "maya indrawati",
-            "ikan sidat", "minyak ikan", "sidat", "stroke", "nano", "kapsul", "kapsil",
-            "padi gogo", "padi", "pestisida", "biosensor", "drone", "silo", "jagung", "singkong", 
-            "edible coating", "sari buah", "mikroalga", "kedelai", "stent", "magnesium", "ventilator", 
-            "anestesi", "tuberkulosis", "tb", "vaksin", "hepatitis", "kanker payudara", "kanker paru", "kanker", 
-            "sirsak", "glukometer", "triase", "grafena", "fuel cell", "perovskit", 
-            "superkomputer", "kelapa sawit", "sawit", "komposit", "dirgantara", "enzim", "nlp", "bahasa daerah"
+            "sidat", "minyak ikan", "stroke", "padi gogo", "padi", "pestisida", "biosensor", 
+            "drone", "stent", "magnesium", "ventilator", "anestesi", "maya sinaga", "achmad subagio", 
+            "tri mulyono", "rina wulandari"
         ]
-        for kw in prop_keywords:
-            if kw in normalized:
-                target_prop = kw
+        matched_prop = next((kw for kw in prop_keywords if kw in q_lower), None)
+        if matched_prop:
+            sql_filters["proposal_keyword"] = matched_prop
+            target_table = "proposals"
+
+        # Deteksi Program
+        prog_keywords = {
+            "pangan": "Riset Inovasi Teknologi Pangan Nasional",
+            "alat medis": "Program Hilirisasi Alat Medis & Farmasi Cerdas",
+            "medis": "Program Hilirisasi Alat Medis & Farmasi Cerdas",
+            "sdm": "Pengembangan SDM Peneliti Unggulan",
+            "asean": "Kolaborasi Riset Internasional ASEAN",
+            "hilirisasi": "Hilirisasi Produk Riset ke Industri"
+        }
+        for k, v in prog_keywords.items():
+            if k in q_lower and not matched_prop:
+                sql_filters["program_name"] = v
                 break
 
-        # Cek apakah kueri berkaitan dengan proposal operasional (atau menyebutkan riset/komoditas spesifik)
-        is_prop_query = (
-            target_prop is not None or
-            any(w in normalized for w in [
-                "proposal", "peneliti", "judul riset", "judul", "abstrak", "dana disetujui", 
-                "daftar riset", "riset yang", "siapa penelitinya", "isi proposal", "deskripsi proposal", "proposol"
-            ])
-        )
-
-        # Cek apakah pertanyaan regulasi / panduan / konsep / glosarium
-        reg_keywords = [
-            "hukum", "pasal", "uu", "aturan", "royalti", "paten", "izin riset", "peneliti asing", 
-            "dana abadi", "regulasi", "peraturan", "hak cipta", "merek", "invensi", "inventor", 
-            "konsorsium", "syarat", "persyaratan", "ketentuan", "definisi", "apa itu", "bagaimana", 
-            "mekanisme", "prosedur", "tahapan", "dokumen", "sp2h", "dapt", "dapl", "apbn", "lpdp", 
-            "kak", "juknis", "rab", "bap", "bast", "ptnbh", "blu", "satker", "apip", "kontrak", 
-            "tkt", "luaran", "sinta", "scopus"
-        ]
-        # Jika kueri eksplisit tentang proposal/program operasional dan tidak menyebut hukum/pasal, prioritas operasional (bukan RAG regulasi)
-        explicit_law = any(w in normalized for w in ["hukum", "pasal", "uu", "undang-undang", "peraturan", "permen", "regulasi"])
-        requires_rag = any(w in normalized for w in reg_keywords) if not (is_prop_query and not explicit_law) else False
-        requires_sla = any(w in normalized for w in ["overdue", "terlambat", "telat", "kendala", "sla", "jadwal", "hambatan", "masalah", "stuck"])
-
-        # Resolusi Riwayat Percakapan (Contextual Follow-Up)
-        search_query = query
-        if history and len(words) <= 7:
-            # Pertanyaan lanjutan pendek seperti "bagaimana persyaratannya?", "siapa saja anggotanya?"
-            # Ambil topik dari percakapan pengguna sebelumnya
-            prev_user_msgs = [turn.content for turn in history if turn.role == "user"]
-            if prev_user_msgs:
-                last_user_topic = prev_user_msgs[-1].strip()
-                search_query = f"{query} {last_user_topic}"
-                if not is_prop_query:
-                    requires_rag = True
-
-        intent = IntentType.PERTANYAAN_UMUM
-        if is_greeting and not target_dir and not target_prog:
-            intent = IntentType.SALAM_KASUAL
-        elif is_out and not target_dir and not target_prog:
-            intent = IntentType.OUT_OF_SCOPE
-        elif is_prop_query:
-            intent = IntentType.PERTANYAAN_UMUM
-        elif requires_rag:
+        # Deteksi RAG Regulasi
+        reg_terms = ["hukum", "pasal", "uu", "undang-undang", "aturan", "royalti", "paten", "izin riset", "peneliti asing", "regulasi", "sop"]
+        if any(w in q_lower for w in reg_terms):
             intent = IntentType.KONSULTASI_REGULASI
-        elif requires_sla:
-            intent = IntentType.ANALISIS_KENDALA
-        elif any(w in normalized for w in ["ringkasan", "summary", "rekap", "total pagu", "eksekutif"]):
-            intent = IntentType.EXECUTIVE_SUMMARY
+            rag_keywords = query
 
-        parsed_params = ParsedQueryParameters(
-            intent=intent,
-            target_directorate=target_dir,
-            target_program_keyword=target_prog,
-            target_proposal_keyword=target_prop,
-            target_fase=target_fase,
-            search_query=search_query,
-            requires_rag=requires_rag,
-            requires_sla_analysis=requires_sla,
-            is_out_of_scope=is_out,
-            is_greeting_only=is_greeting
-        )
+        # Salam / Out of scope
+        if any(w in q_lower for w in ["halo", "hai", "selamat pagi", "tes", "siapa kamu"]):
+            intent = IntentType.SALAM_KASUAL
+        elif any(w in q_lower for w in ["resep", "masak", "cuaca", "game", "film"]):
+            intent = IntentType.OUT_OF_SCOPE
 
-        return IntentClassification(
+        return PlannerOutput(
             intent=intent,
-            confidence=0.95,
-            reasoning="Direncanakan secara instan oleh Fast Semantic Query Planner.",
-            triggers_rag=requires_rag,
-            detected_keywords=[k for k in [target_dir, target_prog] if k],
-            parsed_params=parsed_params
+            target_table=target_table,
+            sql_filters=sql_filters,
+            rag_keywords=rag_keywords,
+            reasoning="Direncanakan oleh Local Heuristic Fail-Safe Router"
         )
 
     @classmethod
-    def _call_llm_planner(cls, query: str, history: Optional[List[ChatTurn]] = None) -> Optional[IntentClassification]:
-        url = f"{settings.OLLAMA_BASE_URL}/api/generate"
+    def _build_classification_from_planner_output(cls, planner_output: PlannerOutput, query: str) -> IntentClassification:
+        """Memetakan PlannerOutput ke kontrak IntentClassification."""
+        filters = planner_output.sql_filters
+        parsed_params = ParsedQueryParameters(
+            intent=planner_output.intent,
+            target_directorate=filters.get("direktorat"),
+            target_program_keyword=filters.get("program_name"),
+            target_proposal_keyword=filters.get("proposal_keyword"),
+            target_fase=filters.get("fase"),
+            search_query=planner_output.rag_keywords or query,
+            requires_rag=bool(planner_output.rag_keywords),
+            requires_sla_analysis=bool(filters.get("is_overdue")),
+            is_out_of_scope=(planner_output.intent == IntentType.OUT_OF_SCOPE),
+            is_greeting_only=(planner_output.intent == IntentType.SALAM_KASUAL)
+        )
 
-        prompt_parts = []
-        if history:
-            prompt_parts.append("Riwayat Percakapan Sebelumnya:")
-            for turn in history[-4:]:
-                prompt_parts.append(f"- {turn.role.capitalize()}: {turn.content[:150]}")
-            prompt_parts.append("")
-        prompt_parts.append(f'Pertanyaan Pengguna Sekarang: "{query}"')
-        prompt_text = "\n".join(prompt_parts)
-
-        payload = {
-            "model": settings.OLLAMA_MODEL,
-            "system": PLANNER_SYSTEM_PROMPT,
-            "prompt": prompt_text,
-            "stream": False,
-            "think": False,
-            "format": "json",
-            "options": {
-                "num_ctx": 1024,
-                "num_predict": 120,
-                "temperature": 0.1,
-            }
-        }
-
-        try:
-            data_bytes = json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(
-                url,
-                data=data_bytes,
-                headers={"Content-Type": "application/json"},
-                method="POST"
-            )
-            with urllib.request.urlopen(req, timeout=10) as response:
-                result = json.loads(response.read().decode("utf-8"))
-                raw_text = result.get("response", "").strip()
-                cleaned = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL).strip()
-                json_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, flags=re.DOTALL)
-                json_str = json_match.group(1).strip() if json_match else cleaned
-                if json_str:
-                    parsed = json.loads(json_str)
-                    intent_str = parsed.get("intent", "PERTANYAAN_UMUM")
-                    try:
-                        intent_enum = IntentType(intent_str)
-                    except ValueError:
-                        intent_enum = IntentType.PERTANYAAN_UMUM
-
-                    parsed_params = ParsedQueryParameters(
-                        intent=intent_enum,
-                        target_directorate=parsed.get("target_directorate"),
-                        target_program_keyword=parsed.get("target_program_keyword"),
-                        target_proposal_keyword=parsed.get("target_proposal_keyword"),
-                        target_fase=parsed.get("target_fase"),
-                        search_query=parsed.get("search_query"),
-                        requires_rag=bool(parsed.get("requires_rag")),
-                        requires_sla_analysis=bool(parsed.get("requires_sla_analysis")),
-                        is_out_of_scope=(intent_enum == IntentType.OUT_OF_SCOPE),
-                        is_greeting_only=(intent_enum == IntentType.SALAM_KASUAL)
-                    )
-
-                    return IntentClassification(
-                        intent=intent_enum,
-                        confidence=0.92,
-                        reasoning=parsed.get("reasoning", "Direncanakan oleh LLM Query Planner."),
-                        triggers_rag=parsed_params.requires_rag,
-                        detected_keywords=[k for k in [parsed_params.target_directorate, parsed_params.target_program_keyword] if k],
-                        parsed_params=parsed_params
-                    )
-        except Exception:
-            pass
-
-        return None
-
+        return IntentClassification(
+            intent=planner_output.intent,
+            confidence=0.95,
+            reasoning=planner_output.reasoning or "Diproses oleh Dynamic LLM Planner",
+            triggers_rag=bool(planner_output.rag_keywords),
+            detected_keywords=[str(v) for v in filters.values() if v],
+            parsed_params=parsed_params,
+            planner_output=planner_output
+        )
