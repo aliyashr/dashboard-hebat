@@ -163,22 +163,14 @@ export const FloatingCopilot: React.FC = () => {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex gap-2">
-                    <div className="flex-1">
-                      {msg.structuredResponse ? (
-                        <BotMessageCard
-                          data={msg.structuredResponse}
-                          timestamp={msg.timestamp}
-                        />
-                      ) : (
-                        <div className="rounded-2xl rounded-tl-none border border-gray-200 bg-white p-3.5 text-xs text-gray-800 shadow-2xs">
-                          {renderMarkdownText(msg.text)}
-                          <span className="mt-1 block text-right text-[10px] text-gray-400">
-                            {msg.timestamp}
-                          </span>
-                        </div>
-                      )}
-                    </div>
+                  <div className="w-full">
+                    <BotMessageCard
+                      data={msg.structuredResponse}
+                      rawText={msg.text}
+                      intent={msg.intent}
+                      timestamp={msg.timestamp}
+                      onFollowUpClick={handleQuickPromptClick}
+                    />
                   </div>
                 )}
               </div>
