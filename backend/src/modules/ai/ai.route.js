@@ -7,12 +7,24 @@ const { verifyToken } = require('../../middlewares/auth.middleware');
 // Public health check endpoint
 router.get('/health', aiController.handleAIHealth);
 
-// Proactive summary / history endpoint (Zero local storage policy - dynamically generated)
+// Proactive summary endpoint
 router.get('/proactive-summary', verifyToken, aiController.handleProactiveSummary);
-router.get('/history', verifyToken, aiController.handleProactiveSummary);
+
+// Sesi percakapan per akun (seperti ChatGPT)
+router.get('/sessions', verifyToken, aiController.handleGetSessions);
+router.post('/sessions', verifyToken, aiController.handleCreateSession);
+router.get('/sessions/:sessionId/messages', verifyToken, aiController.handleGetSessionMessages);
+router.delete('/sessions/:sessionId', verifyToken, aiController.handleDeleteSession);
+router.patch('/sessions/:sessionId', verifyToken, aiController.handleUpdateSessionTitle);
+
+// Riwayat chat persisten legacy fallback (PostgreSQL)
+router.get('/history', verifyToken, aiController.handleGetChatHistory);
+router.delete('/history', verifyToken, aiController.handleClearChatHistory);
 
 // Authenticated AI chat & reasoning endpoint
 router.post('/chat', verifyToken, aiController.handleAIChat);
 router.post('/ask', verifyToken, aiController.handleAIChat);
 
 module.exports = router;
+
+

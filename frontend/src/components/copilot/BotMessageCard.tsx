@@ -13,6 +13,8 @@ import {
   RefreshCw,
   ChevronDown,
   ChevronUp,
+  Activity,
+  Scale,
 } from 'lucide-react';
 import asriLogo from '../../assets/asri-logo.webp';
 import type { AIReasoningOutput } from '../../services/ai';
@@ -22,6 +24,7 @@ export interface BotMessageCardProps {
   rawText?: string;
   intent?: string;
   timestamp?: string;
+  isWelcome?: boolean;
   isError?: boolean;
   isLoadingState?: boolean;
   onFollowUpClick?: (prompt: string) => void;
@@ -228,6 +231,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
   rawText,
   intent,
   timestamp,
+  isWelcome = false,
   isError = false,
   isLoadingState = false,
   onFollowUpClick,
@@ -275,6 +279,14 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
   // --------------------------------------------------------------------------
   const generateFollowUpChips = (): string[] => {
     if (isError) return [];
+    if (isWelcome) {
+      return [
+        'Analisis tahapan program yang terlambat',
+        'Aturan pembagian royalti paten bagi peneliti',
+        'Lihat aturan SOP revisi jadwal',
+        'Rincian pagu program terkait',
+      ];
+    }
     if (isOverdueQuery) {
       return [
         'Akselerasi dokumen tahapan overdue',
@@ -312,24 +324,25 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
       {/* SLOT 0: META (Nama Pengirim, Jam, Avatar) - DI ATAS BUBBLE            */}
       {/* ==================================================================== */}
       <div className="flex items-center gap-2 mb-1.5 px-0.5">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white border border-gray-200 p-0.5 shadow-2xs">
-          <img src={asriLogo} alt="ASRI" className="h-full w-full object-contain" />
+        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-indigo-50 border border-indigo-150 text-indigo-700 font-bold text-xs shadow-2xs">
+          A
         </div>
-        <div className="flex items-baseline gap-2">
-          <span className="font-bold text-[12px] text-[#1F2937] tracking-tight">ASRI</span>
-          <span className="text-[10px] text-[#5F6B7A]">• Ditjen Risbang</span>
+        <div className="flex items-baseline gap-1.5">
+          <span className="font-bold text-[13px] text-gray-900 tracking-tight">ASRI</span>
+          <span className="text-gray-400 text-xs">·</span>
+          <span className="text-[11px] text-gray-500 font-normal">Ditjen Risbang</span>
         </div>
-        {timestamp && <span className="ml-auto text-[11px] text-[#5F6B7A]">{timestamp}</span>}
+        {timestamp && <span className="ml-auto text-[11px] text-gray-400">{timestamp}</span>}
       </div>
 
       {/* ==================================================================== */}
-      {/* BUBBLE UTAMA (Padding 16px, Jarak Antar Blok 14px, Radius 4/16/16/16)  */}
+      {/* BUBBLE UTAMA (Padding 20-24px, Radius 24-28px, Clean White Card)     */}
       {/* ==================================================================== */}
-      <div className="rounded-2xl rounded-tl-[4px] border border-gray-200 bg-white p-4 shadow-xs space-y-3.5 text-[#1F2937]">
+      <div className="rounded-3xl border border-gray-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-4 text-gray-800">
         {/* ================================================================== */}
         {/* SLOT 1: BADGE TIPE JAWABAN (Opsional)                              */}
         {/* ================================================================== */}
-        {badgeLabel && !isLoadingState && (
+        {badgeLabel && !isLoadingState && !isWelcome && (
           <div>
             <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${badgeStyle}`}>
               <Sparkles className="h-3 w-3" />
@@ -341,18 +354,75 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
         {/* ================================================================== */}
         {/* SLOT 2: JAWABAN INTI (1–2 Kalimat, 15px / 1.55, Nama & Angka Tebal)  */}
         {/* ================================================================== */}
-        <div className="text-[15px] leading-[1.55] text-[#1F2937]">
-          {renderInlineMarkdown(coreAnswerText)}
+        <div className="text-[14px] sm:text-[15px] leading-[1.6] text-gray-800">
+          {renderInlineMarkdown(
+            isWelcome
+              ? 'Halo! Saya **ASRI**, asisten AI untuk Dashboard Monitoring Program Strategis Ditjen Risbang (Kemdiktisaintek).'
+              : coreAnswerText
+          )}
         </div>
 
         {/* ================================================================== */}
-        {/* SLOT 3: BLOK KONTEN (Tabel Kecil, Bullet Points, Angka Kunci)      */}
+        {/* SLOT 3: BLOK KONTEN (Tabel Kecil, Bullet Points, Angka Kunci, Cards)*/}
         {/* ================================================================== */}
-        {bodyContentText && (
-          <div className="pt-0.5 text-[14px] leading-relaxed">
-            {renderMarkdownText(bodyContentText)}
+        {isWelcome ? (
+          <div className="space-y-4 pt-1">
+            <p className="font-bold text-xs sm:text-sm text-gray-900">
+              Saya siap mendampingi Anda dalam:
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {/* Card 1: Pemantauan Program */}
+              <div className="rounded-2xl border border-gray-200/80 bg-white p-4 flex flex-col justify-between hover:shadow-xs transition-shadow">
+                <div className="h-9 w-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs mb-3">
+                  <Activity className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-xs sm:text-sm text-gray-900">Pemantauan Program</h4>
+                  <p className="text-[11px] sm:text-xs text-gray-500 mt-1 leading-relaxed">
+                    Tracking progres, capaian SLA, dan realisasi anggaran 6 Program Strategis.
+                  </p>
+                </div>
+              </div>
+
+              {/* Card 2: Analisis Kendala */}
+              <div className="rounded-2xl border border-gray-200/80 bg-white p-4 flex flex-col justify-between hover:shadow-xs transition-shadow">
+                <div className="h-9 w-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-xs mb-3">
+                  <AlertTriangle className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-xs sm:text-sm text-gray-900">Analisis Kendala</h4>
+                  <p className="text-[11px] sm:text-xs text-gray-500 mt-1 leading-relaxed">
+                    Mengidentifikasi bottleneck dan tahapan program yang mengalami keterlambatan (overdue).
+                  </p>
+                </div>
+              </div>
+
+              {/* Card 3: Konsultasi Regulasi */}
+              <div className="rounded-2xl border border-gray-200/80 bg-white p-4 flex flex-col justify-between hover:shadow-xs transition-shadow">
+                <div className="h-9 w-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs mb-3">
+                  <Scale className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-xs sm:text-sm text-gray-900">Konsultasi Regulasi</h4>
+                  <p className="text-[11px] sm:text-xs text-gray-500 mt-1 leading-relaxed">
+                    Menelaah dasar hukum, perizinan riset asing, tata kelola dana abadi, hingga pembagian royalti paten.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <p className="text-xs sm:text-sm text-gray-700 leading-relaxed pt-1">
+              Silakan ajukan pertanyaan seputar program dan regulasi, atau pilih salah satu topik cepat di bawah.
+            </p>
           </div>
+        ) : (
+          bodyContentText && (
+            <div className="pt-0.5 text-[14px] leading-relaxed">
+              {renderMarkdownText(bodyContentText)}
+            </div>
+          )
         )}
+
 
         {/* Lampiran Analisis Tambahan jika ada data terstruktur */}
         {data && (data.problem_identification.length > 0 || data.regulatory_citations.length > 0) && (
@@ -458,20 +528,28 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
       {/* SLOT 6: CHIP TINDAK LANJUT (DI LUAR BUBBLE, Boleh Turun Baris / Wrap)  */}
       {/* ==================================================================== */}
       {!isError && followUpChips.length > 0 && onFollowUpClick && (
-        <div className="mt-2.5 flex flex-wrap gap-1.5 pl-1">
-          {followUpChips.map((chip, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => onFollowUpClick(chip)}
-              className="group inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1 text-[12px] font-medium text-[#1F2937] shadow-2xs transition-all hover:border-[#1D5FD1] hover:bg-[#EAF2FF]/50 hover:text-[#1D5FD1] active:scale-95"
-            >
-              <span>{chip}</span>
-              <ArrowRight className="h-3 w-3 text-gray-400 group-hover:text-[#1D5FD1] transition-colors" />
-            </button>
-          ))}
+        <div className="mt-3.5 pl-0.5">
+          {isWelcome && (
+            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2.5">
+              TOPIK CEPAT
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {followUpChips.map((chip, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => onFollowUpClick(chip)}
+                className="group inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-[12px] font-semibold text-gray-800 shadow-2xs transition-all hover:border-blue-400 hover:text-blue-700 active:scale-95"
+              >
+                <span>{chip}</span>
+                <ArrowRight className="h-3.5 w-3.5 text-gray-400 group-hover:text-blue-600 transition-colors" />
+              </button>
+            ))}
+          </div>
         </div>
       )}
+
 
       {/* Tombol Coba Lagi untuk Kasus Error */}
       {isError && onRetryClick && (

@@ -1,5 +1,15 @@
-import { useState, useCallback } from 'react';
-import { askCopilot, ChatMessage, AIReasoningOutput } from '../services/ai';
+import { useState, useCallback, useEffect } from 'react';
+import {
+  askCopilot,
+  getChatSessions,
+  getSessionMessages,
+  deleteChatSession,
+  clearChatHistory,
+  ChatMessage,
+  ChatSession,
+  AIReasoningOutput,
+} from '../services/ai';
+import { useAuth } from '../context/AuthContext';
 
 const createInitialGreeting = (): ChatMessage => ({
   id: 'welcome-asri-init',
@@ -20,85 +30,237 @@ const createInitialGreeting = (): ChatMessage => ({
 });
 
 export function useCopilotChat(programId?: string) {
-  // Langsung inisialisasi dengan pesan sambutan ASRI dari frontend (0ms latency, tanpa perlu tunggu LLM)
-  const [messages, setMessages] = useState<ChatMessage[]>([createInitialGreeting()]);
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
+  const userEmail = user?.email;
+
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isHistoryLoading, setIsHistoryLoading] = useState<boolean>(true);
+  const [isSessionsLoading, setIsSessionsLoading] = useState<boolean>(false);
   const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
   const [proactiveSummary, setProactiveSummary] = useState<AIReasoningOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Kirim Pesan ke AI Copilot
-  const sendMessage = useCallback(async (queryText: string) => {
-    if (!queryText || !queryText.trim() || isLoading) return;
-
-    const trimmed = queryText.trim();
-    const userMsgId = `user-${Date.now()}`;
-    const userMsg: ChatMessage = {
-      id: userMsgId,
-      sender: 'user',
-      text: trimmed,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    // Optimistic update
-    setMessages((prev) => [...prev, userMsg]);
-    setIsLoading(true);
-    setError(null);
-
-    // Siapkan riwayat percakapan sebelumnya (maksimum 6 turn terakhir)
-    const historyPayload = messages
-      .filter((m) => m.id !== 'greeting-1')
-      .slice(-6)
-      .map((m) => ({
-        role: (m.sender === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
-        content: m.text || m.structuredResponse?.conversational_answer || m.structuredResponse?.summary_headline || '',
-      }))
-      .filter((m) => Boolean(m.content));
-
+  // ── 1. Muat seluruh sesi milik user saat login ─────────────────────────────
+  const loadSessions = useCallback(async () => {
+    if (!isAuthenticated || !userEmail) return;
+    setIsSessionsLoading(true);
     try {
-      const response = await askCopilot(trimmed, programId, historyPayload);
-      const botMsgId = `bot-${Date.now()}`;
-      const botMsg: ChatMessage = {
-        id: botMsgId,
-        sender: 'bot',
-        structuredResponse: response.reasoning_result,
-        intent: response.classification?.intent,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      };
-      setMessages((prev) => [...prev, botMsg]);
-    } catch (err: any) {
-      console.error('ASRI send error:', err);
-      setError(err?.response?.data?.message || 'Maaf, gagal memproses permintaan ke ASRI.');
-      const errorMsg: ChatMessage = {
-        id: `err-${Date.now()}`,
-        sender: 'bot',
-        text: 'Maaf, terjadi kendala saat menghubungkan ke ASRI. Silakan coba kembali sesaat lagi.',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      };
-      setMessages((prev) => [...prev, errorMsg]);
+      const sessionList = await getChatSessions();
+      setSessions(sessionList);
+      return sessionList;
+    } catch (err) {
+      console.warn('[ASRI] Gagal memuat daftar sesi chat:', err);
+      return [];
     } finally {
-      setIsLoading(false);
+      setIsSessionsLoading(false);
     }
-  }, [isLoading, programId, messages]);
+  }, [isAuthenticated, userEmail]);
+
+  // ── 2. Muat sesi pertama / pesan saat login ────────────────────────────────
+  useEffect(() => {
+    if (isAuthLoading) return;
+
+    if (!isAuthenticated || !userEmail) {
+      setMessages([createInitialGreeting()]);
+      setSessions([]);
+      setCurrentSessionId(null);
+      setIsHistoryLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function initChat() {
+      setIsHistoryLoading(true);
+      try {
+        const sessionList = await getChatSessions();
+        if (cancelled) return;
+        setSessions(sessionList);
+
+        if (sessionList.length > 0) {
+          // Buka sesi paling terakhir diupdate
+          const latestSession = sessionList[0];
+          setCurrentSessionId(latestSession.id);
+          const history = await getSessionMessages(latestSession.id);
+          if (cancelled) return;
+          if (history && history.length > 0) {
+            setMessages(history);
+          } else {
+            setMessages([createInitialGreeting()]);
+          }
+        } else {
+          // Belum ada sesi -> obrolan baru
+          setCurrentSessionId(null);
+          setMessages([createInitialGreeting()]);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        console.warn('[ASRI] Gagal inisialisasi chat:', err);
+        setMessages([createInitialGreeting()]);
+      } finally {
+        if (!cancelled) setIsHistoryLoading(false);
+      }
+    }
+
+    initChat();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthLoading, isAuthenticated, userEmail]);
+
+  // ── 3. Pilih sesi tertentu dari sidebar ───────────────────────────────────
+  const selectSession = useCallback(
+    async (sessionId: string) => {
+      if (sessionId === currentSessionId) return;
+
+      setCurrentSessionId(sessionId);
+      setIsHistoryLoading(true);
+      setError(null);
+      try {
+        const msgs = await getSessionMessages(sessionId);
+        if (msgs && msgs.length > 0) {
+          setMessages(msgs);
+        } else {
+          setMessages([createInitialGreeting()]);
+        }
+      } catch (err) {
+        console.warn('[ASRI] Gagal memuat pesan sesi:', err);
+        setMessages([createInitialGreeting()]);
+      } finally {
+        setIsHistoryLoading(false);
+      }
+    },
+    [currentSessionId]
+  );
+
+  // ── 4. Mulai Obrolan Baru (New Chat) ──────────────────────────────────────
+  const startNewChat = useCallback(() => {
+    setCurrentSessionId(null);
+    setMessages([createInitialGreeting()]);
+    setError(null);
+  }, []);
+
+  // ── 5. Hapus satu sesi dari sidebar ───────────────────────────────────────
+  const removeSession = useCallback(
+    async (sessionId: string) => {
+      try {
+        await deleteChatSession(sessionId);
+        setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+        if (currentSessionId === sessionId) {
+          startNewChat();
+        }
+      } catch (err) {
+        console.warn('[ASRI] Gagal menghapus sesi:', err);
+      }
+    },
+    [currentSessionId, startNewChat]
+  );
+
+  // ── 6. Kirim Pesan ke AI Copilot ──────────────────────────────────────────
+  const sendMessage = useCallback(
+    async (queryText: string) => {
+      if (!queryText || !queryText.trim() || isLoading) return;
+
+      const trimmed = queryText.trim();
+      const userMsg: ChatMessage = {
+        id: `user-${Date.now()}`,
+        sessionId: currentSessionId || undefined,
+        sender: 'user',
+        text: trimmed,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+
+      setMessages((prev) => [...prev, userMsg]);
+      setIsLoading(true);
+      setError(null);
+
+      const historyPayload = messages
+        .filter((m) => m.id !== 'welcome-asri-init')
+        .slice(-6)
+        .map((m) => ({
+          role: (m.sender === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
+          content: m.text || m.structuredResponse?.conversational_answer || m.structuredResponse?.summary_headline || '',
+        }))
+        .filter((m) => Boolean(m.content));
+
+      try {
+        const response = await askCopilot(trimmed, programId, historyPayload, currentSessionId);
+
+        // Jika response menghasilkan session_id baru atau berganti, sync ke state
+        if (response.session_id && response.session_id !== currentSessionId) {
+          setCurrentSessionId(response.session_id);
+          loadSessions();
+        } else {
+          // Tetap reload sessions agar waktu updatedAt / urutan terupdate
+          loadSessions();
+        }
+
+        const botMsg: ChatMessage = {
+          id: `bot-${Date.now()}`,
+          sessionId: response.session_id || currentSessionId || undefined,
+          sender: 'bot',
+          structuredResponse: response.reasoning_result,
+          intent: response.classification?.intent,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+        setMessages((prev) => [...prev, botMsg]);
+      } catch (err: any) {
+        console.error('ASRI send error:', err);
+        setError(err?.response?.data?.message || 'Maaf, gagal memproses permintaan ke ASRI.');
+        const errorMsg: ChatMessage = {
+          id: `err-${Date.now()}`,
+          sender: 'bot',
+          text: 'Maaf, terjadi kendala saat menghubungkan ke ASRI. Silakan coba kembali sesaat lagi.',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+        setMessages((prev) => [...prev, errorMsg]);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [isLoading, programId, messages, currentSessionId, loadSessions]
+  );
 
   const toggleOpen = useCallback(() => {
     setIsOpen((prev) => !prev);
   }, []);
 
-  const clearChat = useCallback(() => {
-    setMessages([createInitialGreeting()]);
-    setError(null);
+  const toggleSidebar = useCallback(() => {
+    setIsSidebarOpen((prev) => !prev);
   }, []);
+
+  const clearChat = useCallback(async () => {
+    try {
+      await clearChatHistory();
+      setSessions([]);
+      startNewChat();
+    } catch (err) {
+      console.warn('[ASRI] Gagal menghapus riwayat di server:', err);
+    }
+  }, [startNewChat]);
 
   return {
     messages,
+    sessions,
+    currentSessionId,
     isLoading,
+    isHistoryLoading,
+    isSessionsLoading,
     isOpen,
+    isSidebarOpen,
     proactiveSummary,
     error,
     sendMessage,
     toggleOpen,
+    toggleSidebar,
+    selectSession,
+    startNewChat,
+    removeSession,
     clearChat,
   };
 }
-

@@ -1,5 +1,17 @@
 // File: backend/src/modules/ai/ai.controller.js
 const http = require('http');
+const {
+  getUserSessions,
+  createChatSession,
+  getSessionMessages,
+  saveUserMessage,
+  saveBotMessage,
+  deleteChatSession,
+  updateSessionTitle,
+  getUserChatHistory,
+  clearUserChatHistory,
+} = require('./ai.services');
+
 
 const AI_SERVICE_HOST = process.env.AI_SERVICE_HOST || '127.0.0.1';
 const AI_SERVICE_PORT = process.env.AI_SERVICE_PORT || 8001;
@@ -50,14 +62,28 @@ function forwardToAIService(path, payload) {
 
 async function handleAIChat(req, res) {
   try {
-    const { query, programId, proposalId, limitProposals, history } = req.body;
+    const { query, programId, proposalId, limitProposals, history, sessionId } = req.body;
     if (!query || !query.trim()) {
       return res.status(400).json({ message: 'Query pertanyaan tidak boleh kosong.' });
     }
 
-    // Ambil info peran user dari JWT middleware yang sedang login (jika ada)
+    const userId = req.user?.id || req.user?.userId;
     const userRole = req.user?.role || 'SUPERVISOR';
     const operatorDirektorat = req.user?.operatorDirektorat || null;
+
+    let activeSessionId = sessionId || null;
+
+    // [1] Simpan pesan pengguna ke DB (dan otomatis create session baru jika sessionId kosong)
+    if (userId) {
+      try {
+        const saved = await saveUserMessage(userId, query.trim(), activeSessionId);
+        if (saved?.sessionId) {
+          activeSessionId = saved.sessionId;
+        }
+      } catch (e) {
+        console.error('[AI] saveUserMessage failed:', e.message);
+      }
+    }
 
     const payload = {
       query: query.trim(),
@@ -71,7 +97,23 @@ async function handleAIChat(req, res) {
     };
 
     const response = await forwardToAIService('/api/ai/chat', payload);
-    return res.status(response.status).json(response.data);
+
+    // [2] Simpan jawaban bot ke DB pada activeSessionId
+    if (userId && response.status === 200) {
+      const result = response.data?.reasoning_result;
+      const intent = response.data?.classification?.intent;
+      const content = result?.conversational_answer || result?.summary_headline || '';
+      saveBotMessage(userId, content, result, intent, activeSessionId).catch((e) =>
+        console.error('[AI] saveBotMessage failed:', e.message)
+      );
+    }
+
+    const responseData =
+      typeof response.data === 'object' && response.data !== null
+        ? { ...response.data, session_id: activeSessionId }
+        : response.data;
+
+    return res.status(response.status).json(responseData);
   } catch (error) {
     console.error('>>> AI Service Proxy Error:', error.message);
     return res.status(502).json({
@@ -80,6 +122,132 @@ async function handleAIChat(req, res) {
     });
   }
 }
+
+/**
+ * GET /api/ai/sessions
+ * Mengambil daftar sesi chat pengguna saat ini.
+ */
+async function handleGetSessions(req, res) {
+  try {
+    const userId = req.user?.id || req.user?.userId;
+    if (!userId) return res.status(401).json({ message: 'User tidak teridentifikasi.' });
+
+    const sessions = await getUserSessions(userId);
+    return res.status(200).json({ sessions });
+  } catch (error) {
+    console.error('[AI] handleGetSessions error:', error.message);
+    return res.status(500).json({ message: 'Gagal mengambil sesi chat.', error: error.message });
+  }
+}
+
+/**
+ * POST /api/ai/sessions
+ * Membuat sesi chat baru.
+ */
+async function handleCreateSession(req, res) {
+  try {
+    const userId = req.user?.id || req.user?.userId;
+    if (!userId) return res.status(401).json({ message: 'User tidak teridentifikasi.' });
+
+    const session = await createChatSession(userId, req.body?.title);
+    return res.status(201).json({ session });
+  } catch (error) {
+    console.error('[AI] handleCreateSession error:', error.message);
+    return res.status(500).json({ message: 'Gagal membuat sesi baru.', error: error.message });
+  }
+}
+
+/**
+ * GET /api/ai/sessions/:sessionId/messages
+ * Mengambil seluruh pesan dalam satu sesi.
+ */
+async function handleGetSessionMessages(req, res) {
+  try {
+    const userId = req.user?.id || req.user?.userId;
+    if (!userId) return res.status(401).json({ message: 'User tidak teridentifikasi.' });
+
+    const messages = await getSessionMessages(userId, req.params.sessionId, 50);
+    return res.status(200).json({ messages });
+  } catch (error) {
+    console.error('[AI] handleGetSessionMessages error:', error.message);
+    return res.status(500).json({ message: 'Gagal mengambil pesan sesi.', error: error.message });
+  }
+}
+
+/**
+ * DELETE /api/ai/sessions/:sessionId
+ * Menghapus satu sesi chat beserta isinya.
+ */
+async function handleDeleteSession(req, res) {
+  try {
+    const userId = req.user?.id || req.user?.userId;
+    if (!userId) return res.status(401).json({ message: 'User tidak teridentifikasi.' });
+
+    const result = await deleteChatSession(userId, req.params.sessionId);
+    return res.status(200).json({ deleted: result.count, message: 'Sesi chat berhasil dihapus.' });
+  } catch (error) {
+    console.error('[AI] handleDeleteSession error:', error.message);
+    return res.status(500).json({ message: 'Gagal menghapus sesi chat.', error: error.message });
+  }
+}
+
+/**
+ * PATCH /api/ai/sessions/:sessionId
+ * Mengubah judul sesi chat.
+ */
+async function handleUpdateSessionTitle(req, res) {
+  try {
+    const userId = req.user?.id || req.user?.userId;
+    if (!userId) return res.status(401).json({ message: 'User tidak teridentifikasi.' });
+
+    const title = req.body?.title;
+    if (!title || !title.trim()) return res.status(400).json({ message: 'Judul tidak boleh kosong.' });
+
+    await updateSessionTitle(userId, req.params.sessionId, title);
+    return res.status(200).json({ message: 'Judul sesi berhasil diperbarui.' });
+  } catch (error) {
+    console.error('[AI] handleUpdateSessionTitle error:', error.message);
+    return res.status(500).json({ message: 'Gagal memperbarui judul sesi.', error: error.message });
+  }
+}
+
+/**
+ * GET /api/ai/history
+ * Mengambil riwayat chat pengguna yang sedang login (maks 50 pesan).
+ */
+async function handleGetChatHistory(req, res) {
+  try {
+    const userId = req.user?.id || req.user?.userId;
+    if (!userId) {
+      return res.status(401).json({ message: 'User tidak teridentifikasi.' });
+    }
+    const history = await getUserChatHistory(userId, 50);
+    return res.status(200).json({ history });
+  } catch (error) {
+    console.error('[AI] handleGetChatHistory error:', error.message);
+    return res.status(500).json({ message: 'Gagal mengambil riwayat chat.', error: error.message });
+  }
+}
+
+/**
+ * DELETE /api/ai/history
+ * Menghapus seluruh riwayat chat pengguna yang sedang login.
+ */
+async function handleClearChatHistory(req, res) {
+  try {
+    const userId = req.user?.id || req.user?.userId;
+    if (!userId) {
+      return res.status(401).json({ message: 'User tidak teridentifikasi.' });
+    }
+    const result = await clearUserChatHistory(userId);
+    return res.status(200).json({ deleted: result.count, message: 'Riwayat chat berhasil dihapus.' });
+  } catch (error) {
+    console.error('[AI] handleClearChatHistory error:', error.message);
+    return res.status(500).json({ message: 'Gagal menghapus riwayat chat.', error: error.message });
+  }
+}
+
+
 
 async function handleAIHealth(req, res) {
   try {
@@ -154,5 +322,13 @@ module.exports = {
   handleAIChat,
   handleAIHealth,
   handleProactiveSummary,
+  handleGetChatHistory,
+  handleClearChatHistory,
+  handleGetSessions,
+  handleCreateSession,
+  handleGetSessionMessages,
+  handleDeleteSession,
+  handleUpdateSessionTitle,
 };
+
 

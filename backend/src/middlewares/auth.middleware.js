@@ -32,7 +32,7 @@ const verifyToken = (req, res, next) => {
       if (user.role === 'OPERATOR' && decoded.operatorDirektorat !== user.operatorDirektorat) {
         return res.status(403).json({ message: 'Cakupan akun berubah. Silakan login kembali.' });
       }
-      req.user = { ...decoded, operatorDirektorat: user.operatorDirektorat || null };
+      req.user = { id: decoded.userId, userId: decoded.userId, ...decoded, operatorDirektorat: user.operatorDirektorat || null };
       return next();
     }).catch(next);
   });
