@@ -39,7 +39,7 @@ export function useCopilotChat(programId?: string) {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isHistoryLoading, setIsHistoryLoading] = useState<boolean>(true);
   const [isSessionsLoading, setIsSessionsLoading] = useState<boolean>(false);
-  const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [isOpen, setIsOpen] = useState<boolean>(() => sessionStorage.getItem('asri-open') === 'true');
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
   const [proactiveSummary, setProactiveSummary] = useState<AIReasoningOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -227,7 +227,11 @@ export function useCopilotChat(programId?: string) {
   );
 
   const toggleOpen = useCallback(() => {
-    setIsOpen((prev) => !prev);
+    setIsOpen((prev) => {
+      const next = !prev;
+      sessionStorage.setItem('asri-open', String(next));
+      return next;
+    });
   }, []);
 
   const toggleSidebar = useCallback(() => {

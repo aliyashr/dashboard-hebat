@@ -25,6 +25,7 @@ export interface BotMessageCardProps {
   intent?: string;
   timestamp?: string;
   isWelcome?: boolean;
+  isExpanded?: boolean;
   isError?: boolean;
   isLoadingState?: boolean;
   onFollowUpClick?: (prompt: string) => void;
@@ -70,10 +71,10 @@ export const renderMarkdownText = (text?: string) => {
     );
 
     renderedElements.push(
-      <div key={`table-${key}`} className="my-2.5 overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-2xs">
+      <div key={`table-${key}`} className="my-2.5 overflow-x-auto rounded-2xl border border-white/80 bg-gradient-to-br from-[#fbbf24]/45 to-[#ffe7a9]/75 shadow-[0_8px_22px_rgba(161,98,7,0.10)] backdrop-blur-lg">
         <table className="w-full border-collapse text-left text-[13px]">
           <thead>
-            <tr className="border-b border-gray-200 bg-[#EAF2FF]/60 text-[#1F2937]">
+            <tr className="border-b border-amber-900/10 bg-[#fbbf24]/55 text-gray-950">
               {headerRow.map((h, i) => (
                 <th key={i} className="px-3.5 py-2.5 font-bold tracking-tight">
                   {renderInlineMarkdown(h)}
@@ -81,9 +82,9 @@ export const renderMarkdownText = (text?: string) => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 text-[#1F2937]">
+          <tbody className="divide-y divide-amber-900/10 text-gray-950">
             {bodyRows.map((cols, rIdx) => (
-              <tr key={rIdx} className={rIdx % 2 === 0 ? 'bg-white hover:bg-gray-50/70' : 'bg-gray-50/40 hover:bg-gray-50/70'}>
+              <tr key={rIdx} className={rIdx % 2 === 0 ? 'bg-[#ffe7a9]/65 hover:bg-[#ffe7a9]/90' : 'bg-[#fff8e6]/85 hover:bg-[#ffe7a9]/90'}>
                 {cols.map((col, cIdx) => (
                   <td key={cIdx} className="px-3.5 py-2.5 leading-relaxed">
                     {renderInlineMarkdown(col)}
@@ -232,6 +233,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
   intent,
   timestamp,
   isWelcome = false,
+  isExpanded = false,
   isError = false,
   isLoadingState = false,
   onFollowUpClick,
@@ -319,13 +321,13 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
   };
 
   return (
-    <div className="w-full font-sans select-text">
+    <div className="w-full min-w-0 font-sans select-text">
       {/* ==================================================================== */}
       {/* SLOT 0: META (Nama Pengirim, Jam, Avatar) - DI ATAS BUBBLE            */}
       {/* ==================================================================== */}
       <div className="flex items-center gap-2 mb-1.5 px-0.5">
-        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-indigo-50 border border-indigo-150 text-indigo-700 font-bold text-xs shadow-2xs">
-          A
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-blue-100 bg-white p-0.5 shadow-sm">
+          <img src={asriLogo} alt="ASRI" className="h-full w-full object-contain" />
         </div>
         <div className="flex items-baseline gap-1.5">
           <span className="font-bold text-[13px] text-gray-900 tracking-tight">ASRI</span>
@@ -338,7 +340,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
       {/* ==================================================================== */}
       {/* BUBBLE UTAMA (Padding 20-24px, Radius 24-28px, Clean White Card)     */}
       {/* ==================================================================== */}
-      <div className="rounded-3xl border border-gray-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-4 text-gray-800">
+      <div className="space-y-4 rounded-3xl border border-gray-200 bg-white p-5 text-gray-950 shadow-sm sm:p-6">
         {/* ================================================================== */}
         {/* SLOT 1: BADGE TIPE JAWABAN (Opsional)                              */}
         {/* ================================================================== */}
@@ -354,7 +356,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
         {/* ================================================================== */}
         {/* SLOT 2: JAWABAN INTI (1–2 Kalimat, 15px / 1.55, Nama & Angka Tebal)  */}
         {/* ================================================================== */}
-        <div className="text-[14px] sm:text-[15px] leading-[1.6] text-gray-800">
+        <div className="text-[14px] leading-[1.6] text-gray-950 sm:text-[15px]">
           {renderInlineMarkdown(
             isWelcome
               ? 'Halo! Saya **ASRI**, asisten AI untuk Dashboard Monitoring Program Strategis Ditjen Risbang (Kemdiktisaintek).'
@@ -370,41 +372,41 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
             <p className="font-bold text-xs sm:text-sm text-gray-900">
               Saya siap mendampingi Anda dalam:
             </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className={`grid gap-3 ${isExpanded ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-3'}`}>
               {/* Card 1: Pemantauan Program */}
-              <div className="rounded-2xl border border-gray-200/80 bg-white p-4 flex flex-col justify-between hover:shadow-xs transition-shadow">
-                <div className="h-9 w-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs mb-3">
+              <div className="flex min-w-0 flex-col justify-start rounded-2xl border border-gray-200/80 bg-white p-4 transition-shadow hover:shadow-xs">
+                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
                   <Activity className="h-5 w-5" />
                 </div>
-                <div>
-                  <h4 className="font-bold text-xs sm:text-sm text-gray-900">Pemantauan Program</h4>
-                  <p className="text-[11px] sm:text-xs text-gray-500 mt-1 leading-relaxed">
+                <div className="min-w-0 break-words">
+                  <h4 className="text-xs font-bold text-gray-900 sm:text-sm">Pemantauan Program</h4>
+                  <p className="mt-1 text-[11px] leading-relaxed text-gray-500 sm:text-xs">
                     Tracking progres, capaian SLA, dan realisasi anggaran 6 Program Strategis.
                   </p>
                 </div>
               </div>
 
               {/* Card 2: Analisis Kendala */}
-              <div className="rounded-2xl border border-gray-200/80 bg-white p-4 flex flex-col justify-between hover:shadow-xs transition-shadow">
-                <div className="h-9 w-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-xs mb-3">
+              <div className="flex min-w-0 flex-col justify-start rounded-2xl border border-gray-200/80 bg-white p-4 transition-shadow hover:shadow-xs">
+                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs">
                   <AlertTriangle className="h-5 w-5" />
                 </div>
-                <div>
-                  <h4 className="font-bold text-xs sm:text-sm text-gray-900">Analisis Kendala</h4>
-                  <p className="text-[11px] sm:text-xs text-gray-500 mt-1 leading-relaxed">
+                <div className="min-w-0 break-words">
+                  <h4 className="text-xs font-bold text-gray-900 sm:text-sm">Analisis Kendala</h4>
+                  <p className="mt-1 text-[11px] leading-relaxed text-gray-500 sm:text-xs">
                     Mengidentifikasi bottleneck dan tahapan program yang mengalami keterlambatan (overdue).
                   </p>
                 </div>
               </div>
 
               {/* Card 3: Konsultasi Regulasi */}
-              <div className="rounded-2xl border border-gray-200/80 bg-white p-4 flex flex-col justify-between hover:shadow-xs transition-shadow">
-                <div className="h-9 w-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs mb-3">
+              <div className="flex min-w-0 flex-col justify-start rounded-2xl border border-gray-200/80 bg-white p-4 transition-shadow hover:shadow-xs">
+                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
                   <Scale className="h-5 w-5" />
                 </div>
-                <div>
-                  <h4 className="font-bold text-xs sm:text-sm text-gray-900">Konsultasi Regulasi</h4>
-                  <p className="text-[11px] sm:text-xs text-gray-500 mt-1 leading-relaxed">
+                <div className="min-w-0 break-words">
+                  <h4 className="text-xs font-bold text-gray-900 sm:text-sm">Konsultasi Regulasi</h4>
+                  <p className="mt-1 text-[11px] leading-relaxed text-gray-500 sm:text-xs">
                     Menelaah dasar hukum, perizinan riset asing, tata kelola dana abadi, hingga pembagian royalti paten.
                   </p>
                 </div>
@@ -417,7 +419,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
           </div>
         ) : (
           bodyContentText && (
-            <div className="pt-0.5 text-[14px] leading-relaxed">
+            <div className="min-w-0 break-words pt-0.5 text-[14px] leading-relaxed">
               {renderMarkdownText(bodyContentText)}
             </div>
           )
@@ -426,21 +428,21 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
 
         {/* Lampiran Analisis Tambahan jika ada data terstruktur */}
         {data && (data.problem_identification.length > 0 || data.regulatory_citations.length > 0) && (
-          <div className="mt-2 rounded-xl border border-gray-200/80 bg-gray-50/60 p-3 text-[13px]">
+          <div className="mt-2 rounded-2xl border border-white/80 bg-gradient-to-br from-[#fbbf24]/35 to-[#ffe7a9]/65 p-3 text-[13px] text-amber-950 shadow-[0_8px_22px_rgba(161,98,7,0.09)] backdrop-blur-lg">
             <button
               type="button"
               onClick={() => setShowAttachments(!showAttachments)}
-              className="flex w-full items-center justify-between font-semibold text-[#1F2937] hover:text-[#1D5FD1] transition-colors"
+              className="flex w-full items-center justify-between font-semibold text-amber-950 transition-colors hover:text-amber-700"
             >
               <span className="flex items-center gap-1.5">
-                <FileText className="h-3.5 w-3.5 text-[#1D5FD1]" />
+                <FileText className="h-3.5 w-3.5 text-amber-700" />
                 Rincian Analisis & Rujukan ({data.problem_identification.length + data.regulatory_citations.length})
               </span>
-              {showAttachments ? <ChevronUp className="h-3.5 w-3.5 text-gray-400" /> : <ChevronDown className="h-3.5 w-3.5 text-gray-400" />}
+              {showAttachments ? <ChevronUp className="h-3.5 w-3.5 text-amber-700" /> : <ChevronDown className="h-3.5 w-3.5 text-amber-700" />}
             </button>
 
             {showAttachments && (
-              <div className="mt-2.5 space-y-2 border-t border-gray-200/60 pt-2 text-[12px] text-[#5F6B7A]">
+              <div className="mt-2.5 space-y-2 border-t border-amber-900/10 pt-2 text-[12px] text-slate-800">
                 {data.problem_identification.map((item, idx) => (
                   <div key={idx} className="flex items-start gap-1.5 text-amber-900">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600 mt-0.5" />
@@ -448,9 +450,9 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
                   </div>
                 ))}
                 {data.regulatory_citations.map((cite, idx) => (
-                  <div key={idx} className="rounded-lg bg-blue-50/60 p-2 border border-blue-100 text-blue-900">
+                  <div key={idx} className="rounded-xl border border-white/80 bg-gradient-to-br from-[#fbbf24]/45 to-[#ffe7a9]/75 p-3 text-amber-950 shadow-sm backdrop-blur-md">
                     <div className="font-bold text-[11px]">{cite.regulation_name} - {cite.article}</div>
-                    <p className="text-[11px] text-blue-800/80">{cite.relevance_summary}</p>
+                    <p className="text-[11px] text-gray-950">{cite.relevance_summary}</p>
                   </div>
                 ))}
               </div>
@@ -462,13 +464,13 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
         {/* SLOT 4: INSIGHT (Maksimal 2 Poin, 14px, Ikon Info) (Opsional)      */}
         {/* ================================================================== */}
         {data?.root_cause_analysis && data.root_cause_analysis.length > 0 && (
-          <div className="rounded-xl border border-blue-100 bg-[#EAF2FF]/50 p-3 text-[14px] text-[#1F2937] space-y-1">
-            <div className="flex items-center gap-1.5 font-bold text-[13px] text-[#1D5FD1] mb-1">
-              <Info className="h-4 w-4 shrink-0 text-[#1D5FD1]" />
+          <div className="space-y-1 rounded-2xl border border-white/80 bg-gradient-to-br from-[#fbbf24]/40 to-[#ffe7a9]/70 p-3 text-[14px] text-amber-950 shadow-sm backdrop-blur-lg">
+            <div className="mb-1 flex items-center gap-1.5 text-[13px] font-bold text-amber-800">
+              <Info className="h-4 w-4 shrink-0 text-amber-700" />
               <span>Insight Penting:</span>
             </div>
             {data.root_cause_analysis.slice(0, 2).map((point, idx) => (
-              <p key={idx} className="leading-relaxed pl-5 text-[13px] text-[#1F2937]">
+              <p key={idx} className="pl-5 text-[13px] leading-relaxed text-gray-950">
                 • {point}
               </p>
             ))}
@@ -482,7 +484,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
           {/* Sumber Data di Kiri */}
           <div className="flex items-center gap-1 truncate max-w-[65%] text-[11px]">
             <span className="font-medium text-[#5F6B7A]">Sumber:</span>
-            <span className="truncate text-gray-500">Database Ditjen Risbang & LPDP</span>
+            <span className="truncate text-gray-500">Database Ditjen Risbang</span>
           </div>
 
           {/* Tombol Aksi di Kanan (Salin, Suka, Tidak Suka) */}

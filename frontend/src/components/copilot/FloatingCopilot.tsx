@@ -37,7 +37,7 @@ export const FloatingCopilot: React.FC = () => {
   } = useCopilotChat();
 
   const [inputQuery, setInputQuery] = useState<string>('');
-  const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const [isExpanded, setIsExpanded] = useState<boolean>(() => sessionStorage.getItem('asri-expanded') === 'true');
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -72,14 +72,26 @@ export const FloatingCopilot: React.FC = () => {
     sendMessage(prompt);
   };
 
+  const handleExpandedChange = () => {
+    setIsExpanded((previous) => {
+      const next = !previous;
+      sessionStorage.setItem('asri-expanded', String(next));
+      return next;
+    });
+  };
+
   return (
-    <div className="fixed bottom-6 right-6 z-50 font-sans">
+    <div className={`fixed z-50 font-sans ${
+      isOpen
+        ? `copilot-shell ${isExpanded ? 'copilot-split' : 'copilot-minimized'}`
+        : 'bottom-6 right-6'
+    }`}>
       {/* 1. Floating Action Button (FAB) dengan Logo ASRI */}
       {!isOpen && (
         <button
           type="button"
           onClick={toggleOpen}
-          className="group relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white border-2 border-emerald-500/80 p-2 shadow-xl transition-all duration-300 hover:scale-105 hover:border-emerald-600 hover:shadow-2xl focus:outline-hidden focus:ring-4 focus:ring-emerald-200"
+          className="group relative flex h-16 w-16 items-center justify-center rounded-2xl border border-white/80 bg-white p-2 shadow-[0_12px_36px_rgba(15,23,42,0.24)] transition-all duration-300 hover:scale-105 hover:shadow-2xl focus:outline-hidden focus:ring-4 focus:ring-blue-200"
           aria-label="Buka ASRI - Asisten Riset Indonesia"
         >
           <img
@@ -97,23 +109,17 @@ export const FloatingCopilot: React.FC = () => {
       {/* 2. Slide-Out Chat Window */}
       {isOpen && (
         <div
-          className={`flex flex-col overflow-hidden rounded-[28px] sm:rounded-[32px] border border-gray-200/90 bg-white shadow-2xl transition-all duration-300 animate-in fade-in slide-in-from-bottom-6 ${
-            isExpanded
-              ? 'h-[94vh] w-[min(1160px,98vw)]'
-              : isSidebarOpen
-              ? 'h-[min(700px,90vh)] w-[min(920px,96vw)]'
-              : 'h-[min(680px,88vh)] w-[min(620px,94vw)]'
-          }`}
+          className="copilot-window flex h-full w-full flex-col overflow-hidden rounded-[28px] border border-white/70 bg-white shadow-[0_24px_80px_rgba(15,23,42,0.3)] sm:rounded-[32px]"
         >
           {/* Header ASRI */}
-          <div className="flex items-center justify-between border-b border-gray-150 bg-white px-5 py-3.5 shrink-0">
-            <div className="flex items-center gap-2">
+          <div className="relative flex min-h-[88px] shrink-0 items-center justify-between overflow-hidden bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] px-4 py-5 text-white sm:px-5">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               {/* Tombol Toggle Sidebar */}
               <button
                 type="button"
                 onClick={toggleSidebar}
                 title={isSidebarOpen ? 'Sembunyikan Riwayat' : 'Buka Riwayat Sesi'}
-                className="h-9 w-9 rounded-xl border border-gray-200/90 bg-white flex items-center justify-center text-gray-700 hover:bg-gray-50 shadow-2xs transition-colors"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white/90 shadow-sm transition-colors hover:bg-white/20"
               >
                 <PanelLeft className="h-4 w-4" />
               </button>
@@ -123,39 +129,39 @@ export const FloatingCopilot: React.FC = () => {
                 type="button"
                 onClick={startNewChat}
                 title="Mulai Obrolan Baru"
-                className="h-9 w-9 rounded-xl border border-gray-200/90 bg-white flex items-center justify-center text-gray-700 hover:bg-gray-50 shadow-2xs transition-colors"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white/90 shadow-sm transition-colors hover:bg-white/20"
               >
                 <SquarePen className="h-4 w-4" />
               </button>
 
-              <div className="h-5 w-px bg-gray-200 mx-1" />
+              <div className="mx-1 h-5 w-px bg-white/20" />
 
               {/* Badge ASRI */}
-              <div className="h-8 px-2.5 rounded-xl bg-indigo-50 border border-indigo-150 text-indigo-700 font-bold text-xs flex items-center justify-center">
-                ASRI
+              <div className="flex h-9 w-[4.75rem] shrink-0 items-center justify-center rounded-xl bg-white px-1.5 shadow-sm">
+                <img src={asriLogo} alt="Logo ASRI" className="h-full w-full object-contain" />
               </div>
 
               {/* Info ASRI & Status Online */}
-              <div className="ml-1">
+              <div className="ml-1 min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <h3 className="text-xs sm:text-sm font-bold text-gray-900 tracking-tight">ASRI</h3>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                  <h3 className="text-xs font-bold tracking-tight text-white sm:text-sm">ASRI</h3>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>
                     Online
                   </span>
                 </div>
-                <p className="text-[11px] text-gray-500 leading-tight">
+                <p className="truncate text-[11px] leading-tight text-blue-100">
                   Asisten Riset Indonesia · Ditjen Risbang
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1 text-gray-400">
+            <div className="flex shrink-0 items-center gap-1 text-white/85">
               <button
                 type="button"
-                onClick={() => setIsExpanded(!isExpanded)}
+                onClick={handleExpandedChange}
                 title={isExpanded ? 'Kecilkan ukuran' : 'Perbesar ukuran'}
-                className="rounded-lg p-2 hover:bg-gray-100 hover:text-gray-700 transition-colors"
+                className="rounded-lg p-2 transition-colors hover:bg-white/15 hover:text-white"
               >
                 {isExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
               </button>
@@ -163,7 +169,7 @@ export const FloatingCopilot: React.FC = () => {
                 type="button"
                 onClick={toggleOpen}
                 title="Tutup ASRI"
-                className="rounded-lg p-2 hover:bg-gray-100 hover:text-gray-700 transition-colors"
+                className="rounded-lg p-2 transition-colors hover:bg-white/15 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -174,13 +180,13 @@ export const FloatingCopilot: React.FC = () => {
           <div className="flex flex-1 overflow-hidden relative">
             {/* Sidebar Riwayat Sesi */}
             {isSidebarOpen && (
-              <div className="w-56 sm:w-64 border-r border-gray-150 bg-[#f8f9fa] flex flex-col shrink-0 animate-in slide-in-from-left duration-200">
+              <div className="absolute bottom-2 left-2 top-2 z-20 flex w-72 max-w-[calc(100%-1rem)] flex-col rounded-2xl border border-gray-200 bg-[#f8f9fa] shadow-xl animate-in fade-in slide-in-from-left duration-200">
                 <div className="p-4 sm:p-5 flex flex-col h-full">
                   {/* Tombol Obrolan Baru (Warna Amber/Gold) */}
                   <button
                     type="button"
                     onClick={startNewChat}
-                    className="w-full rounded-full bg-[#f59e0b] hover:bg-[#d97706] active:scale-[0.99] text-gray-950 font-bold py-2.5 px-4 flex items-center justify-center gap-2 text-xs sm:text-sm shadow-xs transition-all"
+                    className="flex w-full items-center justify-center gap-2 rounded-full bg-[#fbbf24] px-4 py-2.5 text-xs font-bold text-slate-950 shadow-sm transition-all hover:bg-amber-300 active:scale-[0.99] sm:text-sm"
                   >
                     <Plus className="h-4 w-4 stroke-[2.5]" />
                     <span>Obrolan Baru</span>
@@ -214,12 +220,13 @@ export const FloatingCopilot: React.FC = () => {
                           <div
                             key={s.id}
                             onClick={() => selectSession(s.id)}
-                            className={`group flex items-center justify-between rounded-2xl px-3.5 py-3 text-xs cursor-pointer transition-all ${
+                            className={`group flex items-center justify-between rounded-2xl border px-3.5 py-3 text-xs cursor-pointer transition-all ${
                               isActive
-                                ? 'bg-[#fef9e7] border border-amber-200/80 text-gray-900 font-bold shadow-2xs'
-                                : 'text-gray-600 font-medium hover:bg-gray-100 hover:text-gray-900'
+                                ? 'border-amber-300 bg-amber-100/80 font-bold text-gray-900 shadow-2xs'
+                                : 'border-transparent font-medium text-gray-600 hover:border-amber-200 hover:bg-amber-50 hover:text-gray-900'
                             }`}
                           >
+                            <span className="mr-2 h-2 w-2 shrink-0 rounded-full bg-[#fbbf24] shadow-[0_0_0_3px_rgba(251,191,36,0.18)]" aria-hidden="true" />
                             <span className="truncate flex-1">{s.title || 'Obrolan Baru'}</span>
                             <button
                               type="button"
@@ -256,7 +263,7 @@ export const FloatingCopilot: React.FC = () => {
             )}
 
             {/* Main Chat Panel */}
-            <div className="flex-1 flex flex-col min-w-0 bg-[#fbfcfd] overflow-hidden">
+            <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-gradient-to-b from-[#dceaff] via-[#eff5ff] to-white">
               {/* Area Konten Obrolan (Scrollable) */}
               <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
                 {/* Skeleton loader saat riwayat chat sedang dimuat */}
@@ -294,6 +301,7 @@ export const FloatingCopilot: React.FC = () => {
                             intent={msg.intent}
                             timestamp={msg.timestamp}
                             isWelcome={msg.id === 'welcome-asri-init'}
+                            isExpanded={isExpanded}
                             onFollowUpClick={handleQuickPromptClick}
                           />
                         )}
@@ -303,14 +311,14 @@ export const FloatingCopilot: React.FC = () => {
                     {/* Indikator Loading ASRI */}
                     {isLoading && (
                       <div className="flex items-center gap-2.5 rounded-2xl border border-gray-200/80 bg-white p-3 w-fit shadow-xs">
-                        <div className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-50 border border-indigo-150 text-indigo-700 font-bold text-xs">
-                          A
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-blue-100 bg-white p-0.5 shadow-sm">
+                          <img src={asriLogo} alt="ASRI" className="h-full w-full object-contain" />
                         </div>
                         <span className="text-xs text-gray-700 font-medium">ASRI sedang menganalisis</span>
                         <div className="flex gap-1 pl-1">
-                          <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-bounce"></span>
-                          <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-bounce [animation-delay:0.2s]"></span>
-                          <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-bounce [animation-delay:0.4s]"></span>
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#1d48be] animate-bounce"></span>
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#1d48be] animate-bounce [animation-delay:0.2s]"></span>
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#1d48be] animate-bounce [animation-delay:0.4s]"></span>
                         </div>
                       </div>
                     )}
@@ -328,9 +336,9 @@ export const FloatingCopilot: React.FC = () => {
               </div>
 
               {/* Area Input & Disclaimer */}
-              <div className="border-t border-gray-150 bg-white px-5 sm:px-6 pt-3.5 pb-2.5 shrink-0">
+              <div className="shrink-0 bg-gradient-to-r from-white via-blue-50/80 to-white px-4 pb-3 pt-3.5 shadow-[0_-8px_24px_rgba(29,72,190,0.08)] sm:px-6">
                 <div className="flex items-center gap-3 w-full">
-                  <div className="flex-1 flex items-center rounded-full bg-[#f1f3f5] focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-200/60 focus-within:border-amber-300 border border-transparent transition-all px-5 py-2.5">
+                  <div className="flex flex-1 items-center rounded-2xl border border-blue-100 bg-white/90 px-4 py-2.5 shadow-sm transition-all focus-within:border-blue-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-100">
                     <input
                       ref={inputRef}
                       type="text"
@@ -347,7 +355,7 @@ export const FloatingCopilot: React.FC = () => {
                     type="button"
                     onClick={handleSend}
                     disabled={!inputQuery.trim() || isLoading}
-                    className="h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-[#f59e0b] hover:bg-[#d97706] active:scale-95 text-gray-950 flex items-center justify-center shrink-0 shadow-xs transition-all disabled:opacity-40 disabled:hover:scale-100"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#17389a] via-[#1d48be] to-[#2557ce] text-white shadow-lg shadow-blue-300/40 transition-all hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:hover:scale-100 sm:h-11 sm:w-11"
                     aria-label="Kirim Pesan"
                   >
                     <Send className="h-4 w-4 -rotate-45 ml-0.5" />
