@@ -1,6 +1,6 @@
 {
   "database_name": "lpdp_db",
-  "description": "Kamus Skema Database Operasional Monitoring Program Strategis Ditjen Risbang x LPDP",
+  "description": "Kamus Skema Database Operasional Monitoring Program Strategis Ditjen Risbang Kemdiktisaintek",
   "tables": {
     "programs": {
       "description": "Tabel utama yang menyimpan data Program Strategis Riset Nasional di bawah Ditjen Risbang.",

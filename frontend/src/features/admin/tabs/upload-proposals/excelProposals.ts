@@ -63,7 +63,7 @@ export function downloadProposalTemplate() {
   worksheet['!cols'] = TEMPLATE_COL_WIDTHS.map((wch) => ({ wch }));
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, 'Daftar Proposal');
-  XLSX.writeFile(workbook, 'Template_Upload_Proposal_DitjenRisbang_LPDP.xlsx');
+  XLSX.writeFile(workbook, 'Template_Upload_Proposal_DitjenRisbang.xlsx');
 }
 
 /** Baca sheet pertama → baris valid untuk pratinjau + daftar pesan baris yang dilewati. */

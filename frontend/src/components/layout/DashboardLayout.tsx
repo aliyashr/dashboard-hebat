@@ -1,15 +1,26 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useCopilotChat } from '../../hooks/useCopilotChat';
 import { DashboardHeader } from './DashboardHeader';
 import { DashboardFooter } from './DashboardFooter';
 import { SidebarNav } from './sidebar/SidebarNav';
-import { FloatingCopilot } from '../copilot/FloatingCopilot';
 
 /** Kerangka halaman dashboard dengan navigasi horizontal di header. */
 export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
+  const { isOpen, isDocked, isSidebarOpen } = useCopilotChat();
   const navigate = useNavigate();
+
+  const [isDesktop, setIsDesktop] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth >= 768);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsDesktop(window.innerWidth >= 768);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -20,8 +31,16 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
   const showGlobalAnalytics = user?.role !== 'OPERATOR';
   const isOperator = user?.role === 'OPERATOR';
 
+  const isCopilotDocked = isDesktop && isOpen && isDocked;
+  const copilotWidth = isSidebarOpen ? 'clamp(700px, 50vw, 780px)' : 'clamp(420px, 32vw, 480px)';
+
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-slate-100/90 text-slate-800 antialiased font-sans">
+    <div
+      className="dashboard-root flex h-dvh flex-col overflow-hidden bg-slate-100/90 text-slate-800 antialiased font-sans transition-[margin-right] duration-300 ease-in-out"
+      style={{
+        marginRight: isCopilotDocked ? copilotWidth : 0,
+      }}
+    >
       <DashboardHeader
         user={user}
         onLogout={handleLogout}
@@ -43,9 +62,6 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
           <DashboardFooter />
         </div>
       </main>
-
-      {/* Floating AI Copilot Widget */}
-      <FloatingCopilot />
     </div>
   );
 };

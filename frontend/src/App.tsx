@@ -3,6 +3,8 @@ import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { DashboardLayout } from './components/layout/DashboardLayout';
+import { useAuth } from './context/AuthContext';
+import { FloatingCopilot } from './components/copilot/FloatingCopilot';
 
 import { LoginPage } from './features/auth/LoginPage';
 import { ProgramsPage } from './features/programs/ProgramsPage';
@@ -44,64 +46,70 @@ const ProgramDetailPlaceholder: React.FC = () => {
 };
 
 export const App: React.FC = () => {
+  const { isAuthenticated } = useAuth();
+
   return (
-    <Routes>
-      <Route
-        path="/login"
-        element={<LoginPage />}
-      />
-
-      {/* Protected Routes */}
-      <Route element={<ProtectedRoute />}>
+    <>
+      <Routes>
         <Route
-          path="/programs"
-          element={<ProgramsPage />}
+          path="/login"
+          element={<LoginPage />}
         />
 
-        {/* Step 1: route detail program */}
-        <Route
-          path="/programs/:id"
-          element={<ProgramDetailPage />}
-        />
-      </Route>
+        {/* Protected Routes */}
+        <Route element={<ProtectedRoute />}>
+          <Route
+            path="/programs"
+            element={<ProgramsPage />}
+          />
 
-      <Route
-        element={
-          <ProtectedRoute allowedRoles={['SUPERVISOR', 'UPDATER', 'OPERATOR']} />
-        }
-      >
-        <Route
-          path="/proposals"
-          element={<ProposalsPage />}
-        />
+          {/* Step 1: route detail program */}
+          <Route
+            path="/programs/:id"
+            element={<ProgramDetailPage />}
+          />
+        </Route>
 
         <Route
-          path="/knowledge"
-          element={<KnowledgePage />}
-        />
-      </Route>
+          element={
+            <ProtectedRoute allowedRoles={['SUPERVISOR', 'UPDATER', 'OPERATOR']} />
+          }
+        >
+          <Route
+            path="/proposals"
+            element={<ProposalsPage />}
+          />
 
-      <Route
-        element={
-          <ProtectedRoute allowedRoles={['UPDATER', 'OPERATOR']} />
-        }
-      >
+          <Route
+            path="/knowledge"
+            element={<KnowledgePage />}
+          />
+        </Route>
+
         <Route
-          path="/admin"
-          element={<AdminUpdaterPage />}
+          element={
+            <ProtectedRoute allowedRoles={['UPDATER', 'OPERATOR']} />
+          }
+        >
+          <Route
+            path="/admin"
+            element={<AdminUpdaterPage />}
+          />
+        </Route>
+
+        {/* Fallback */}
+        <Route
+          path="/"
+          element={<Navigate to="/login" replace />}
         />
-      </Route>
 
-      {/* Fallback */}
-      <Route
-        path="/"
-        element={<Navigate to="/login" replace />}
-      />
+        <Route
+          path="*"
+          element={<Navigate to="/login" replace />}
+        />
+      </Routes>
 
-      <Route
-        path="*"
-        element={<Navigate to="/login" replace />}
-      />
-    </Routes>
+      {isAuthenticated && <FloatingCopilot />}
+    </>
   );
 };

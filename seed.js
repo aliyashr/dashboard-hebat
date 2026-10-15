@@ -210,7 +210,7 @@ const UPLOADS_DIR = path.join(__dirname, 'uploads');
 function writeDummyFile(filename) {
   const filePath = path.join(UPLOADS_DIR, filename);
   if (!fs.existsSync(filePath)) {
-    const content = `DOKUMEN RESMI DITJEN RISBANG x LPDP KEMDIKTISAINTEK\nNama Dokumen: ${filename}\nStatus: Dokumen Sah Terverifikasi\nTanggal: ${new Date().toISOString()}`;
+    const content = `DOKUMEN RESMI DITJEN RISBANG KEMDIKTISAINTEK\nNama Dokumen: ${filename}\nStatus: Dokumen Sah Terverifikasi\nTanggal: ${new Date().toISOString()}`;
     fs.mkdirSync(UPLOADS_DIR, { recursive: true });
     fs.writeFileSync(filePath, content, 'utf8');
   }
@@ -246,7 +246,7 @@ function createDummyPhysicalFiles() {
   for (const filename of sampleFiles) {
     const filePath = path.join(uploadsDir, filename);
     if (!fs.existsSync(filePath)) {
-      const content = `DOKUMEN RESMI DITJEN RISBANG x LPDP KEMDIKTISAINTEK\nNama Dokumen: ${filename}\nStatus: Dokumen Sah Terverifikasi\nTanggal: ${new Date().toISOString()}`;
+      const content = `DOKUMEN RESMI DITJEN RISBANG KEMDIKTISAINTEK\nNama Dokumen: ${filename}\nStatus: Dokumen Sah Terverifikasi\nTanggal: ${new Date().toISOString()}`;
       fs.writeFileSync(filePath, content, 'utf8');
     }
   }

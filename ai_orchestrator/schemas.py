@@ -26,6 +26,7 @@ class ChatTurn(BaseModel):
 
 class QueryRequest(BaseModel):
     query: str = Field(..., description="Pertanyaan atau instruksi dari user")
+    user_id: Optional[str] = Field(default="default_user", description="ID unik pengguna untuk isolasi fisik memori agent-memory")
     user_role: Optional[UserRole] = Field(default=UserRole.SUPERVISOR, description="Peran user login (SUPERVISOR, UPDATER, OPERATOR)")
     operator_direktorat: Optional[str] = Field(default=None, description="Direktorat spesifik jika role adalah OPERATOR (DPPM, DHK, DBTPP)")
     program_id: Optional[str] = Field(default=None, description="ID spesifik program yang sedang dibuka (jika ada)")
@@ -75,13 +76,13 @@ class DynamicContextData(BaseModel):
 class ActionItem(BaseModel):
     title: str = Field(..., description="Judul aksi konkret")
     description: str = Field(..., description="Uraian langkah operasional")
-    responsible_party: str = Field(..., description="Pihak penanggung jawab (e.g. PMO, Ditjen Risbang, LPDP, Peneliti, APIP)")
+    responsible_party: str = Field(..., description="Pihak penanggung jawab (e.g. PMO, Ditjen Risbang, Mitra/Penyandang Dana, Peneliti, APIP)")
     priority: str = Field(default="SEDANG", description="Tingkat prioritas (TINGGI / SEDANG / RENDAH)")
 
 class ActionPlan(BaseModel):
     quick_wins: List[ActionItem] = Field(default_factory=list, description="Langkah cepat yang bisa segera dieksekusi 1-3 hari")
     administrative: List[ActionItem] = Field(default_factory=list, description="Langkah prosedural, revisi jadwal, surat-menyurat, koordinasi APIP")
-    escalation: List[ActionItem] = Field(default_factory=list, description="Isu strategis yang butuh eskalasi/keputusan Direktur Jenderal / Direksi LPDP")
+    escalation: List[ActionItem] = Field(default_factory=list, description="Isu strategis yang butuh eskalasi/keputusan Direktur Jenderal / Pimpinan Mitra")
 
 class RegulatoryCitation(BaseModel):
     regulation_name: str = Field(..., description="Nama resmi peraturan (e.g. UU No 11 Tahun 2019)")

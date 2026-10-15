@@ -5,7 +5,7 @@ Setelah SK Penetapan Penerima terbit (Tahap 13), setiap proposal yang lolos mema
 
 ## Penjelasan Tahapan
 
-**Tahap 16 – Kontrak Pendanaan.** Penerima dan Ditjen Risbang/LPDP menandatangani SP2H/Kontrak Riset yang memuat nilai, jangka waktu, luaran, dan ketentuan pencairan. Indikator: tanggal penandatanganan dan kelengkapan administrasi.
+**Tahap 16 – Kontrak Pendanaan.** Penerima dan Ditjen Risbang (atau penyandang dana) menandatangani SP2H/Kontrak Riset yang memuat nilai, jangka waktu, luaran, dan ketentuan pencairan. Indikator: tanggal penandatanganan dan kelengkapan administrasi.
 
 **Tahap 17 – Pencairan Dana Tahap I (70%).** Dana 70% dicairkan setelah kontrak dan administrasi awal lengkap. Pengajuan melewati alur MENUNGGU_PENCAIRAN, VERIFIKASI_PMO, VERIFIKASI_LPDP, CAIR_KE_PT, lalu CAIR_KE_PENELITI (lihat file sumber dana dan pencairan). Indikator: status pencairan dan lama berada di tiap status.
 

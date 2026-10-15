@@ -33,6 +33,9 @@ class Settings:
     OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
     OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
 
+    # Long-term Memory Runtime (agent-memory by tigerless-labs)
+    MEMORY_BASE_DIR: str = os.getenv("AGENT_MEMORY_ROOT", str((ROOT_DIR / "asri_memories").resolve()))
+
     # Security / Allowed Origins
     CORS_ORIGINS: list[str] = [
         "http://localhost:5000",

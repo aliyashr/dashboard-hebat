@@ -16,14 +16,14 @@ const {
 const AI_SERVICE_HOST = process.env.AI_SERVICE_HOST || '127.0.0.1';
 const AI_SERVICE_PORT = process.env.AI_SERVICE_PORT || 8001;
 
-function forwardToAIService(path, payload) {
+function forwardToAIService(path, payload = {}, method = 'POST') {
   return new Promise((resolve, reject) => {
     const dataString = JSON.stringify(payload);
     const options = {
       hostname: AI_SERVICE_HOST,
       port: AI_SERVICE_PORT,
       path: path,
-      method: 'POST',
+      method: method,
       headers: {
         'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(dataString),
@@ -87,6 +87,7 @@ async function handleAIChat(req, res) {
 
     const payload = {
       query: query.trim(),
+      user_id: userId ? String(userId) : 'default_user',
       user_role: userRole,
       operator_direktorat: operatorDirektorat,
       program_id: programId || null,
@@ -240,6 +241,12 @@ async function handleClearChatHistory(req, res) {
       return res.status(401).json({ message: 'User tidak teridentifikasi.' });
     }
     const result = await clearUserChatHistory(userId);
+
+    // Sekaligus bersihkan physical memory store di FastAPI agent-memory (non-blocking)
+    forwardToAIService(`/api/ai/chat/history/${encodeURIComponent(userId)}`, {}, 'DELETE').catch((err) => {
+      console.warn('[AI] Clear physical memory store warning:', err.message);
+    });
+
     return res.status(200).json({ deleted: result.count, message: 'Riwayat chat berhasil dihapus.' });
   } catch (error) {
     console.error('[AI] handleClearChatHistory error:', error.message);
@@ -318,6 +325,45 @@ async function handleProactiveSummary(req, res) {
   }
 }
 
+/**
+ * GET /api/ai/chat/history/:userId?
+ * Mengambil riwayat percakapan dari sistem Long-term agent-memory di FastAPI.
+ */
+async function handleGetMemoryChatHistory(req, res) {
+  try {
+    const targetUserId = req.params.userId || req.user?.id || req.user?.userId || 'default_user';
+
+    const options = {
+      hostname: AI_SERVICE_HOST,
+      port: AI_SERVICE_PORT,
+      path: `/api/ai/chat/history/${encodeURIComponent(targetUserId)}`,
+      method: 'GET',
+      timeout: 10000,
+    };
+
+    const request = http.request(options, (response) => {
+      let body = '';
+      response.on('data', (chunk) => (body += chunk));
+      response.on('end', () => {
+        try {
+          const parsed = JSON.parse(body);
+          res.status(response.statusCode).json(parsed);
+        } catch (e) {
+          res.status(response.statusCode).json({ raw: body });
+        }
+      });
+    });
+
+    request.on('error', (err) => {
+      res.status(502).json({ message: 'Gagal terhubung ke AI Long-Term Memory Service.', error: err.message });
+    });
+
+    request.end();
+  } catch (err) {
+    res.status(500).json({ message: 'Internal server error', error: err.message });
+  }
+}
+
 module.exports = {
   handleAIChat,
   handleAIHealth,
@@ -329,6 +375,8 @@ module.exports = {
   handleGetSessionMessages,
   handleDeleteSession,
   handleUpdateSessionTitle,
+  handleGetMemoryChatHistory,
 };
+
 
 

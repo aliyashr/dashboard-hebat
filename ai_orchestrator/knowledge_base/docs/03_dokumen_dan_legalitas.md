@@ -21,7 +21,7 @@ NOL adalah surat resmi dari LPDP yang menyatakan LPDP tidak berkeberatan atas su
 SK adalah surat keputusan resmi. Ada dua SK dalam siklus program: SK Penetapan Juknis (Tahap 7) dan SK Penetapan Penerima (Tahap 13), yang memuat daftar resmi penerima hibah/pendanaan riset. SK Penetapan Penerima menjadi dasar penyusunan kontrak dengan penerima.
 
 ## SP2H / Kontrak Riset
-SP2H adalah Surat Perjanjian Pelaksanaan Kegiatan, yaitu kontrak antara Ditjen Risbang/LPDP dan Rektor perguruan tinggi atau peneliti. SP2H memuat nilai pendanaan, jangka waktu, hak dan kewajiban, luaran yang dijanjikan, serta ketentuan pencairan. Penandatanganan SP2H terjadi pada Tahap 16 (Kontrak Pendanaan) dan menjadi syarat pencairan Tahap I (70%).
+SP2H adalah Surat Perjanjian Pelaksanaan Kegiatan, yaitu kontrak antara Ditjen Risbang (atau lembaga penyandang dana) dan Rektor perguruan tinggi atau peneliti. SP2H memuat nilai pendanaan, jangka waktu, hak dan kewajiban, luaran yang dijanjikan, serta ketentuan pencairan. Penandatanganan SP2H terjadi pada Tahap 16 (Kontrak Pendanaan) dan menjadi syarat pencairan Tahap I (70%).
 
 ## SPTJM (Surat Pernyataan Tanggung Jawab Mutlak)
 SPTJM adalah pernyataan legal dari peneliti bahwa belanja dana dan luaran riset yang dilaporkan adalah benar dan menjadi tanggung jawab peneliti sepenuhnya. SPTJM berkaitan dengan pertanggungjawaban keuangan dan luaran pada tahap pelaporan.

@@ -21,6 +21,10 @@ router.patch('/sessions/:sessionId', verifyToken, aiController.handleUpdateSessi
 router.get('/history', verifyToken, aiController.handleGetChatHistory);
 router.delete('/history', verifyToken, aiController.handleClearChatHistory);
 
+// Riwayat chat terisolasi long-term memory (agent-memory via FastAPI)
+router.get('/chat/history', verifyToken, aiController.handleGetMemoryChatHistory);
+router.get('/chat/history/:userId', verifyToken, aiController.handleGetMemoryChatHistory);
+
 // Authenticated AI chat & reasoning endpoint
 router.post('/chat', verifyToken, aiController.handleAIChat);
 router.post('/ask', verifyToken, aiController.handleAIChat);

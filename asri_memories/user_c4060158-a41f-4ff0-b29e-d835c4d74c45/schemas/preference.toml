@@ -1,0 +1,5 @@
+type = "preference"
+description = """A stable habit, taste or way of working. Write one when the person says how they like things done, what they avoid, or what they always choose."""
+key = ["topic", "subject"]
+group = "topic"
+mode = "upsert"

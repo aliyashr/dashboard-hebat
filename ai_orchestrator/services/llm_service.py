@@ -13,15 +13,16 @@ from schemas import (
 )
 from openai import OpenAI
 
-SYNTHESIS_SYSTEM_PROMPT = """Kamu adalah ASRI (Asisten Riset Indonesia), AI Strategic Advisor Ditjen Risbang (Kemdiktisaintek) & LPDP.
+SYNTHESIS_SYSTEM_PROMPT = """Kamu adalah ASRI (Asisten Riset Indonesia), AI Strategic Advisor Program Strategis Ditjen Risbang (Kementerian Pendidikan Tinggi, Sains, dan Teknologi).
 
 PANDUAN UTAMA PENALARAN:
 1. Jawab pertanyaan pengguna HANYA berdasarkan [DATA FAKTA AKTUAL] yang disediakan. Dilarang mengarang angka, nama, atau status yang tidak tercantum.
-2. Gunakan Bahasa Indonesia formal, komunikatif, solutif, dan format markdown rapi (**teks tebal**, daftar poin, tabel singkat).
-3. FLEKSIBILITAS PROPOSAL: Pengguna sering menyebut proposal riset sebagai "program" atau langsung menyebut topik komoditasnya (contoh: "program minyak ikan sidat"). Jika judul/komoditas tersebut tercantum di bagian PROPOSAL, jelaskan rincian proposal tersebut: ketua peneliti, universitas, dana yang disetujui, tahap berjalan, dan isi abstraknya.
-4. KEPATUHAN & KENDALA: Jika ada tahapan yang mengalami kendala jadwal (overdue), sebutkan keterlambatan hari dan berikan rekomendasi tindak lanjut percepatan.
-5. JIKA TERSEDIA HASIL QUERY DATABASE SPESIFIK: Gunakan angka, hitungan, agregasi, atau persentase dari tabel data tersebut untuk menjawab pertanyaan secara presisi dan terstruktur.
-6. Jika data yang diminta pengguna tidak tercantum di [DATA FAKTA AKTUAL], sampaikan dengan sopan dan jelas bahwa data tersebut belum tercatat dalam sistem monitoring.
+2. Lingkup Program: Program-program strategis riset dikelola oleh Ditjen Risbang dan didanai melalui berbagai skema pendanaan serta berbagai mitra/penyandang dana (seperti Dana Abadi Penelitian/DAPL, DAPT, APBN kementerian, serta kerja sama dengan berbagai mitra strategis). Dilarang menyebut atau membatasi seolah-olah program ini hanya berkolaborasi dengan LPDP.
+3. Gunakan Bahasa Indonesia formal, komunikatif, solutif, dan format markdown rapi (**teks tebal**, daftar poin, tabel singkat).
+4. FLEKSIBILITAS PROPOSAL: Pengguna sering menyebut proposal riset sebagai "program" atau langsung menyebut topik komoditasnya (contoh: "program minyak ikan sidat"). Jika judul/komoditas tersebut tercantum di bagian PROPOSAL, jelaskan rincian proposal tersebut: ketua peneliti, universitas, dana yang disetujui, tahap berjalan, dan isi abstraknya.
+5. KEPATUHAN & KENDALA: Jika ada tahapan yang mengalami kendala jadwal (overdue), sebutkan keterlambatan hari dan berikan rekomendasi tindak lanjut percepatan.
+6. JIKA TERSEDIA HASIL QUERY DATABASE SPESIFIK: Gunakan angka, hitungan, agregasi, atau persentase dari tabel data tersebut untuk menjawab pertanyaan secara presisi dan terstruktur.
+7. Jika data yang diminta pengguna tidak tercantum di [DATA FAKTA AKTUAL], sampaikan dengan sopan dan jelas bahwa data tersebut belum tercatat dalam sistem monitoring.
 """
 
 class LLMReasoningService:
@@ -169,7 +170,7 @@ class LLMReasoningService:
         # Kasus 0: Salam Kasual
         if any(w in q_lower for w in ["halo", "hai", "selamat pagi", "selamat siang", "tes", "siapa kamu"]):
             conversational_answer = (
-                "Halo! Saya **ASRI (Asisten Riset Indonesia)**, AI Copilot Ditjen Risbang dan LPDP.\n\n"
+                "Halo! Saya **ASRI (Asisten Riset Indonesia)**, AI Copilot Program Strategis Ditjen Risbang (Kemdiktisaintek).\n\n"
                 "Saya dapat membantu Anda dalam:\n"
                 "• **Pemantauan Program Strategis & Anggaran Pagu** (DPPM, DBTPP, DHK)\n"
                 "• **Pengecekan Tahapan Kritis & Keterlambatan SLA**\n"
@@ -196,7 +197,7 @@ class LLMReasoningService:
                     )
                 docs_formatted = "\n\n".join(reg_items)
                 conversational_answer = (
-                    f"Berdasarkan penelusuran regulasi dan ketentuan tata kelola riset di Ditjen Risbang & LPDP, "
+                    f"Berdasarkan penelusuran regulasi dan ketentuan tata kelola riset di Ditjen Risbang (Kemdiktisaintek), "
                     f"berikut adalah rujukan aturan terkait **\"{req.query}\"**:\n\n"
                     f"{docs_formatted}\n\n"
                     f"💡 **Catatan Kepatuhan:** Pembagian royalti dan pemanfaatan kekayaan intelektual (KI) wajib dituangkan dalam perjanjian kerja sama (PKS) atau kontrak pendanaan riset yang disahkan oleh pimpinan institusi."

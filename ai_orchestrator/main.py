@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI):
     DatabaseConnection.close()
 
 app = FastAPI(
-    title="Dashboard Ditjen Risbang x LPDP - AI Orchestrator Sidecar",
+    title="Dashboard Program Strategis Ditjen Risbang - AI Orchestrator Sidecar",
     description="Microservice FastAPI untuk orkestrasi AI, klasifikasi intent, dan pengumpulan konteks dinamis PostgreSQL",
     version="1.0.0",
     lifespan=lifespan

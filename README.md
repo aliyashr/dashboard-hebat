@@ -1,4 +1,4 @@
-# Dashboard Penelitian (Ditjen Risbang × LPDP)
+# Dashboard Program Strategis Penelitian Ditjen Risbang (Kemdiktisaintek)
 
 Backend Express + Prisma (PostgreSQL) yang sekaligus menyajikan UI React dari folder `frontend/`. Cukup satu perintah `npm start` di folder induk untuk menjalankan API dan UI.
 

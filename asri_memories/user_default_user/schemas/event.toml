@@ -1,0 +1,5 @@
+type = "event"
+description = """Something that happened on a date: a purchase, a trip, an incident, a milestone. At least one per session; each event is its own file with its own date."""
+key = ["date", "subject"]
+group = "date"
+mode = "add_only"

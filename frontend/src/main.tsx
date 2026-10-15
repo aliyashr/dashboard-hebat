@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './context/AuthContext';
+import { CopilotChatProvider } from './hooks/useCopilotChat';
 import { App } from './App';
 import './index.css';
 import '@fontsource/inter';
@@ -27,7 +28,9 @@ ReactDOM.createRoot(rootElement).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
-          <App />
+          <CopilotChatProvider>
+            <App />
+          </CopilotChatProvider>
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>

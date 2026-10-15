@@ -1,0 +1,5 @@
+type = "entity"
+description = """A person, organisation, product or place the person deals with, and what is known about it. Write one when a named thing gets a durable attribute."""
+key = ["category", "subject"]
+group = "category"
+mode = "upsert"

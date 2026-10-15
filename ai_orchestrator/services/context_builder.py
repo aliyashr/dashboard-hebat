@@ -15,14 +15,19 @@ class ContextBuilder:
         req: QueryRequest, 
         classification: IntentClassification, 
         data: DynamicContextData,
-        retrieved_regulations: Optional[List[Dict[str, Any]]] = None
+        retrieved_regulations: Optional[List[Dict[str, Any]]] = None,
+        memory_context: Optional[str] = None
     ) -> str:
         lines = []
-        lines.append("=== [DATA FAKTA AKTUAL DITJEN RISBANG x LPDP] ===")
+        lines.append("=== [DATA FAKTA AKTUAL DITJEN RISBANG KEMDIKTISAINTEK] ===")
         
         # 0. User & Session Metadata
         if req.operator_direktorat:
             lines.append(f"• Pengguna: Operator Direktorat {req.operator_direktorat}")
+
+        # 0.5. Memori Jangka Panjang (agent-memory by tigerless-labs)
+        if memory_context and memory_context.strip():
+            lines.append(f"\n{memory_context.strip()}")
         
         # 1. Riwayat Percakapan Singkat (Multi-Turn Context)
         if req.history:

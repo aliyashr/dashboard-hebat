@@ -1,0 +1,4 @@
+type = "profile"
+description = """Who the person is: name, role, situation, standing circumstances. One file per person; write when the conversation states or changes such a fact about them."""
+key = ["user"]
+mode = "upsert"

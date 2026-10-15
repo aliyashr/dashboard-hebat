@@ -2,56 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Saat ASRI dimaksimalkan, tampilkan sebagai panel kanan dan sisakan ruang halaman. */
-.copilot-shell {
+/* Dashboard transition saat ASRI docked di sisi kanan */
+.dashboard-root {
+  transition: margin-right 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.copilot-docked-panel {
+  box-shadow: -12px 0 40px rgba(15, 23, 42, 0.12);
+}
+
+.copilot-floating-panel {
   transition:
-    top 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    right 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    bottom 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 420ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.copilot-minimized {
-  right: 0.75rem;
-  bottom: 1.5rem;
-  width: min(620px, 94vw);
-  height: min(680px, 88dvh);
-}
-
-.copilot-split {
-  top: 0.75rem;
-  right: 0.75rem;
-  bottom: 0.75rem;
-  width: clamp(320px, 34vw, 480px);
-  height: auto;
-}
-
-.copilot-window {
-  transition: border-radius 420ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.flex:has(> .copilot-split) > main {
-  margin-right: clamp(320px, 34vw, 480px);
-  transition: margin-right 300ms ease;
+    width 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 350ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (max-width: 767px) {
-  .copilot-minimized {
-    right: 0.75rem;
-    bottom: 1rem;
-    width: min(620px, calc(100vw - 1.5rem));
-    height: min(680px, calc(100dvh - 2rem));
-  }
-
-  .copilot-split {
-    inset: 0;
-    width: 100vw;
-    height: 100dvh;
-  }
-
-  .flex:has(> .copilot-split) > main {
-    margin-right: 0;
+  .dashboard-root {
+    margin-right: 0 !important;
   }
 }
 

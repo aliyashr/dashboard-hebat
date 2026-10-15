@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import {
   askCopilot,
   getChatSessions,
@@ -29,7 +29,7 @@ const createInitialGreeting = (): ChatMessage => ({
   timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
 });
 
-export function useCopilotChat(programId?: string) {
+function useCopilotChatInternal(programId?: string) {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const userEmail = user?.email;
 
@@ -40,6 +40,10 @@ export function useCopilotChat(programId?: string) {
   const [isHistoryLoading, setIsHistoryLoading] = useState<boolean>(true);
   const [isSessionsLoading, setIsSessionsLoading] = useState<boolean>(false);
   const [isOpen, setIsOpen] = useState<boolean>(() => sessionStorage.getItem('asri-open') === 'true');
+  const [isDocked, setIsDocked] = useState<boolean>(() => {
+    const saved = sessionStorage.getItem('asri-docked');
+    return saved !== null ? saved === 'true' : true;
+  });
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
   const [proactiveSummary, setProactiveSummary] = useState<AIReasoningOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -234,6 +238,14 @@ export function useCopilotChat(programId?: string) {
     });
   }, []);
 
+  const toggleDocked = useCallback(() => {
+    setIsDocked((prev) => {
+      const next = !prev;
+      sessionStorage.setItem('asri-docked', String(next));
+      return next;
+    });
+  }, []);
+
   const toggleSidebar = useCallback(() => {
     setIsSidebarOpen((prev) => !prev);
   }, []);
@@ -256,11 +268,13 @@ export function useCopilotChat(programId?: string) {
     isHistoryLoading,
     isSessionsLoading,
     isOpen,
+    isDocked,
     isSidebarOpen,
     proactiveSummary,
     error,
     sendMessage,
     toggleOpen,
+    toggleDocked,
     toggleSidebar,
     selectSession,
     startNewChat,
@@ -268,3 +282,29 @@ export function useCopilotChat(programId?: string) {
     clearChat,
   };
 }
+
+export type CopilotChatContextType = ReturnType<typeof useCopilotChatInternal>;
+
+const CopilotChatContext = createContext<CopilotChatContextType | null>(null);
+
+/**
+ * Provider untuk mempertahankan state obrolan ASRI di tingkat global aplikasi,
+ * sehingga obrolan TIDAK hilang atau ter-reset saat pengguna berpindah menu/halaman/panel.
+ */
+export const CopilotChatProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const chatValue = useCopilotChatInternal();
+  return React.createElement(CopilotChatContext.Provider, { value: chatValue }, children);
+};
+
+/**
+ * Hook utama Copilot Chat: Mengambil singleton state dari CopilotChatProvider
+ * jika tersedia, atau fallback ke instance lokal jika di luar provider.
+ */
+export function useCopilotChat(programId?: string): CopilotChatContextType {
+  const context = useContext(CopilotChatContext);
+  if (context) {
+    return context;
+  }
+  return useCopilotChatInternal(programId);
+}
+

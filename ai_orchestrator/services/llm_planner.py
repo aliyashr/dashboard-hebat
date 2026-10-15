@@ -23,7 +23,7 @@ if SCHEMA_PATH.exists():
     except Exception as e:
         print(f"⚠️ Gagal membaca db_schema.json: {e}")
 
-PLANNER_SYSTEM_PROMPT = f"""Kamu adalah AI Query Planner & Dynamic Text-to-SQL Generator untuk sistem ASRI (Ditjen Risbang x LPDP).
+PLANNER_SYSTEM_PROMPT = f"""Kamu adalah AI Query Planner & Dynamic Text-to-SQL Generator untuk sistem ASRI (Ditjen Risbang Kemdiktisaintek).
 Tugasmu: Analisis pertanyaan pengguna dan buat rencana kueri dalam format STRICT JSON.
 
 === KAMUS SKEMA DATABASE POSTGRESQL (db_schema.json) ===

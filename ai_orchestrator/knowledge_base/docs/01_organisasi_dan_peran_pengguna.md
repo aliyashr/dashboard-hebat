@@ -1,7 +1,7 @@
 # Organisasi, Lembaga, dan Peran Pengguna pada Sistem Monitoring Program Strategis Risbang
 
 ## Gambaran Umum Sistem
-Sistem ini adalah aplikasi monitoring program strategis riset yang dikelola Direktorat Jenderal Riset dan Pengembangan (Ditjen Risbang), Kementerian Pendidikan Tinggi, Sains, dan Teknologi (Kemdiktisaintek) Republik Indonesia, bersama LPDP (Lembaga Pengelola Dana Pendidikan). Sistem digunakan untuk memantau dua level objek:
+Sistem ini adalah aplikasi monitoring program strategis riset yang dikelola Direktorat Jenderal Riset dan Pengembangan (Ditjen Risbang), Kementerian Pendidikan Tinggi, Sains, dan Teknologi (Kemdiktisaintek) Republik Indonesia. Program-program riset strategis nasional didanai melalui beragam skema pendanaan dan kemitraan strategis (termasuk Dana Abadi Penelitian/DAPL, DAPT, APBN kementerian, serta kolaborasi dengan berbagai penyandang dana mitra seperti LPDP dan lembaga mitra lainnya). Sistem digunakan untuk memantau dua level objek:
 
 1. **Program strategis**: program besar yang dibiayai Dana Abadi (DAPT/DAPL) atau APBN. Program melewati 15 tahapan (Tahap 1–15), dari pengusulan RAB sampai laporan pertanggungjawaban akhir.
 2. **Proposal/kegiatan penerima**: proposal riset individual milik peneliti/perguruan tinggi yang lolos seleksi dalam sebuah program. Proposal melewati tahapan lanjutan (Tahap 16–21), dari kontrak pendanaan sampai laporan akhir dan penyerahan luaran.
@@ -16,7 +16,7 @@ Yang dipantau di sistem meliputi: status tiap tahapan, jadwal rencana vs realisa
 
 **LPDP** (Lembaga Pengelola Dana Pendidikan, di bawah Kementerian Keuangan) adalah pengelola dan penyalur Dana Abadi. LPDP berperan sebagai pemberi persetujuan melalui No Objection Letter (NOL) dan verifikator pencairan dana. Tanpa NOL dari LPDP, Juknis maupun penetapan penerima belum dapat dilanjutkan ke tahap berikutnya.
 
-**PMO** (Project Management Office) adalah tim pelaksana teknis yang mengelola dan memantau program strategis Ditjen Risbang dan LPDP. PMO memverifikasi pencairan, memperbarui status tahapan, dan menyediakan reviewer proposal.
+**PMO** (Project Management Office) adalah tim pelaksana teknis yang mengelola dan memantau program strategis Ditjen Risbang bersama mitra/penyandang dana. PMO memverifikasi pencairan, memperbarui status tahapan, dan menyediakan reviewer proposal.
 
 **APIP / Itjen** (Aparat Pengawasan Intern Pemerintah, yaitu Inspektorat Jenderal Kemdiktisaintek) melakukan review kepatuhan dan kewajaran anggaran terhadap dokumen program. Hasil review dituangkan dalam Berita Acara (BAK).
 
@@ -30,7 +30,7 @@ Yang dipantau di sistem meliputi: status tiap tahapan, jadwal rencana vs realisa
 
 ## Peran Pengguna di Sistem (User Roles)
 
-**SUPERVISOR** adalah Pimpinan Ditjen, Direktur, PMO, dan Pimpinan LPDP. Kebutuhan utamanya adalah gambaran menyeluruh: ringkasan eksekutif, tren, program yang bermasalah, pemantauan SLA, dan bahan pengambilan keputusan. Saat menjawab SUPERVISOR, AI sebaiknya memberi ringkasan singkat di awal, menonjolkan item kritis (overdue terlama, nilai dana terbesar, pencairan tertahan), lalu rincian bila diminta.
+**SUPERVISOR** adalah Pimpinan Ditjen, Direktur, PMO, dan Pimpinan Mitra/Penyandang Dana. Kebutuhan utamanya adalah gambaran menyeluruh: ringkasan eksekutif, tren, program yang bermasalah, pemantauan SLA, dan bahan pengambilan keputusan. Saat menjawab SUPERVISOR, AI sebaiknya memberi ringkasan singkat di awal, menonjolkan item kritis (overdue terlama, nilai dana terbesar, pencairan tertahan), lalu rincian bila diminta.
 
 **UPDATER** adalah tim operasional PMO/Verifikator. Tugasnya memperbarui status tahapan, jadwal, dan status pencairan dana. Saat menjawab UPDATER, AI sebaiknya menjelaskan prasyarat dan urutan yang benar untuk setiap perubahan status, serta apa yang harus dicatat (misalnya alasan revisi jadwal).
 

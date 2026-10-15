@@ -1,4 +1,5 @@
-from fastapi import APIRouter, HTTPException
+from typing import List, Dict, Any, Optional
+from fastapi import APIRouter, HTTPException, BackgroundTasks
 from schemas import (
     QueryRequest, 
     IntentClassification, 
@@ -11,6 +12,7 @@ from services.context_gatherer import ContextGatherer
 from services.context_builder import ContextBuilder
 from services.rag_service import RAGService
 from services.llm_service import LLMReasoningService
+from services.memory_service import MemoryService
 
 router = APIRouter(prefix="/api/ai", tags=["AI Orchestrator"])
 
@@ -63,6 +65,7 @@ def orchestrate_query(req: QueryRequest):
     mencari regulasi via RAG jika ada kendala, dan memformat prompt terstruktur.
     """
     try:
+        user_id = req.user_id or "default_user"
         classification = LLMQueryPlanner.plan(req.query, history=req.history)
         context_data = ContextGatherer.gather_context(req, classification)
         
@@ -73,15 +76,19 @@ def orchestrate_query(req: QueryRequest):
                              else req.query)
             retrieved_regulations = RAGService.retrieve_relevant_regulations(search_target, top_k=4)
 
+        # Recall long-term memory khusus user
+        recalled_memory = MemoryService.recall_user_memory(req.query, user_id=user_id)
+
         formatted_context = ContextBuilder.build_llm_prompt_context(
             req=req,
             classification=classification,
             data=context_data,
-            retrieved_regulations=retrieved_regulations
+            retrieved_regulations=retrieved_regulations,
+            memory_context=recalled_memory
         )
 
         user_context_info = {
-            "role": req.user_role.value,
+            "role": req.user_role.value if req.user_role else "SUPERVISOR",
             "directorate": req.operator_direktorat,
             "target_program_id": req.program_id,
             "target_proposal_id": req.proposal_id,
@@ -99,22 +106,25 @@ def orchestrate_query(req: QueryRequest):
         raise HTTPException(status_code=500, detail=f"Gagal menjalankan orkestrasi AI: {str(e)}")
 
 @router.post("/chat", response_model=AIChatResponse)
-def chat_with_qwen(req: QueryRequest):
+def chat_with_qwen(req: QueryRequest, background_tasks: BackgroundTasks):
     """
-    Endpoint End-to-End AI Assistant (3-Stage Agentic Architecture):
-    1. LLM Query Understanding & Parameter Extraction (AI Planner)
+    Endpoint End-to-End AI Assistant (ASRI Hybrid Architecture):
+    1. LLM Query Understanding & Intent Planning
     2. Dynamic Backend Retrieval & Vector RAG (PostgreSQL)
-    3. AI Reasoning, Synthesis, & Polishing
+    3. Long-Term Memory Recall (agent-memory by tigerless-labs)
+    4. AI Reasoning & Synthesis
+    5. Non-Blocking Memory Record via BackgroundTasks
     """
     try:
+        user_id = req.user_id or "default_user"
+
         # 1. LLM Semantic Query Planning & Parameter Dispatch
         classification = LLMQueryPlanner.plan(req.query, history=req.history)
 
         # 2. Eksekusi Kueri Data Dinamis PostgreSQL berdasarkan Perintah LLM
         context_data = ContextGatherer.gather_context(req, classification)
 
-        # 3. Ambil RAG Regulasi Otomatis via Semantic Dense Vector Search
-        # Hanya picu RAG jika kueri membutuhkan konsultasi regulasi, hukum, atau analisis kendala/SOP
+        # 3. Ambil RAG Regulasi Otomatis via Semantic Dense Vector Search jika relevan
         retrieved_regulations = []
         if classification.triggers_rag:
             search_target = (classification.parsed_params.search_query 
@@ -122,21 +132,35 @@ def chat_with_qwen(req: QueryRequest):
                              else req.query)
             retrieved_regulations = RAGService.retrieve_relevant_regulations(search_target, top_k=3, min_similarity=0.35)
 
-        # 4. Susun Context Prompt
+        # 4. Ambil Long-Term Memory (agent-memory) terisolasi untuk user_id
+        recalled_memory = MemoryService.recall_user_memory(req.query, user_id=user_id)
+
+        # 5. Susun Context Prompt dengan Memory Context
         context_prompt = ContextBuilder.build_llm_prompt_context(
             req=req,
             classification=classification,
             data=context_data,
-            retrieved_regulations=retrieved_regulations
+            retrieved_regulations=retrieved_regulations,
+            memory_context=recalled_memory
         )
 
-        # 5. Reasoning & Output Generation oleh LLM
+        # 6. Reasoning & Output Generation oleh LLM
         reasoning_result = LLMReasoningService.run_reasoning(
             req=req,
             classification=classification,
             context_prompt=context_prompt,
             retrieved_regulations=retrieved_regulations,
             context_data=context_data
+        )
+
+        # 7. The Write Path (Non-Blocking Record via BackgroundTasks)
+        # Menghindari latensi respon API untuk pengguna saat file disimpan ke disk
+        ai_response_text = reasoning_result.conversational_answer or reasoning_result.summary_headline
+        background_tasks.add_task(
+            MemoryService.record_user_interaction,
+            req.query,
+            ai_response_text,
+            user_id
         )
 
         return AIChatResponse(
@@ -147,3 +171,41 @@ def chat_with_qwen(req: QueryRequest):
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Gagal memproses AI Reasoning: {str(e)}")
+
+@router.get("/chat/history/{user_id}")
+def get_user_chat_history(user_id: str, limit: int = 50):
+    """
+    Mengambil seluruh riwayat percakapan masa lalu user secara eksklusif dari AGENT_MEMORY_STORE
+    milik user_id tersebut untuk ditampilkan pada UI floating widget / chat history.
+    Mengembalikan array terurut: [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}]
+    """
+    try:
+        history = MemoryService.get_user_chat_history(user_id=user_id, limit=limit)
+        return history
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Gagal mengambil riwayat chat user: {str(e)}")
+
+@router.post("/chat/history/{user_id}/sleep")
+def trigger_user_sleep_consolidation(user_id: str):
+    """
+    Menjalankan proses offline consolidation ('mem sleep') untuk user_id tertentu.
+    Dapat dipanggil oleh cron job malam hari.
+    """
+    try:
+        result = MemoryService.run_user_sleep(user_id=user_id)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Gagal menjalankan sleep consolidation: {str(e)}")
+
+@router.delete("/chat/history/{user_id}")
+def clear_user_memory_history(user_id: str):
+    """
+    Menghapus seluruh file memori fisik dan indeks SQLite lokal milik user_id.
+    """
+    try:
+        result = MemoryService.clear_user_memory(user_id=user_id)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Gagal membersihkan memori user: {str(e)}")
+
+
