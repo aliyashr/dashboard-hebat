@@ -42,6 +42,16 @@ export const FloatingCopilot: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
+  const [isDesktop, setIsDesktop] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth >= 768);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsDesktop(window.innerWidth >= 768);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   const prevMessagesCountRef = useRef<number>(messages.length);
   const prevIsOpenRef = useRef<boolean>(isOpen);
 
@@ -70,6 +80,17 @@ export const FloatingCopilot: React.FC = () => {
     }
   }, [isOpen]);
 
+  // Close sidebar on Escape key press
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isSidebarOpen) {
+        toggleSidebar();
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [isSidebarOpen, toggleSidebar]);
+
   const handleSend = () => {
     if (!inputQuery.trim() || isLoading) return;
     sendMessage(inputQuery);
@@ -87,16 +108,14 @@ export const FloatingCopilot: React.FC = () => {
     sendMessage(prompt);
   };
 
-  const renderSidebarContent = () => (
+  const renderSidebarContent = (onClose?: () => void) => (
     <div className="flex flex-col h-full p-4 sm:p-5">
       {/* Tombol Obrolan Baru (Warna Amber/Gold) */}
       <button
         type="button"
         onClick={() => {
           startNewChat();
-          if (window.innerWidth < 768) {
-            toggleSidebar();
-          }
+          onClose?.();
         }}
         className="flex w-full items-center justify-center gap-2 rounded-full bg-[#fbbf24] px-4 py-2.5 text-xs font-bold text-slate-950 shadow-sm transition-all hover:bg-amber-300 active:scale-[0.99] sm:text-sm"
       >
@@ -133,9 +152,7 @@ export const FloatingCopilot: React.FC = () => {
                 key={s.id}
                 onClick={() => {
                   selectSession(s.id);
-                  if (window.innerWidth < 768) {
-                    toggleSidebar();
-                  }
+                  onClose?.();
                 }}
                 className={`group flex items-center justify-between rounded-2xl border px-3.5 py-3 text-xs cursor-pointer transition-all ${
                   isActive
@@ -210,39 +227,44 @@ export const FloatingCopilot: React.FC = () => {
         <div
           className={`font-sans transition-all duration-300 ease-in-out ${
             isDocked
-              ? 'copilot-docked-panel fixed inset-0 md:inset-auto md:top-0 md:right-0 md:bottom-0 z-50 md:z-40 flex items-stretch h-dvh'
+              ? 'copilot-docked-panel fixed inset-0 md:inset-auto md:top-0 md:right-0 md:bottom-0 z-50 flex items-stretch h-dvh'
               : 'copilot-floating-panel fixed bottom-6 right-6 z-50 flex items-end gap-3 pointer-events-auto'
           }`}
           style={{
-            width: isDocked
-              ? (isSidebarOpen ? 'clamp(700px, 50vw, 780px)' : 'clamp(420px, 32vw, 480px)')
-              : (isSidebarOpen ? 'clamp(680px, 55vw, 820px)' : 'min(500px, calc(100vw - 3rem))'),
+            width: isDesktop
+              ? (isDocked
+                  ? (isSidebarOpen ? 'clamp(720px, 52vw, 820px)' : 'clamp(420px, 32vw, 480px)')
+                  : (isSidebarOpen ? 'clamp(700px, 55vw, 840px)' : 'min(500px, calc(100vw - 3rem))'))
+              : (isDocked ? '100vw' : 'calc(100vw - 3rem)'),
             height: isDocked ? undefined : 'min(640px, 84dvh)',
           }}
         >
-          {/* Desktop Sidebar: terletak di sebelah KIRI chat window */}
+          {/* Desktop Sidebar: terletak di sebelah KIRI chat window, menggeser ke kiri melayang (flying) di atas dashboard */}
           {isSidebarOpen && (
             <aside
               aria-label="Riwayat Obrolan ASRI"
               className={`hidden md:flex flex-col w-72 lg:w-80 shrink-0 h-full overflow-hidden animate-in fade-in slide-in-from-right-4 duration-300 ${
                 isDocked
-                  ? 'border-r border-slate-200 bg-white'
+                  ? 'border-r border-slate-200/90 bg-white shadow-[-16px_0_36px_rgba(15,23,42,0.18)] z-10'
                   : 'rounded-[28px] sm:rounded-[32px] border border-white/70 bg-white shadow-[0_24px_80px_rgba(15,23,42,0.25)]'
               }`}
             >
-              {/* Header Sidebar */}
-              <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-gray-100 bg-slate-50/90 px-4 sm:px-5">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-[#1d48be]">
-                    <MessageSquare className="h-3.5 w-3.5" />
+              {/* Header Sidebar (tinggi 84px sejajar persis dengan header Chat Window) */}
+              <div className="flex min-h-[84px] shrink-0 items-center justify-between border-b border-gray-100 bg-slate-50/90 px-4 sm:px-5">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-100 text-[#1d48be] shadow-xs">
+                    <MessageSquare className="h-4 w-4" />
                   </div>
-                  <span className="text-xs font-bold text-gray-800">Riwayat Sesi</span>
+                  <div>
+                    <span className="text-xs font-bold text-gray-800 block">Riwayat Sesi</span>
+                    <span className="text-[10px] text-gray-400">Arsip percakapan ASRI</span>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={toggleSidebar}
                   title="Tutup riwayat"
-                  className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-200/60 hover:text-gray-700 transition-colors"
+                  className="rounded-xl p-1.5 text-gray-400 hover:bg-gray-200/60 hover:text-gray-700 transition-colors"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -338,6 +360,7 @@ export const FloatingCopilot: React.FC = () => {
                 <div
                   className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
                   onClick={toggleSidebar}
+                  aria-label="Tutup riwayat sesi"
                 />
                 <div className="relative z-10 flex w-4/5 max-w-xs flex-col bg-white h-full shadow-2xl animate-in slide-in-from-left duration-200">
                   <div className="flex h-14 shrink-0 items-center justify-between border-b border-gray-100 bg-slate-50 px-4">
@@ -348,12 +371,13 @@ export const FloatingCopilot: React.FC = () => {
                     <button
                       type="button"
                       onClick={toggleSidebar}
+                      title="Tutup riwayat"
                       className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100"
                     >
                       <X className="h-4 w-4" />
                     </button>
                   </div>
-                  {renderSidebarContent()}
+                  {renderSidebarContent(toggleSidebar)}
                 </div>
               </div>
             )}

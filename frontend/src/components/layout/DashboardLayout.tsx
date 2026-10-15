@@ -9,7 +9,7 @@ import { SidebarNav } from './sidebar/SidebarNav';
 /** Kerangka halaman dashboard dengan navigasi horizontal di header. */
 export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
-  const { isOpen, isDocked, isSidebarOpen } = useCopilotChat();
+  const { isOpen, isDocked } = useCopilotChat();
   const navigate = useNavigate();
 
   const [isDesktop, setIsDesktop] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth >= 768);
@@ -32,7 +32,7 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
   const isOperator = user?.role === 'OPERATOR';
 
   const isCopilotDocked = isDesktop && isOpen && isDocked;
-  const copilotWidth = isSidebarOpen ? 'clamp(700px, 50vw, 780px)' : 'clamp(420px, 32vw, 480px)';
+  const copilotWidth = 'clamp(420px, 32vw, 480px)';
 
   return (
     <div

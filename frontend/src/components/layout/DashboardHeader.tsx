@@ -41,7 +41,7 @@ export const DashboardHeader: React.FC<{
   }, [isProfileMenuOpen]);
 
   return (
-    <header className="sticky top-0 z-50 flex shrink-0 border-b border-slate-200 bg-white/95 px-4 py-4 shadow-sm backdrop-blur sm:px-6 sm:py-5 lg:px-8">
+    <header className="sticky top-0 z-20 flex shrink-0 border-b border-slate-200 bg-white/95 px-4 py-4 shadow-sm backdrop-blur sm:px-6 sm:py-5 lg:px-8">
       <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:flex-nowrap">
         <div className="flex min-w-0 items-center gap-4">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
