@@ -129,11 +129,15 @@ class ContextGatherer:
 
         # 3. Eksekusi Query Proposal Dinamis (hanya jika relevan)
         proposals = []
+        q_lower = req.query.lower()
+        mentions_proposals = any(w in q_lower for w in ["proposal", "riset", "penelitian", "peneliti", "judul"])
         should_query_proposals = (
             bool(sql_filters.get("proposal_keyword")) or 
             bool(sql_filters.get("proposal_id")) or 
             bool(req.proposal_id) or 
-            (req.include_proposals and sql_filters.get("target_table") == "proposals")
+            sql_filters.get("target_table") == "proposals" or
+            (mentions_proposals and bool(sql_filters.get("program_name") or sql_filters.get("program_id") or sql_filters.get("direktorat"))) or
+            req.include_proposals
         )
         if should_query_proposals:
             proposals = cls._query_proposals_dynamic(sql_filters, limit=limit)
@@ -333,7 +337,7 @@ class ContextGatherer:
         if filters.get("program_id"):
             where_conditions.append(sql.SQL("p.id = %s"))
             params.append(filters["program_id"])
-        elif filters.get("program_name") and not filters.get("proposal_keyword"):
+        elif filters.get("program_name"):
             where_conditions.append(sql.SQL("(p.name ILIKE %s OR p.deskripsi ILIKE %s)"))
             kw = f"%{filters['program_name']}%"
             params.extend([kw, kw])

@@ -63,6 +63,7 @@ class IntentClassification(BaseModel):
     detected_keywords: List[str] = Field(default_factory=list)
     parsed_params: Optional[ParsedQueryParameters] = Field(default=None, description="Ekstraksi parameter kueri cerdas untuk backend")
     planner_output: Optional[PlannerOutput] = Field(default=None, description="Output Planner Gemma Dinamis")
+    planner_source: str = Field(default="gemma", description="'gemma' | 'heuristic_fallback'")
 
 class DynamicContextData(BaseModel):
     programs: List[Dict[str, Any]] = Field(default_factory=list)
@@ -102,6 +103,7 @@ class AIReasoningOutput(BaseModel):
     action_plan: ActionPlan = Field(default_factory=ActionPlan, description="Rekomendasi langkah terbagi menjadi Quick Win, Administratif, dan Eskalasi")
     has_attachments: bool = Field(default=True, description="Apakah terdapat lampiran analisis terstruktur")
     formatted_for_widget: Dict[str, Any] = Field(default_factory=dict, description="Payload yang siap langsung dirender oleh Floating Widget UI")
+    engine_source: str = Field(default="gemma", description="'gemma' | 'heuristic_fallback'")
 
 class OrchestratedContextResponse(BaseModel):
     classification: IntentClassification
@@ -116,3 +118,4 @@ class AIChatResponse(BaseModel):
     classification: IntentClassification
     reasoning_result: AIReasoningOutput
     rag_used: bool
+    engine_source: str = Field(default="gemma", description="'gemma' | 'heuristic_fallback'")

@@ -31,6 +31,7 @@ export interface AIReasoningOutput {
   action_plan: ActionPlan;
   has_attachments?: boolean;
   formatted_for_widget?: Record<string, any>;
+  engine_source?: 'gemma' | 'heuristic_fallback';
 }
 
 export interface AIChatResponse {
@@ -40,10 +41,12 @@ export interface AIChatResponse {
     confidence: number;
     triggers_rag: boolean;
     reasoning?: string;
+    planner_source?: 'gemma' | 'heuristic_fallback';
   };
   reasoning_result: AIReasoningOutput;
   rag_used: boolean;
   session_id?: string;
+  engine_source?: 'gemma' | 'heuristic_fallback';
 }
 
 export interface ChatSession {

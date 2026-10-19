@@ -28,6 +28,7 @@ class Settings:
     VLLM_BASE_URL: str = os.getenv("VLLM_BASE_URL", os.getenv("OPENAI_BASE_URL", "http://127.0.0.1:8000/v1"))
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "EMPTY")
     LLM_MODEL: str = os.getenv("LLM_MODEL", "google/gemma-4-12b-it")
+    STRICT_LLM_ONLY: bool = os.getenv("STRICT_LLM_ONLY", "false").lower() in ("true", "1", "yes")
     
     # Local Ollama Fallback Configuration
     OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")

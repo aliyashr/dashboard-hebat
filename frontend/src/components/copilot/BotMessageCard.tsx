@@ -243,7 +243,11 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
   const [feedback, setFeedback] = useState<'like' | 'dislike' | null>(null);
   const [showAttachments, setShowAttachments] = useState<boolean>(false);
 
-  const fullText = rawText || data?.conversational_answer || data?.summary_headline || '';
+  const rawTextSource = rawText || data?.conversational_answer || data?.summary_headline || '';
+  const fullText = rawTextSource
+    .replace(/\*?Kueri SQL dieksekusi:\*?\s*`[^`]+`\s*/gi, '')
+    .replace(/Data disajikan secara real-time langsung dari basis data PostgreSQL\.?\s*/gi, '')
+    .trim();
 
   // --------------------------------------------------------------------------
   // Ekstraksi 1-2 Kalimat Pertama sebagai Slot 2 (Jawaban Inti)
@@ -342,14 +346,34 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
       {/* ==================================================================== */}
       <div className="space-y-4 rounded-3xl border border-gray-200 bg-white p-5 text-gray-950 shadow-sm sm:p-6">
         {/* ================================================================== */}
-        {/* SLOT 1: BADGE TIPE JAWABAN (Opsional)                              */}
+        {/* SLOT 1: BADGE TIPE JAWABAN & ENGINE SOURCE                         */}
         {/* ================================================================== */}
-        {badgeLabel && !isLoadingState && !isWelcome && (
-          <div>
-            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${badgeStyle}`}>
-              <Sparkles className="h-3 w-3" />
-              {badgeLabel}
-            </span>
+        {!isLoadingState && !isWelcome && (badgeLabel || data?.engine_source) && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {badgeLabel && (
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${badgeStyle}`}>
+                <Sparkles className="h-3 w-3" />
+                {badgeLabel}
+              </span>
+            )}
+            {data?.engine_source === 'gemma' && (
+              <span 
+                title="ASRI didukung Google Gemma 4 12B (vLLM Colab Aktif)"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                ASRI (Online)
+              </span>
+            )}
+            {data?.engine_source === 'heuristic_fallback' && (
+              <span 
+                title="ASRI berjalan dalam Mode Cadangan / Fail-Safe (vLLM Colab Terputus)"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium bg-rose-50 text-rose-700 border border-rose-200 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                ASRI (Offline)
+              </span>
+            )}
           </div>
         )}
 

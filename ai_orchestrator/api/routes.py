@@ -167,8 +167,11 @@ def chat_with_qwen(req: QueryRequest, background_tasks: BackgroundTasks):
             query=req.query,
             classification=classification,
             reasoning_result=reasoning_result,
-            rag_used=bool(retrieved_regulations)
+            rag_used=bool(retrieved_regulations),
+            engine_source=reasoning_result.engine_source
         )
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Gagal memproses AI Reasoning: {str(e)}")
 

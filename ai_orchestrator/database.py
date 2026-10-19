@@ -2,7 +2,7 @@ import psycopg2
 from psycopg2 import pool
 from psycopg2.extras import RealDictCursor
 from contextlib import contextmanager
-from typing import Generator
+from typing import Generator, Any, Optional, Union
 from config import settings
 
 class DatabaseConnection:
@@ -40,10 +40,13 @@ class DatabaseConnection:
         finally:
             cls._pool.putconn(conn)
 
-def execute_readonly_query(query: str, params: tuple = ()) -> list[dict]:
+def execute_readonly_query(query: Any, params: Optional[Union[tuple, list]] = None) -> list[dict]:
     """Helper fungsi untuk menjalankan parameterized query read-only."""
     with DatabaseConnection.get_cursor() as cursor:
-        cursor.execute(query, params)
+        if params is not None and len(params) > 0:
+            cursor.execute(query, params)
+        else:
+            cursor.execute(query)
         records = cursor.fetchall()
         return [dict(row) for row in records]
 

@@ -41,9 +41,7 @@ class ContextBuilder:
 
         # 3. Hasil Kueri SQL Dinamis (Text-to-SQL yang dieksekusi)
         if data.query_results is not None:
-            lines.append("\n### HASIL QUERY DATABASE SPESIFIK (POSTGRESQL):")
-            if data.executed_sql:
-                lines.append(f"SQL yang dieksekusi: `{data.executed_sql}`")
+            lines.append("\n### HASIL PENELUSURAN DATABASE SPESIFIK:")
             import json
             lines.append("Data Tabel Hasil Eksekusi:")
             lines.append(json.dumps(data.query_results, default=str, indent=2))
@@ -66,7 +64,7 @@ class ContextBuilder:
         # 4. Data Proposal Riset Terkait Dinamis (termasuk dana, peneliti, abstrak)
         if data.proposals:
             lines.append("\n### DATA PROPOSAL / PENELITIAN RISET:")
-            for prop in data.proposals[:6]:
+            for prop in data.proposals[:15]:
                 dana_str = f"Rp {prop.get('dana_disetujui', 0):,.0f}".replace(",", ".") if prop.get('dana_disetujui') else "-"
                 pt_str = f" ({prop.get('nama_institusi')})" if prop.get('nama_institusi') else ""
                 abstrak_text = prop.get("abstrak", "").strip()

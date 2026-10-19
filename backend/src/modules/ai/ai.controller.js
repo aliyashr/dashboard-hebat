@@ -92,8 +92,8 @@ async function handleAIChat(req, res) {
       operator_direktorat: operatorDirektorat,
       program_id: programId || null,
       proposal_id: proposalId || null,
-      include_proposals: Boolean(proposalId),
-      limit_proposals: limitProposals || 10,
+      include_proposals: Boolean(proposalId || req.body.include_proposals || req.body.includeProposals),
+      limit_proposals: limitProposals || 15,
       history: Array.isArray(history) ? history.slice(-6) : [],
     };
 

@@ -82,11 +82,21 @@ class LLMQueryPlanner:
         # 1. Coba panggil remote Gemma via OpenAI-compatible endpoint
         remote_output = cls._call_remote_gemma_planner(query, history)
         if remote_output:
-            return cls._build_classification_from_planner_output(remote_output, query)
+            print(f"[AI PLANNER: GEMMA 4] (SUCCESS) Query dipetakan oleh Gemma Planner (Colab vLLM: {settings.VLLM_BASE_URL})")
+            return cls._build_classification_from_planner_output(remote_output, query, planner_source="gemma")
+
+        # Jika user mengaktifkan STRICT_LLM_ONLY, cegah fallback diam-diam
+        if getattr(settings, "STRICT_LLM_ONLY", False):
+            from fastapi import HTTPException
+            raise HTTPException(
+                status_code=503,
+                detail=f"STRICT_LLM_ONLY aktif: Remote Gemma Planner di Google Colab offline ({settings.VLLM_BASE_URL})."
+            )
 
         # 2. Local Fallback Heuristic Router (Fail-Safe jika Colab/Ngrok offline)
+        print(f"[AI PLANNER: FALLBACK] (OFFLINE) Colab vLLM tidak terjangkau ({settings.VLLM_BASE_URL}). Menggunakan Local Fast Heuristic Planner.")
         local_output = cls._local_fast_planner_fallback(query, history)
-        return cls._build_classification_from_planner_output(local_output, query)
+        return cls._build_classification_from_planner_output(local_output, query, planner_source="heuristic_fallback")
 
     @classmethod
     def _call_remote_gemma_planner(cls, query: str, history: Optional[List[ChatTurn]] = None) -> Optional[PlannerOutput]:
@@ -234,7 +244,12 @@ class LLMQueryPlanner:
         )
 
     @classmethod
-    def _build_classification_from_planner_output(cls, planner_output: PlannerOutput, query: str) -> IntentClassification:
+    def _build_classification_from_planner_output(
+        cls, 
+        planner_output: PlannerOutput, 
+        query: str,
+        planner_source: str = "gemma"
+    ) -> IntentClassification:
         """Memetakan PlannerOutput ke kontrak IntentClassification."""
         filters = planner_output.sql_filters
         parsed_params = ParsedQueryParameters(
@@ -257,5 +272,6 @@ class LLMQueryPlanner:
             triggers_rag=bool(planner_output.rag_keywords),
             detected_keywords=[str(v) for v in filters.values() if v],
             parsed_params=parsed_params,
-            planner_output=planner_output
+            planner_output=planner_output,
+            planner_source=planner_source
         )

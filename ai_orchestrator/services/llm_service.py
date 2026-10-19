@@ -60,11 +60,22 @@ class LLMReasoningService:
         markdown_answer = cls._call_remote_gemma_synthesis(user_message)
 
         if markdown_answer:
-            return cls._package_output(markdown_answer, req, classification, retrieved_regulations, context_data)
+            print(f"[AI SYNTHESIS: GEMMA 4] (SUCCESS) Jawaban berhasil disintesis oleh Google Gemma 4 (vLLM Colab: {settings.VLLM_BASE_URL})")
+            return cls._package_output(markdown_answer, req, classification, retrieved_regulations, context_data, engine_source="gemma")
+
+        # Jika user mengaktifkan STRICT_LLM_ONLY, larang fallback diam-diam
+        if getattr(settings, "STRICT_LLM_ONLY", False):
+            from fastapi import HTTPException
+            raise HTTPException(
+                status_code=503,
+                detail=f"STRICT_LLM_ONLY aktif: Remote Gemma LLM di Google Colab sedang offline atau URL ngrok tidak aktif ({settings.VLLM_BASE_URL}). Silakan nyalakan Colab atau perbarui VLLM_BASE_URL di file .env."
+            )
 
         # 2. Fallback Heuristic Generator jika remote Colab vLLM offline / timeout
-        print(">>> Mengaktifkan Contextual Dynamic Heuristic Engine (Local Fail-Safe)...")
-        return cls._generate_heuristic_reasoning(req, classification, retrieved_regulations, context_data)
+        print(f"[AI SYNTHESIS: FALLBACK] (OFFLINE) Colab vLLM tidak terjangkau ({settings.VLLM_BASE_URL}). Mengaktifkan Local Dynamic Heuristic Engine (Fail-Safe)...")
+        output = cls._generate_heuristic_reasoning(req, classification, retrieved_regulations, context_data)
+        output.engine_source = "heuristic_fallback"
+        return output
 
     @classmethod
     def _call_remote_gemma_synthesis(cls, user_prompt: str) -> Optional[str]:
@@ -87,7 +98,7 @@ class LLMReasoningService:
             cleaned_text = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL).strip()
             return cleaned_text
         except Exception as e:
-            print(f">>> Info Remote vLLM Synthesis ({settings.VLLM_BASE_URL}): {e}")
+            print(f">>> [vLLM Error] Gagal memanggil endpoint Gemma ({settings.VLLM_BASE_URL}): {e}")
             return None
 
     @classmethod
@@ -97,7 +108,8 @@ class LLMReasoningService:
         req: QueryRequest,
         classification: IntentClassification,
         retrieved_regulations: List[Dict[str, Any]],
-        context_data: DynamicContextData
+        context_data: DynamicContextData,
+        engine_source: str = "gemma"
     ) -> AIReasoningOutput:
         """Membungkus jawaban teks Markdown menjadi format terstruktur AIReasoningOutput untuk Frontend."""
         # Ekstrak satu baris pertama sebagai headline jika memungkinkan
@@ -144,7 +156,8 @@ class LLMReasoningService:
             compliance_analysis=["Pelaksanaan program dan pertanggungjawaban dana wajib mengacu pada petunjuk teknis Ditjen Risbang."],
             regulatory_citations=citations,
             action_plan=action_plan,
-            has_attachments=bool(retrieved_regulations or overdue_stages)
+            has_attachments=bool(retrieved_regulations or overdue_stages),
+            engine_source=engine_source
         )
         output.formatted_for_widget = cls._build_widget_payload(output)
         return output
@@ -375,13 +388,10 @@ class LLMReasoningService:
             if prog_names:
                 prog_bullets = f"Ditemukan sebanyak **{len(prog_names)} program strategis**:\n" + "\n".join(f"• **{p}**" for p in prog_names) + "\n\n"
 
-            sql_note = f"\n*Kueri SQL dieksekusi:* `{context_data.executed_sql}`" if context_data.executed_sql else ""
             conversational_answer = (
                 f"Berdasarkan data pemantauan real-time Ditjen Risbang untuk **\"{req.query}\"**:\n\n"
                 f"{prog_bullets}"
-                f"{table_md}\n"
-                f"{sql_note}\n\n"
-                f"Data disajikan secara real-time langsung dari basis data PostgreSQL."
+                f"{table_md}"
             )
             return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
 
