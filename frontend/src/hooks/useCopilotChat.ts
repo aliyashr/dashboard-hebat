@@ -15,7 +15,7 @@ const createInitialGreeting = (): ChatMessage => ({
   id: 'welcome-asri-init',
   sender: 'bot',
   structuredResponse: {
-    conversational_answer: 'Halo! Saya **ASRI (Asisten Riset Indonesia)**, asisten AI cerdas untuk Dashboard Monitoring Program Strategis Ditjen Risbang (Kemdiktisaintek).\n\nSaya siap mendampingi Anda dalam:\n• **Pemantauan Program**: Tracking progres, capaian SLA, dan realisasi anggaran 6 Program Strategis.\n• **Analisis Kendala**: Mengidentifikasi bottleneck dan tahapan program yang mengalami keterlambatan (*overdue*).\n• **Konsultasi Regulasi**: Menelaah dasar hukum, perizinan riset asing, tata kelola dana abadi, hingga pembagian royalti paten.\n\nSilakan ajukan pertanyaan seputar program dan regulasi, atau pilih salah satu topik cepat di bawah untuk memulai!',
+    conversational_answer: 'Halo! Saya **ASRI (Asisten Riset Indonesia)**, asisten AI cerdas untuk Dashboard Monitoring Program Strategis Ditjen Risbang (Kemdiktisaintek).\n\nSaya siap mendampingi Anda dalam:\n• **Pemantauan Program**: Tracking progres, capaian SLA, dan realisasi anggaran seluruh Program Strategis aktif.\n• **Analisis Kendala**: Mengidentifikasi bottleneck dan tahapan program yang mengalami keterlambatan (*overdue*).\n• **Konsultasi Regulasi**: Menelaah dasar hukum, perizinan riset asing, tata kelola dana abadi, hingga pembagian royalti paten.\n\nSilakan ajukan pertanyaan seputar program dan regulasi, atau pilih salah satu topik cepat di bawah untuk memulai!',
     summary_headline: 'ASRI siap membantu pemantauan program strategis dan konsultasi regulasi.',
     status_and_timeline: 'Monitoring aktif Program Strategis Ditjen Risbang.',
     problem_identification: [],

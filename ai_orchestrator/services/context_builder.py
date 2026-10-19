@@ -54,10 +54,12 @@ class ContextBuilder:
             for p in data.programs[:6]:
                 pagu_str = f"Rp {p.get('pagu', 0):,.0f}".replace(",", ".") if p.get('pagu') else "-"
                 stage_str = f"Tahap: {p.get('current_stage_name', '-')} (Urutan ke-{p.get('current_stage_order', '-')})" if p.get('current_stage_name') else ""
+                ta_val = f" (TA {p.get('tahunAnggaran')})" if p.get('tahunAnggaran') else ""
+                sd_val = p.get('sumberDana') or '-'
                 lines.append(
-                    f"• **{p.get('name')}** [{p.get('direktorat')}] (TA {p.get('tahunAnggaran', 2026)})\n"
+                    f"• **{p.get('name')}** [{p.get('direktorat')}]{ta_val}\n"
                     f"  - Fase: {p.get('fase')} | {stage_str} | Pagu: {pagu_str}\n"
-                    f"  - Sumber Dana: {p.get('sumberDana', 'DAPT')}\n"
+                    f"  - Sumber Dana: {sd_val}\n"
                     f"  - Fokus: {p.get('deskripsi') or '-'}"
                 )
 
@@ -74,6 +76,19 @@ class ContextBuilder:
                     f"  - Program Induk: {prop.get('program_name')} (Direktorat {prop.get('direktorat')})\n"
                     f"  - Alokasi Dana Disetujui: {dana_str} | Tahap Berjalan: {prop.get('current_stage_name', '-')}\n"
                     f"  - Isi Deskripsi/Abstrak: \"{abstrak_text}\""
+                )
+
+        # 4.7. Data Pencairan Anggaran Dinamis (Tahap 1 / Tahap 2)
+        if data.pencairans:
+            lines.append("\n### DATA PENCAIRAN ANGGARAN (TAHAP 1 / TAHAP 2):")
+            for pen in data.pencairans[:10]:
+                nominal_str = f"Rp {pen.get('nominal_pencairan', 0):,.0f}".replace(",", ".")
+                tgl_str = f" per {str(pen.get('tanggal_cair'))[:10]}" if pen.get('tanggal_cair') else ""
+                lines.append(
+                    f"• Program: **{pen.get('program_name')}** [{pen.get('direktorat')}]\n"
+                    f"  - Riset: {pen.get('judul_riset')} (Ketua: {pen.get('nama_peneliti')})\n"
+                    f"  - Termin: {pen.get('tahap')} | Status: {pen.get('status_pencairan')}{tgl_str}\n"
+                    f"  - Nominal Dicairkan: {nominal_str}"
                 )
 
         # 5. Kendala Keterlambatan / SLA (Overdue)

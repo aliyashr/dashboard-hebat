@@ -62,6 +62,18 @@
         "province": { "type": "string", "description": "Provinsi lokasi perguruan tinggi" },
         "isPTNBH": { "type": "boolean", "description": "Status apakah PTN Badan Hukum" }
       }
+    },
+    "pencairans": {
+      "description": "Tabel data pencairan dana dan termin untuk proposal riset (Tahap I 70% dan Tahap II 30%). Hubungkan ke proposals via 'proposalId' dan ke programs via proposals.'programId'.",
+      "columns": {
+        "id": { "type": "string", "description": "Primary key UUID pencairan" },
+        "proposalId": { "type": "string", "description": "Foreign key ke proposals.id" },
+        "tahap": { "type": "enum", "values": ["TAHAP_1", "TAHAP_2"], "description": "Termin pencairan dana: 'TAHAP_1' (70%) atau 'TAHAP_2' (30%)" },
+        "jumlah": { "type": "numeric", "description": "Nominal dana yang dicairkan dalam Rupiah" },
+        "status": { "type": "enum", "values": ["MENUNGGU_PENCAIRAN", "VERIFIKASI_PMO", "DIKEMBALIKAN_PMO", "VERIFIKASI_LPDP", "DIKEMBALIKAN_LPDP", "CAIR_KE_PT", "CAIR_KE_PENELITI"], "description": "Status proses pencairan: 'CAIR_KE_PT' atau 'CAIR_KE_PENELITI' berarti dana SUDAH cair/berhasil dicairkan" },
+        "tanggalCair": { "type": "timestamp", "description": "Tanggal dan waktu dana berhasil dicairkan (Null jika belum cair)" },
+        "catatan": { "type": "text", "description": "Catatan atau keterangan verifikasi pencairan" }
+      }
     }
   },
   "query_filter_mappings": {
@@ -70,6 +82,8 @@
     "is_overdue": "Filter program/jadwal yang mengalami keterlambatan jadwal (true/false)",
     "program_name": "Filter pencarian nama program menggunakan ILIKE",
     "proposal_keyword": "Filter pencarian proposal berdasarkan judul riset, nama peneliti, atau komoditas (misal: 'sidat', 'padi gogo', 'stent', 'ventilator', 'Achmad Subagio')",
+    "tahap_pencairan": "Filter termin pencairan ('TAHAP_1' atau 'TAHAP_2')",
+    "status_pencairan": "Filter status pencairan (misal: 'CAIR_KE_PT', 'CAIR_KE_PENELITI', 'MENUNGGU_PENCAIRAN')",
     "limit": "Batasan jumlah baris yang diambil (default 10)"
   }
 }

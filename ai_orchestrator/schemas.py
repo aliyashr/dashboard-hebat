@@ -49,7 +49,7 @@ class ParsedQueryParameters(BaseModel):
 
 class PlannerOutput(BaseModel):
     intent: IntentType = Field(default=IntentType.PERTANYAAN_UMUM, description="Tipe intent pengguna")
-    target_table: str = Field(default="programs", description="Tabel target utama ('programs', 'proposals', 'schedules', atau 'all')")
+    target_table: str = Field(default="programs", description="Tabel target utama ('programs', 'proposals', 'schedules', 'pencairans', atau 'all')")
     sql_filters: Dict[str, Any] = Field(default_factory=dict, description="Dictionary parameter database dinamis")
     generated_sql: Optional[str] = Field(default=None, description="Query SQL SELECT dinamis yang dirakit oleh AI Text-to-SQL")
     rag_keywords: Optional[str] = Field(default=None, description="Kata kunci pencarian dokumen regulasi (jika butuh RAG)")
@@ -68,6 +68,7 @@ class DynamicContextData(BaseModel):
     programs: List[Dict[str, Any]] = Field(default_factory=list)
     schedules: List[Dict[str, Any]] = Field(default_factory=list)
     proposals: List[Dict[str, Any]] = Field(default_factory=list)
+    pencairans: List[Dict[str, Any]] = Field(default_factory=list, description="Data pencairan dana proposal riset (Tahap 1 / Tahap 2)")
     stage_logs: List[Dict[str, Any]] = Field(default_factory=list)
     stats: Dict[str, Any] = Field(default_factory=dict)
     query_results: Optional[List[Dict[str, Any]]] = Field(default=None, description="Hasil eksekusi SQL kueri dinamis jika Text-to-SQL digunakan")

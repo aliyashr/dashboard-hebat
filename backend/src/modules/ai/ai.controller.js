@@ -298,29 +298,61 @@ async function handleProactiveSummary(req, res) {
     const response = await forwardToAIService('/api/ai/chat', payload);
     return res.status(response.status).json(response.data);
   } catch (error) {
-    console.error('>>> Proactive Summary Error:', error.message);
+    console.error('>>> Proactive Summary Error, fallback to live database aggregation:', error.message);
+    const prisma = require('../../config/prisma');
+    let totalPrograms = 0;
+    let totalProposals = 0;
+    let overdueStages = 0;
+    let overdueList = [];
+    try {
+      totalPrograms = await prisma.program.count({ where: { archivedAt: null } });
+      totalProposals = await prisma.proposal.count({ where: { archivedAt: null } });
+
+      const now = new Date();
+      const overdueSchedules = await prisma.programStageSchedule.findMany({
+        where: {
+          isCompleted: false,
+          plannedEnd: { lt: now },
+        },
+        include: {
+          program: { select: { name: true } },
+          stageMaster: { select: { name: true } },
+        },
+        take: 3,
+      });
+      overdueStages = overdueSchedules.length;
+      overdueList = overdueSchedules.map(
+        (s) => `Tahap '${s.stageMaster?.name || '-'}' pada program '${s.program?.name || '-'}' melewati batas target SLA.`
+      );
+    } catch (dbErr) {
+      console.warn('[AI] Fallback DB aggregation error:', dbErr.message);
+    }
+
+    const problems = overdueList.length > 0
+      ? overdueList
+      : ['Seluruh tahapan kegiatan program terpantau berjalan sesuai target jadwal.'];
+
     return res.status(200).json({
       query: 'Proactive Summary',
       classification: { intent: 'EXECUTIVE_SUMMARY', confidence: 1.0, triggers_rag: false },
       reasoning_result: {
-        summary_headline: 'Evaluasi Kinerja & Tata Kelola Program Strategis Hari Ini',
-        status_and_timeline: 'Sistem memantau 6 Program Strategis dan 50 Proposal Riset.',
-        problem_identification: [
-          'Terdapat beberapa tahapan program yang melewati batas target SLA.',
-          'Pencairan dana Tahap II (30%) menunggu unggahan berkas BAST & kemajuan riset.',
-          'Kepatuhan pelaporan luaran paten dan publikasi perlu ditinjau berkala.'
-        ],
-        root_cause_analysis: ['Koordinasi verifikasi lintas unit kerja masih berlangsung.'],
-        compliance_analysis: ['Memenuhi ketentuan UU No 11/2019 dan PP No 20/2005.'],
+        summary_headline: 'Evaluasi Kinerja & Tata Kelola Program Strategis Terkini',
+        status_and_timeline: `Sistem memantau ${totalPrograms} Program Strategis dan ${totalProposals} Proposal Riset.` +
+          (overdueStages > 0 ? ` Terpantau ${overdueStages} tahapan kegiatan memerlukan akselerasi.` : ' Seluruh program terpantau lancar.'),
+        problem_identification: problems,
+        root_cause_analysis: overdueStages > 0 ? ['Koordinasi verifikasi berkas dan unggahan laporan kemajuan sedang berlangsung.'] : [],
+        compliance_analysis: ['Pelaksanaan program mengacu pada pedoman tata kelola dan juknis Ditjen Risbang.'],
         regulatory_citations: [],
         action_plan: {
-          quick_wins: [{ title: 'Verifikasi Berkas', description: 'Tinjau dokumen tahap pending.', responsible_party: 'PMO', priority: 'TINGGI' }],
+          quick_wins: overdueStages > 0
+            ? [{ title: 'Verifikasi Berkas', description: 'Tinjau dokumen tahap pending dan koordinasi dengan PMO.', responsible_party: 'PMO & Tim Teknis', priority: 'TINGGI' }]
+            : [{ title: 'Pemantauan Berkala', description: 'Lanjutkan monitoring jadwal dan capaian luaran.', responsible_party: 'PMO', priority: 'SEDANG' }],
           administrative: [],
-          escalation: []
+          escalation: [],
         },
-        formatted_for_widget: {}
+        formatted_for_widget: {},
       },
-      rag_used: false
+      rag_used: false,
     });
   }
 }

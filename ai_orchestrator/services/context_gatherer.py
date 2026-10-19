@@ -10,7 +10,7 @@ CAMEL_COLS = [
     'archivedAt', 'archivedById', 'createdAt', 'updatedAt', 'programId',
     'perguruanTinggiId', 'judulRiset', 'namaPeneliti', 'danaDisetujui',
     'stageMasterId', 'plannedStart', 'plannedEnd', 'actualStart', 'actualEnd',
-    'isPTNBH', 'tanggalCair', 'stageScheduleId', 'importId', 'categoryId'
+    'isPTNBH', 'tanggalCair', 'stageScheduleId', 'importId', 'categoryId', 'proposalId', 'updatedById'
 ]
 
 class ContextGatherer:
@@ -72,6 +72,20 @@ class ContextGatherer:
             sql_filters = parsed_params_or_filters
         elif hasattr(parsed_params_or_filters, "sql_filters"):
             sql_filters = getattr(parsed_params_or_filters, "sql_filters") or {}
+
+        # Jika objek adalah IntentClassification yang membawa parsed_params
+        if hasattr(parsed_params_or_filters, "parsed_params") and parsed_params_or_filters.parsed_params:
+            p = parsed_params_or_filters.parsed_params
+            if p.target_directorate and "direktorat" not in sql_filters:
+                sql_filters["direktorat"] = p.target_directorate
+            if p.target_program_keyword and "program_name" not in sql_filters:
+                sql_filters["program_name"] = p.target_program_keyword
+            if p.target_proposal_keyword and "proposal_keyword" not in sql_filters:
+                sql_filters["proposal_keyword"] = p.target_proposal_keyword
+            if p.target_fase and "fase" not in sql_filters:
+                sql_filters["fase"] = p.target_fase
+            if p.requires_sla_analysis and "is_overdue" not in sql_filters:
+                sql_filters["is_overdue"] = True
         elif isinstance(parsed_params_or_filters, ParsedQueryParameters):
             p = parsed_params_or_filters
             if p.target_directorate:
@@ -84,6 +98,13 @@ class ContextGatherer:
                 sql_filters["fase"] = p.target_fase
             if p.requires_sla_analysis:
                 sql_filters["is_overdue"] = True
+
+        # Periksa juga planner_output jika membawa sql_filters
+        if hasattr(parsed_params_or_filters, "planner_output") and parsed_params_or_filters.planner_output:
+            po = parsed_params_or_filters.planner_output
+            po_filters = getattr(po, "sql_filters", None)
+            if po_filters and isinstance(po_filters, dict):
+                sql_filters.update({k: v for k, v in po_filters.items() if v is not None})
 
         # Override dari session/request pengguna jika ada
         if req.operator_direktorat and "direktorat" not in sql_filters:
@@ -112,6 +133,17 @@ class ContextGatherer:
         if should_query_proposals:
             proposals = cls._query_proposals_dynamic(sql_filters, limit=limit)
 
+        # 3.5. Eksekusi Query Pencairan Dinamis
+        pencairans = []
+        is_pencairan_query = (
+            bool(sql_filters.get("pencairan")) or 
+            bool(sql_filters.get("tahap_pencairan")) or 
+            sql_filters.get("target_table") == "pencairans" or 
+            any(w in req.query.lower() for w in ["cair", "pencairan", "termin"])
+        )
+        if is_pencairan_query:
+            pencairans = cls._query_pencairans_dynamic(sql_filters, limit=limit)
+
         # 4. Ambil Riwayat Perubahan Tahapan
         stage_logs = cls._query_stage_logs_dynamic(sql_filters)
 
@@ -122,11 +154,88 @@ class ContextGatherer:
             programs=programs,
             schedules=schedules,
             proposals=proposals,
+            pencairans=pencairans,
             stage_logs=stage_logs,
             stats=stats,
             query_results=custom_sql_results,
             executed_sql=generated_sql if custom_sql_results is not None else None
         )
+
+    @classmethod
+    def _query_pencairans_dynamic(cls, filters: Dict[str, Any], limit: int = 20) -> List[Dict[str, Any]]:
+        """Merakit parameterized dynamic query untuk tabel pencairans, proposals, dan programs."""
+        base_query = sql.SQL("""
+            SELECT 
+                pen.id as pencairan_id,
+                pen.tahap,
+                pen.jumlah::float as nominal_pencairan,
+                pen.status as status_pencairan,
+                pen."tanggalCair" as tanggal_cair,
+                pen.catatan as catatan_pencairan,
+                prop.id as proposal_id,
+                prop."judulRiset" as judul_riset,
+                prop."namaPeneliti" as nama_peneliti,
+                prop."danaDisetujui"::float as dana_disetujui,
+                p.id as program_id,
+                p.name as program_name,
+                p.direktorat,
+                pt.name as nama_institusi
+            FROM pencairans pen
+            JOIN proposals prop ON pen."proposalId" = prop.id
+            JOIN programs p ON prop."programId" = p.id
+            LEFT JOIN perguruan_tinggis pt ON prop."perguruanTinggiId" = pt.id
+        """)
+
+        where_conditions = [sql.SQL("p.\"archivedAt\" IS NULL"), sql.SQL("prop.\"archivedAt\" IS NULL")]
+        params = []
+
+        if filters.get("tahap_pencairan"):
+            if isinstance(filters.get("tahap_pencairan"), (list, tuple)):
+                where_conditions.append(sql.SQL("pen.tahap::text = ANY(%s)"))
+                params.append(list(filters["tahap_pencairan"]))
+            else:
+                where_conditions.append(sql.SQL("pen.tahap::text = %s"))
+                params.append(str(filters["tahap_pencairan"]))
+
+        if filters.get("status_pencairan") == "SUDAH_CAIR":
+            where_conditions.append(sql.SQL("pen.status IN ('CAIR_KE_PT', 'CAIR_KE_PENELITI')"))
+        elif filters.get("status_pencairan") == "BELUM_CAIR":
+            where_conditions.append(sql.SQL("pen.status NOT IN ('CAIR_KE_PT', 'CAIR_KE_PENELITI')"))
+        elif isinstance(filters.get("status_pencairan"), (list, tuple)):
+            where_conditions.append(sql.SQL("pen.status::text = ANY(%s)"))
+            params.append(list(filters["status_pencairan"]))
+        elif filters.get("status_pencairan"):
+            where_conditions.append(sql.SQL("pen.status::text = %s"))
+            params.append(str(filters["status_pencairan"]))
+
+        if filters.get("direktorat"):
+            where_conditions.append(sql.SQL("p.direktorat = %s"))
+            params.append(filters["direktorat"].upper())
+
+        if filters.get("program_id"):
+            where_conditions.append(sql.SQL("p.id = %s"))
+            params.append(filters["program_id"])
+        elif filters.get("program_name"):
+            where_conditions.append(sql.SQL("(p.name ILIKE %s OR p.deskripsi ILIKE %s)"))
+            kw = f"%{filters['program_name']}%"
+            params.extend([kw, kw])
+
+        prop_kw = filters.get("proposal_keyword")
+        if prop_kw:
+            where_conditions.append(sql.SQL("""
+                (prop.\"judulRiset\" ILIKE %s 
+                 OR prop.\"namaPeneliti\" ILIKE %s 
+                 OR pt.name ILIKE %s)
+            """))
+            kw = f"%{prop_kw}%"
+            params.extend([kw, kw, kw])
+
+        where_clause = sql.SQL(" WHERE ") + sql.SQL(" AND ").join(where_conditions)
+        order_clause = sql.SQL(" ORDER BY pen.jumlah DESC LIMIT %s")
+        params.append(limit)
+
+        full_query = base_query + where_clause + order_clause
+        return execute_readonly_query(full_query, tuple(params))
 
     @classmethod
     def _query_programs_dynamic(cls, filters: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -211,7 +320,7 @@ class ContextGatherer:
         if filters.get("program_id"):
             where_conditions.append(sql.SQL("p.id = %s"))
             params.append(filters["program_id"])
-        elif filters.get("program_name"):
+        elif filters.get("program_name") and not filters.get("proposal_keyword"):
             where_conditions.append(sql.SQL("(p.name ILIKE %s OR p.deskripsi ILIKE %s)"))
             kw = f"%{filters['program_name']}%"
             params.extend([kw, kw])

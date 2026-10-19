@@ -25,7 +25,7 @@ class Settings:
     NODE_BACKEND_URL: str = os.getenv("NODE_BACKEND_URL", "http://localhost:5000")
     
     # LLM Configuration (Remote vLLM on Colab / Local fallback)
-    VLLM_BASE_URL: str = os.getenv("VLLM_BASE_URL", os.getenv("OPENAI_BASE_URL", "https://unripe-name-triceps.ngrok-free.dev/v1"))
+    VLLM_BASE_URL: str = os.getenv("VLLM_BASE_URL", os.getenv("OPENAI_BASE_URL", "http://127.0.0.1:8000/v1"))
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "EMPTY")
     LLM_MODEL: str = os.getenv("LLM_MODEL", "google/gemma-4-12b-it")
     

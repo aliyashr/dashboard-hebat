@@ -98,38 +98,22 @@ class IntentClassifier:
             if re.search(kw, normalized_query)
         ]
 
-        # 6. Ekstraksi Parameter Semantik Kueri untuk Backend Data Gathering
-        target_dir = None
-        if any(w in normalized_query for w in ["dppm", "penelitian dan pengabdian", "pengabdian masyarakat"]):
-            target_dir = "DPPM"
-        elif any(w in normalized_query for w in ["dbtpp", "sumber daya", "peneliti unggulan", "talenta", "peneliti pemula"]):
-            target_dir = "DBTPP"
-        elif any(w in normalized_query for w in ["dhk", "hilirisasi dan komersialisasi", "komersialisasi riset", "hilirisasi"]):
-            target_dir = "DHK"
+        # 6. Ekstraksi Parameter Semantik Dinamis dari Database
+        from services.metadata_catalog import DynamicMetadataCatalog
 
-        # Ekstraksi Program Keyword
-        target_prog = None
-        if "asean" in normalized_query or "kolaborasi riset" in normalized_query:
-            target_prog = "Kolaborasi Riset Internasional ASEAN"
-        elif "pangan" in normalized_query or "teknologi pangan" in normalized_query:
-            target_prog = "Riset Inovasi Teknologi Pangan Nasional"
-        elif "alat medis" in normalized_query or "farmasi" in normalized_query or "medis cerdas" in normalized_query:
-            target_prog = "Program Hilirisasi Alat Medis & Farmasi Cerdas"
-        elif "kdmp" in normalized_query:
-            target_prog = "Riset Inovasi KDMP"
-        elif "sdm" in normalized_query or "peneliti unggulan" in normalized_query:
-            target_prog = "Pengembangan SDM Peneliti Unggulan"
-        elif "hilirisasi produk" in normalized_query or "hilirisasi riset" in normalized_query:
-            target_prog = "Hilirisasi Produk Riset ke Industri"
+        target_dir = DynamicMetadataCatalog.match_directorate(query)
 
-        # Ekstraksi Fase
-        target_fase = None
-        if "selesai" in normalized_query:
-            target_fase = "SELESAI"
-        elif "perumusan" in normalized_query:
-            target_fase = "PERUMUSAN"
-        elif "berjalan" in normalized_query:
-            target_fase = "BERJALAN"
+        # Ekstraksi Program secara Dinamis dari Database
+        matched_program = DynamicMetadataCatalog.match_program(query)
+        target_prog = matched_program.get("name") if matched_program else None
+        if not target_dir and matched_program and matched_program.get("direktorat"):
+            target_dir = matched_program.get("direktorat")
+
+        # Ekstraksi Proposal secara Dinamis dari Database (Nama Peneliti atau Judul Riset)
+        matched_prop_kw = DynamicMetadataCatalog.find_matching_proposal_keyword(query)
+
+        # Ekstraksi Fase Dinamis dari Database
+        target_fase = DynamicMetadataCatalog.match_fase(query)
 
         requires_rag = bool(regulasi_matches) or bool(kendala_matches) or any(w in normalized_query for w in ["hukum", "pasal", "uu", "aturan", "royalti", "paten", "izin riset", "peneliti asing", "dana abadi"])
         requires_sla = bool(kendala_matches) or any(w in normalized_query for w in ["overdue", "terlambat", "telat", "kendala", "sla", "jadwal"])
@@ -138,7 +122,7 @@ class IntentClassifier:
             intent=IntentType.PERTANYAAN_UMUM,
             target_directorate=target_dir,
             target_program_keyword=target_prog,
-            target_proposal_keyword=None,
+            target_proposal_keyword=matched_prop_kw,
             target_fase=target_fase,
             requires_rag=requires_rag,
             requires_sla_analysis=requires_sla,

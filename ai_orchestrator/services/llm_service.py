@@ -168,13 +168,16 @@ class LLMReasoningService:
         q_lower = req.query.lower()
 
         # Kasus 0: Salam Kasual
-        if any(w in q_lower for w in ["halo", "hai", "selamat pagi", "selamat siang", "tes", "siapa kamu"]):
+        if any(w in q_lower for w in ["halo", "hai", "selamat pagi", "selamat siang", "selamat sore", "tes", "siapa kamu", "bisa apa"]):
+            from services.metadata_catalog import DynamicMetadataCatalog
+            dirs = DynamicMetadataCatalog.get_directorates()
+            dirs_str = f" ({', '.join(dirs)})" if dirs else ""
             conversational_answer = (
                 "Halo! Saya **ASRI (Asisten Riset Indonesia)**, AI Copilot Program Strategis Ditjen Risbang (Kemdiktisaintek).\n\n"
                 "Saya dapat membantu Anda dalam:\n"
-                "• **Pemantauan Program Strategis & Anggaran Pagu** (DPPM, DBTPP, DHK)\n"
+                f"• **Pemantauan Program Strategis & Anggaran Pagu**{dirs_str}\n"
                 "• **Pengecekan Tahapan Kritis & Keterlambatan SLA**\n"
-                "• **Konsultasi Regulasi & Dasar Hukum** (aturan royalti paten, izin peneliti asing, tata kelola kontrak)\n\n"
+                "• **Konsultasi Regulasi & Dasar Hukum** (aturan tata kelola, hak cipta/paten, izin peneliti asing, kontrak kerja sama)\n\n"
                 "Ada yang bisa saya bantu hari ini?"
             )
             return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
@@ -182,7 +185,7 @@ class LLMReasoningService:
         # Kasus 1: Konsultasi Regulasi & Dasar Hukum (RAG Vector Search)
         is_reg_query = (
             bool(retrieved_regulations) or 
-            any(w in q_lower for w in ["royalti", "paten", "aturan", "hukum", "pasal", "uu", "regulasi", "sop", "izin"])
+            any(w in q_lower for w in ["royalti", "paten", "aturan", "hukum", "pasal", "uu", "regulasi", "sop", "izin", "juknis", "sanksi"])
         )
         if is_reg_query:
             if retrieved_regulations:
@@ -200,13 +203,13 @@ class LLMReasoningService:
                     f"Berdasarkan penelusuran regulasi dan ketentuan tata kelola riset di Ditjen Risbang (Kemdiktisaintek), "
                     f"berikut adalah rujukan aturan terkait **\"{req.query}\"**:\n\n"
                     f"{docs_formatted}\n\n"
-                    f"💡 **Catatan Kepatuhan:** Pembagian royalti dan pemanfaatan kekayaan intelektual (KI) wajib dituangkan dalam perjanjian kerja sama (PKS) atau kontrak pendanaan riset yang disahkan oleh pimpinan institusi."
+                    f"💡 **Catatan Kepatuhan:** Seluruh pelaksanaan program, penyusunan kontrak, dan luaran riset wajib mengacu pada regulasi serta petunjuk teknis resmi yang disahkan."
                 )
             else:
                 conversational_answer = (
-                    f"Terkait pertanyaan regulasi **\"{req.query}\"**, tidak ditemukan pasal spesifik dalam basis regulasi terindeks. "
-                    f"Secara umum, pembagian royalti paten bagi peneliti berpedoman pada UU No. 13 Tahun 2016 tentang Paten dan PP No. 20 Tahun 2005 mengenai Alih Teknologi Kekayaan Intelektual, "
-                    f"di mana peneliti/inventor berhak atas imbalan royalti minimal yang diatur dalam perjanjian lisensi."
+                    f"Terkait pertanyaan regulasi mengenai **\"{req.query}\"**, saat ini belum ditemukan pasal atau ketentuan spesifik yang terindeks dalam basis regulasi sistem.\n\n"
+                    f"Secara umum, tata kelola program, kontrak riset, kepatuhan, serta perizinan di Ditjen Risbang mengacu pada regulasi pendidikan tinggi, sains, dan teknologi serta ketentuan petunjuk teknis/SOP resmi yang berlaku. "
+                    f"Silakan periksa menu regulasi atau ajukan kata kunci rujukan hukum yang lebih spesifik."
                 )
             return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
 
@@ -224,7 +227,12 @@ class LLMReasoningService:
             return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
 
         # Kasus 3: Pertanyaan Proposal Spesifik (Hanya jika benar-benar mencari proposal tertentu)
-        has_prop_keyword = bool(classification.planner_output.sql_filters.get("proposal_keyword")) if hasattr(classification, "planner_output") and classification.planner_output else False
+        has_prop_keyword = False
+        if hasattr(classification, "planner_output") and classification.planner_output:
+            has_prop_keyword = bool(classification.planner_output.sql_filters.get("proposal_keyword"))
+        if not has_prop_keyword and hasattr(classification, "parsed_params") and classification.parsed_params:
+            has_prop_keyword = bool(classification.parsed_params.target_proposal_keyword)
+
         if (req.proposal_id or has_prop_keyword) and proposals:
             pr = proposals[0]
             dana_str = f"Rp {pr.get('dana_disetujui', 0):,.0f}".replace(",", ".")
@@ -240,14 +248,117 @@ class LLMReasoningService:
             )
             return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
 
-        # Kasus 4: Pertanyaan Program Spesifik
+        # Kasus 4: Data Pencairan Dana & Termin (Pencairan Tahap 1 / Tahap 2)
+        is_pencairan_query = any(w in q_lower for w in ["cair", "pencairan", "termin"])
+        if is_pencairan_query:
+            # 1. Coba dari query_results (Text-to-SQL dinamis)
+            if context_data.query_results is not None and isinstance(context_data.query_results, list):
+                results = context_data.query_results
+                if len(results) > 0:
+                    tahap_label = "Tahap 1" if "1" in q_lower or "i" in q_lower.split() else ("Tahap 2" if "2" in q_lower or "ii" in q_lower.split() else "")
+                    tahap_header = f" {tahap_label}" if tahap_label else ""
+                    
+                    def fmt_val(k, v):
+                        if any(cur in k.lower() for cur in ["dana", "jumlah", "nominal", "pagu"]):
+                            try:
+                                num = float(v)
+                                return f"Rp {num:,.0f}".replace(",", ".")
+                            except (ValueError, TypeError):
+                                pass
+                        return str(v) if v is not None else "-"
+
+                    keys = list(results[0].keys())
+                    header_labels = {
+                        "program_name": "Nama Program Strategis",
+                        "direktorat": "Direktorat",
+                        "tahap": "Tahap",
+                        "total_proposal_cair": "Jml Proposal",
+                        "total_dana_cair": "Total Dana Dicairkan",
+                        "status_pencairan": "Status Pencairan",
+                        "judulRiset": "Judul Riset",
+                        "namaPeneliti": "Ketua Peneliti",
+                        "nominal_pencairan": "Dana Cair",
+                        "tanggal_cair": "Tanggal Cair"
+                    }
+                    clean_headers = [header_labels.get(k, k) for k in keys]
+                    header_line = "| " + " | ".join(clean_headers) + " |"
+                    sep_line = "| " + " | ".join(["---"] * len(keys)) + " |"
+                    row_lines = []
+                    grand_total_dana = 0
+                    grand_total_prop = 0
+                    for row in results[:15]:
+                        row_lines.append("| " + " | ".join(fmt_val(k, row.get(k)) for k in keys) + " |")
+                        if "total_dana_cair" in row and isinstance(row["total_dana_cair"], (int, float)):
+                            grand_total_dana += row["total_dana_cair"]
+                        if "total_proposal_cair" in row and isinstance(row["total_proposal_cair"], (int, float)):
+                            grand_total_prop += row["total_proposal_cair"]
+
+                    table_md = "\n".join([header_line, sep_line] + row_lines)
+                    rekap_line = ""
+                    if grand_total_dana > 0:
+                        rekap_line = f"\n\n📊 **Total Keseluruhan:** Sebanyak **{grand_total_prop} proposal** telah menerima pencairan dengan akumulasi realisasi dana mencapai **Rp {grand_total_dana:,.0f}**.".replace(",", ".")
+
+                    unique_progs = list(dict.fromkeys(str(r.get("nama_program") or r.get("program_name")) for r in results if r.get("nama_program") or r.get("program_name")))
+                    prog_bullet = ""
+                    if unique_progs:
+                        prog_bullet = "Tercatat ada **" + str(len(unique_progs)) + " program strategis** yang telah merealisasikan pencairan:\n" + "\n".join(f"• **{p}**" for p in unique_progs) + "\n\n**Rincian Kegiatan Riset & Penyaluran Dana:**\n"
+
+                    conversational_answer = (
+                        f"Berdasarkan data operasional keuangan dan monitoring Ditjen Risbang, berikut adalah informasi **pencairan dana{tahap_header}**:\n\n"
+                        f"{prog_bullet}"
+                        f"{table_md}"
+                        f"{rekap_line}\n\n"
+                        f"💡 Seluruh pencairan di atas telah berstatus verifikasi selesai dan disalurkan ke rekening perguruan tinggi / penerima riset."
+                    )
+                    return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
+                else:
+                    conversational_answer = (
+                        f"Berdasarkan pengecekan real-time pada sistem monitoring Ditjen Risbang, saat ini **belum ada program atau proposal yang tercatat telah melakukan pencairan** untuk kriteria yang diminta.\n\n"
+                        f"Silakan periksa kembali berkas administrasi atau status verifikasi dokumen di menu pencairan."
+                    )
+                    return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
+
+            # 2. Coba dari context_data.pencairans jika query_results kosong
+            if context_data.pencairans:
+                p_items = []
+                for p_item in context_data.pencairans[:10]:
+                    nom_str = f"Rp {p_item.get('nominal_pencairan', 0):,.0f}".replace(",", ".")
+                    p_items.append(f"• **{p_item.get('program_name')}** ({p_item.get('direktorat')}): {p_item.get('judul_riset')} - **{nom_str}** [{p_item.get('status_pencairan')}]")
+                conversational_answer = (
+                    f"Berikut adalah data pencairan dana proposal riset yang tercatat aktif di sistem:\n\n"
+                    + "\n".join(p_items) +
+                    f"\n\nData disajikan langsung dari pemantauan status pencairan Ditjen Risbang."
+                )
+                return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
+
+        # Kasus 4.5: Hasil Kueri SQL Dinamis Umum Lainnya
+        if context_data.query_results is not None and isinstance(context_data.query_results, list) and len(context_data.query_results) > 0:
+            results = context_data.query_results
+            keys = list(results[0].keys())
+            header_line = "| " + " | ".join(keys) + " |"
+            sep_line = "| " + " | ".join(["---"] * len(keys)) + " |"
+            row_lines = []
+            for row in results[:10]:
+                row_lines.append("| " + " | ".join(str(row.get(k, "-")) for k in keys) + " |")
+            table_md = "\n".join([header_line, sep_line] + row_lines)
+            sql_note = f"\n*Kueri SQL dieksekusi:* `{context_data.executed_sql}`" if context_data.executed_sql else ""
+            conversational_answer = (
+                f"Berikut adalah data hasil kueri analitik sistem untuk **\"{req.query}\"**:\n\n"
+                f"{table_md}\n"
+                f"{sql_note}\n\n"
+                f"Data disajikan secara real-time langsung dari basis data PostgreSQL."
+            )
+            return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
+
+        # Kasus 5: Pertanyaan Program Spesifik
         if programs:
             p = programs[0]
             pagu_str = f"Rp {p.get('pagu', 0):,.0f}".replace(",", ".") if p.get('pagu') else "-"
+            ta_str = f"TA {p.get('tahunAnggaran')}" if p.get('tahunAnggaran') else "Tahun Berjalan"
             overdue_note = f"\n\n⚠️ **Catatan SLA:** Terpantau keterlambatan pada tahapan aktif program ini." if overdue_stages else ""
             conversational_answer = (
                 f"Berikut adalah penjelasan detail mengenai **{p.get('name')}**:\n\n"
-                f"• **Pengelola & Sumber Dana**: Direktorat **{p.get('direktorat')}** | Sumber Dana: **{p.get('sumberDana', 'DAPT')}** (TA {p.get('tahunAnggaran', 2026)})\n"
+                f"• **Pengelola & Sumber Dana**: Direktorat **{p.get('direktorat')}** | Sumber Dana: **{p.get('sumberDana') or '-'}** ({ta_str})\n"
                 f"• **Fokus & Deskripsi**: {p.get('deskripsi') or '-'}\n"
                 f"• **Fase & Tahap Saat Ini**: Fase **{p.get('fase')}**, Tahap **{p.get('current_stage_name', '-')}**\n"
                 f"• **Pagu Anggaran**: {pagu_str}"
@@ -255,7 +366,7 @@ class LLMReasoningService:
             )
             return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
 
-        # Kasus 5: Pertanyaan Umum
+        # Kasus 6: Pertanyaan Umum
         stats = context_data.stats
         conversational_answer = (
             f"Berdasarkan sistem monitoring Ditjen Risbang, saat ini terpantau **{stats.get('total_programs', 0)} program strategis** aktif. "

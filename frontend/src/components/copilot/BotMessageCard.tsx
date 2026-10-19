@@ -296,17 +296,17 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
         'Rincian pagu program terkait',
       ];
     }
-    if (fullText.toLowerCase().includes('direktorat') || fullText.toLowerCase().includes('dbtpp') || fullText.toLowerCase().includes('dppm')) {
+    if (fullText.toLowerCase().includes('direktorat')) {
       return [
-        'Bandingkan anggaran dengan DPPM & DHK',
+        'Bandingkan anggaran antar direktorat',
         'Daftar proposal di bawah direktorat ini',
         'Tahapan program yang masih berjalan',
       ];
     }
     return [
       'Analisis tahapan yang terlambat (overdue)',
-      'Bagaimana aturan pembagian royalti paten?',
-      'Rincian pagu program 2026',
+      'Bagaimana aturan pembagian royalti dan hak cipta?',
+      'Rincian pagu program tahun berjalan',
     ];
   };
 

@@ -37,6 +37,7 @@ PANDUAN PEMBUATAN QUERY:
      * HANYA query SELECT.
      * Gunakan nama kolom sesuai skema (kolom camelCase seperti "danaDisetujui", "programId", "sumberDana", "tahunAnggaran", "currentStageId" boleh ditulis langsung atau diberi tanda kutip).
      * Jika melibatkan realisasi anggaran program & proposal, JOIN 'programs' dan 'proposals' menggunakan `programs.id = proposals."programId"`.
+     * Jika menanyakan PENCAIRAN DANA, TERMIN (Tahap 1 / Tahap 2), ATAU DANA YANG SUDAH CAIR: JOIN 'pencairans' dengan 'proposals' dan 'programs' menggunakan `pencairans pen JOIN proposals prop ON pen."proposalId" = prop.id JOIN programs p ON prop."programId" = p.id`. Filter `pen.tahap = 'TAHAP_1'` atau `'TAHAP_2'` dan gunakan `pen.status IN ('CAIR_KE_PT', 'CAIR_KE_PENELITI')` untuk dana yang sudah cair.
      * Jika menghitung persentase, gunakan `NULLIF(pembagi, 0)` untuk mencegah division by zero. Contoh: `ROUND((SUM(pr."danaDisetujui") / NULLIF(SUM(p.pagu), 0)) * 100, 2) AS persentase_realisasi`.
      * Gunakan agregasi (SUM, COUNT, AVG, ROUND) dan GROUP BY jika menanyakan perbandingan direktorat atau statistik.
 2. Jika pertanyaan menanyakan DASAR HUKUM, REGULASI, PASAL UU, ATURAN ROYALTI PATEN, ATAU SOP:
@@ -132,60 +133,84 @@ class LLMQueryPlanner:
 
     @classmethod
     def _local_fast_planner_fallback(cls, query: str, history: Optional[List[ChatTurn]] = None) -> PlannerOutput:
-        """Pencocokan aturan heuristik instan sebagai fail-safe bila remote Colab vLLM belum terhubung."""
+        """Pencocokan aturan dinamis berbasis katalog database sebagai fail-safe bila remote Colab vLLM belum terhubung."""
+        from services.metadata_catalog import DynamicMetadataCatalog
+
         q_lower = query.lower().strip()
         sql_filters: Dict[str, Any] = {}
         target_table = "programs"
         rag_keywords = None
         intent = IntentType.PERTANYAAN_UMUM
 
-        # Direktorat
-        if "dppm" in q_lower:
-            sql_filters["direktorat"] = "DPPM"
-        elif "dbtpp" in q_lower:
-            sql_filters["direktorat"] = "DBTPP"
-        elif "dhk" in q_lower:
-            sql_filters["direktorat"] = "DHK"
+        # 1. Direktorat Dinamis dari Database
+        matched_dir = DynamicMetadataCatalog.match_directorate(query)
+        if matched_dir:
+            sql_filters["direktorat"] = matched_dir
 
-        # Overdue / SLA
+        # 2. Overdue / SLA
         if any(w in q_lower for w in ["overdue", "terlambat", "telat", "kendala", "sla", "jadwal"]):
             sql_filters["is_overdue"] = True
             intent = IntentType.ANALISIS_KENDALA
             target_table = "schedules"
 
-        # Deteksi komoditas / proposal
-        prop_keywords = [
-            "sidat", "minyak ikan", "stroke", "padi gogo", "padi", "pestisida", "biosensor", 
-            "drone", "stent", "magnesium", "ventilator", "anestesi", "maya sinaga", "achmad subagio", 
-            "tri mulyono", "rina wulandari"
-        ]
-        matched_prop = next((kw for kw in prop_keywords if kw in q_lower), None)
-        if matched_prop:
-            sql_filters["proposal_keyword"] = matched_prop
+        # 3. Deteksi Proposal Dinamis dari Database (Judul Riset atau Peneliti)
+        matched_prop_kw = DynamicMetadataCatalog.find_matching_proposal_keyword(query)
+        if matched_prop_kw:
+            sql_filters["proposal_keyword"] = matched_prop_kw
             target_table = "proposals"
 
-        # Deteksi Program
-        prog_keywords = {
-            "pangan": "Riset Inovasi Teknologi Pangan Nasional",
-            "alat medis": "Program Hilirisasi Alat Medis & Farmasi Cerdas",
-            "medis": "Program Hilirisasi Alat Medis & Farmasi Cerdas",
-            "sdm": "Pengembangan SDM Peneliti Unggulan",
-            "asean": "Kolaborasi Riset Internasional ASEAN",
-            "hilirisasi": "Hilirisasi Produk Riset ke Industri"
-        }
-        for k, v in prog_keywords.items():
-            if k in q_lower and not matched_prop:
-                sql_filters["program_name"] = v
-                break
+        # 4. Deteksi Program Dinamis dari Database
+        matched_prog = DynamicMetadataCatalog.match_program(query)
+        if matched_prog and not matched_prop_kw:
+            sql_filters["program_name"] = matched_prog.get("name")
+            if not matched_dir and matched_prog.get("direktorat"):
+                sql_filters["direktorat"] = matched_prog.get("direktorat")
+            target_table = "programs"
 
-        # Deteksi RAG Regulasi
-        reg_terms = ["hukum", "pasal", "uu", "undang-undang", "aturan", "royalti", "paten", "izin riset", "peneliti asing", "regulasi", "sop"]
+        # 4.5. Deteksi Pencairan Dana / Termin
+        is_pencairan = any(w in q_lower for w in ["cair", "pencairan", "termin", "sudah dicairkan", "tahap 1", "tahap 2", "tahap i", "tahap ii"]) and any(w in q_lower for w in ["cair", "pencairan", "termin"])
+        generated_sql = None
+        if is_pencairan:
+            target_table = "pencairans"
+            sql_filters["pencairan"] = True
+            
+            tahap = None
+            if any(w in q_lower for w in ["tahap 1", "tahap i", "tahap satu", "termin 1", "pertama"]):
+                tahap = "TAHAP_1"
+                sql_filters["tahap_pencairan"] = "TAHAP_1"
+            elif any(w in q_lower for w in ["tahap 2", "tahap ii", "tahap dua", "termin 2", "kedua"]):
+                tahap = "TAHAP_2"
+                sql_filters["tahap_pencairan"] = "TAHAP_2"
+
+            tahap_clause = f"AND pen.tahap = '{tahap}'" if tahap else ""
+            
+            # Jika menanyakan yang SUDAH cair / selesai
+            if any(w in q_lower for w in ["sudah", "telah", "selesai", "berhasil"]):
+                status_clause = "AND pen.status IN ('CAIR_KE_PT', 'CAIR_KE_PENELITI')"
+                sql_filters["status_pencairan"] = "SUDAH_CAIR"
+            elif any(w in q_lower for w in ["belum", "menunggu", "tertunda", "antre"]):
+                status_clause = "AND pen.status NOT IN ('CAIR_KE_PT', 'CAIR_KE_PENELITI')"
+                sql_filters["status_pencairan"] = "BELUM_CAIR"
+            else:
+                status_clause = ""
+
+            dir_clause = f"AND p.direktorat = '{matched_dir}'" if matched_dir else ""
+            prog_clause = f"AND p.name ILIKE '%{matched_prog['name']}%'" if matched_prog else ""
+            prop_clause = f"AND (prop.\"judulRiset\" ILIKE '%{matched_prop_kw}%' OR prop.\"namaPeneliti\" ILIKE '%{matched_prop_kw}%')" if matched_prop_kw else ""
+
+            if matched_prop_kw:
+                generated_sql = f"""SELECT prop.\"judulRiset\", prop.\"namaPeneliti\", p.name AS program_name, p.direktorat, pen.tahap, pen.jumlah::float AS nominal_pencairan, pen.status AS status_pencairan, TO_CHAR(pen.\"tanggalCair\", 'YYYY-MM-DD') AS tanggal_cair FROM pencairans pen JOIN proposals prop ON pen.\"proposalId\" = prop.id JOIN programs p ON prop.\"programId\" = p.id WHERE p.\"archivedAt\" IS NULL {tahap_clause} {status_clause} {dir_clause} {prop_clause} ORDER BY pen.jumlah DESC;""".strip()
+            else:
+                generated_sql = f"""SELECT p.name AS program_name, p.direktorat, pen.tahap, COUNT(pen.id) AS total_proposal_cair, SUM(pen.jumlah)::float AS total_dana_cair, STRING_AGG(DISTINCT pen.status::text, ', ') AS status_pencairan FROM pencairans pen JOIN proposals prop ON pen.\"proposalId\" = prop.id JOIN programs p ON prop.\"programId\" = p.id WHERE p.\"archivedAt\" IS NULL {tahap_clause} {status_clause} {dir_clause} {prog_clause} GROUP BY p.name, p.direktorat, pen.tahap ORDER BY total_dana_cair DESC;""".strip()
+
+        # 5. Deteksi RAG Regulasi
+        reg_terms = ["hukum", "pasal", "uu", "undang-undang", "aturan", "royalti", "paten", "izin riset", "peneliti asing", "regulasi", "sop", "juknis"]
         if any(w in q_lower for w in reg_terms):
             intent = IntentType.KONSULTASI_REGULASI
             rag_keywords = query
 
-        # Salam / Out of scope
-        if any(w in q_lower for w in ["halo", "hai", "selamat pagi", "tes", "siapa kamu"]):
+        # 6. Salam / Out of scope
+        if any(w in q_lower for w in ["halo", "hai", "selamat pagi", "selamat siang", "selamat sore", "tes", "siapa kamu", "bisa apa"]):
             intent = IntentType.SALAM_KASUAL
         elif any(w in q_lower for w in ["resep", "masak", "cuaca", "game", "film"]):
             intent = IntentType.OUT_OF_SCOPE
@@ -194,8 +219,9 @@ class LLMQueryPlanner:
             intent=intent,
             target_table=target_table,
             sql_filters=sql_filters,
+            generated_sql=generated_sql,
             rag_keywords=rag_keywords,
-            reasoning="Direncanakan oleh Local Heuristic Fail-Safe Router"
+            reasoning="Direncanakan secara dinamis oleh Dynamic Database-Driven Planner"
         )
 
     @classmethod
