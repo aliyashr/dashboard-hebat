@@ -38,6 +38,7 @@ PANDUAN PEMBUATAN QUERY:
      * Gunakan nama kolom sesuai skema (kolom camelCase seperti "danaDisetujui", "programId", "sumberDana", "tahunAnggaran", "currentStageId" boleh ditulis langsung atau diberi tanda kutip).
      * Jika melibatkan realisasi anggaran program & proposal, JOIN 'programs' dan 'proposals' menggunakan `programs.id = proposals."programId"`.
      * Jika menanyakan PENCAIRAN DANA, TERMIN (Tahap 1 / Tahap 2), ATAU DANA YANG SUDAH CAIR: JOIN 'pencairans' dengan 'proposals' dan 'programs' menggunakan `pencairans pen JOIN proposals prop ON pen."proposalId" = prop.id JOIN programs p ON prop."programId" = p.id`. Filter `pen.tahap = 'TAHAP_1'` atau `'TAHAP_2'` dan gunakan `pen.status IN ('CAIR_KE_PT', 'CAIR_KE_PENELITI')` untuk dana yang sudah cair.
+      * Jika menanyakan PROGRAM PADA NOMOR/URUTAN TAHAP TERTENTU (contoh: 'tahap 10', 'tahap 5', 'tahapan 2'): JOIN 'programs' p dengan 'stage_masters' sm MENGGUNAKAN `p."currentStageId" = sm.id`. Filter nomor urutan tahap MENGGUNAKAN `sm."order" = X` (DILARANG KERAS menggunakan `p."currentStageId" = X` karena kolom currentStageId adalah ID unik internal, bukan nomor urutan tahap. Sebagai contoh, program APBN seperti UKRI berada di tahap 10 dengan currentStageId = 157 dan sm."order" = 10).
      * Jika menghitung persentase, gunakan `NULLIF(pembagi, 0)` untuk mencegah division by zero. Contoh: `ROUND((SUM(pr."danaDisetujui") / NULLIF(SUM(p.pagu), 0)) * 100, 2) AS persentase_realisasi`.
      * Gunakan agregasi (SUM, COUNT, AVG, ROUND) dan GROUP BY jika menanyakan perbandingan direktorat atau statistik.
 2. Jika pertanyaan menanyakan DASAR HUKUM, REGULASI, PASAL UU, ATURAN ROYALTI PATEN, ATAU SOP:
@@ -202,6 +203,14 @@ class LLMQueryPlanner:
                 generated_sql = f"""SELECT prop.\"judulRiset\", prop.\"namaPeneliti\", p.name AS program_name, p.direktorat, pen.tahap, pen.jumlah::float AS nominal_pencairan, pen.status AS status_pencairan, TO_CHAR(pen.\"tanggalCair\", 'YYYY-MM-DD') AS tanggal_cair FROM pencairans pen JOIN proposals prop ON pen.\"proposalId\" = prop.id JOIN programs p ON prop.\"programId\" = p.id WHERE p.\"archivedAt\" IS NULL {tahap_clause} {status_clause} {dir_clause} {prop_clause} ORDER BY pen.jumlah DESC;""".strip()
             else:
                 generated_sql = f"""SELECT p.name AS program_name, p.direktorat, pen.tahap, COUNT(pen.id) AS total_proposal_cair, SUM(pen.jumlah)::float AS total_dana_cair, STRING_AGG(DISTINCT pen.status::text, ', ') AS status_pencairan FROM pencairans pen JOIN proposals prop ON pen.\"proposalId\" = prop.id JOIN programs p ON prop.\"programId\" = p.id WHERE p.\"archivedAt\" IS NULL {tahap_clause} {status_clause} {dir_clause} {prog_clause} GROUP BY p.name, p.direktorat, pen.tahap ORDER BY total_dana_cair DESC;""".strip()
+
+        # 4.7. Deteksi Program Berdasarkan Nomor Urutan Tahapan (misal: "tahap 10", "tahapan 5")
+        stage_match = re.search(r"\btahap(?:an)?\s*(\d+)\b", q_lower)
+        if stage_match and not is_pencairan and not generated_sql:
+            stage_num = int(stage_match.group(1))
+            sql_filters["stage_order"] = stage_num
+            target_table = "programs"
+            generated_sql = f"""SELECT p.name AS nama_program, p.direktorat, p."sumberDana", sm."order" AS tahap_ke, sm.name AS nama_tahapan, p.fase FROM programs p JOIN stage_masters sm ON p."currentStageId" = sm.id WHERE p."archivedAt" IS NULL AND sm."order" = {stage_num} ORDER BY p.name ASC;""".strip()
 
         # 5. Deteksi RAG Regulasi
         reg_terms = ["hukum", "pasal", "uu", "undang-undang", "aturan", "royalti", "paten", "izin riset", "peneliti asing", "regulasi", "sop", "juknis"]

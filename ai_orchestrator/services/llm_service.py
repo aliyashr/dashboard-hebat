@@ -335,15 +335,50 @@ class LLMReasoningService:
         if context_data.query_results is not None and isinstance(context_data.query_results, list) and len(context_data.query_results) > 0:
             results = context_data.query_results
             keys = list(results[0].keys())
-            header_line = "| " + " | ".join(keys) + " |"
+            
+            general_headers = {
+                "name": "Nama Program Strategis",
+                "nama_program": "Nama Program Strategis",
+                "program_name": "Nama Program Strategis",
+                "direktorat": "Direktorat",
+                "sumberDana": "Sumber Dana",
+                "tahunAnggaran": "TA",
+                "pagu": "Pagu Anggaran",
+                "tahap_ke": "Tahap ke-",
+                "nama_tahapan": "Nama Tahapan",
+                "fase": "Fase",
+                "judulRiset": "Judul Riset",
+                "namaPeneliti": "Ketua Peneliti",
+                "current_stage_name": "Tahapan Berjalan"
+            }
+            
+            def fmt_general(k, v):
+                if any(cur in k.lower() for cur in ["dana", "jumlah", "nominal", "pagu"]):
+                    try:
+                        num = float(v)
+                        return f"Rp {num:,.0f}".replace(",", ".")
+                    except (ValueError, TypeError):
+                        pass
+                return str(v) if v is not None else "-"
+
+            clean_headers = [general_headers.get(k, k) for k in keys]
+            header_line = "| " + " | ".join(clean_headers) + " |"
             sep_line = "| " + " | ".join(["---"] * len(keys)) + " |"
             row_lines = []
-            for row in results[:10]:
-                row_lines.append("| " + " | ".join(str(row.get(k, "-")) for k in keys) + " |")
+            for row in results[:15]:
+                row_lines.append("| " + " | ".join(fmt_general(k, row.get(k)) for k in keys) + " |")
             table_md = "\n".join([header_line, sep_line] + row_lines)
+            
+            # Buat ringkasan poin jika hasil mencantumkan nama program
+            prog_names = list(dict.fromkeys(str(r.get("nama_program") or r.get("name") or r.get("program_name")) for r in results if r.get("nama_program") or r.get("name") or r.get("program_name")))
+            prog_bullets = ""
+            if prog_names:
+                prog_bullets = f"Ditemukan sebanyak **{len(prog_names)} program strategis**:\n" + "\n".join(f"• **{p}**" for p in prog_names) + "\n\n"
+
             sql_note = f"\n*Kueri SQL dieksekusi:* `{context_data.executed_sql}`" if context_data.executed_sql else ""
             conversational_answer = (
-                f"Berikut adalah data hasil kueri analitik sistem untuk **\"{req.query}\"**:\n\n"
+                f"Berdasarkan data pemantauan real-time Ditjen Risbang untuk **\"{req.query}\"**:\n\n"
+                f"{prog_bullets}"
                 f"{table_md}\n"
                 f"{sql_note}\n\n"
                 f"Data disajikan secara real-time langsung dari basis data PostgreSQL."

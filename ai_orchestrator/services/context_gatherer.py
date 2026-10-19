@@ -42,6 +42,11 @@ class ContextGatherer:
         for col in CAMEL_COLS:
             cleaned = re.sub(r'(?<!")\b' + col + r'\b(?!")', f'"{col}"', cleaned)
 
+        # Safeguard: jika query keliru memfilter currentStageId = X (urutan tahap 1-21), arahkan ke sm."order" = X
+        if "stage_masters" in cleaned.lower():
+            cleaned = re.sub(r'\b(?:p\.)?"currentStageId"\s*=\s*(\d{1,2})\b', r'sm."order" = \1', cleaned)
+            cleaned = re.sub(r'\b(?:p\.)?currentStageId\s*=\s*(\d{1,2})\b', r'sm."order" = \1', cleaned)
+
         try:
             results = execute_readonly_query(cleaned)
             print(f">>> Dynamic Text-to-SQL Berhasil Dieksekusi ({len(results)} baris data)")
@@ -280,6 +285,14 @@ class ContextGatherer:
             th = filters.get("tahun_anggaran") or filters.get("tahunAnggaran")
             where_conditions.append(sql.SQL('p."tahunAnggaran" = %s'))
             params.append(int(th))
+
+        if filters.get("stage_order"):
+            where_conditions.append(sql.SQL('sm."order" = %s'))
+            params.append(int(filters["stage_order"]))
+
+        if filters.get("stage_name"):
+            where_conditions.append(sql.SQL('sm.name ILIKE %s'))
+            params.append(f"%{filters['stage_name']}%")
 
         where_clause = sql.SQL(" WHERE ") + sql.SQL(" AND ").join(where_conditions)
         order_clause = sql.SQL(' ORDER BY p."tahunAnggaran" DESC, p.name ASC')

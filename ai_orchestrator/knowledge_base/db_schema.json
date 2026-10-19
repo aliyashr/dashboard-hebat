@@ -11,7 +11,7 @@
         "sumberDana": { "type": "enum", "values": ["DAPT", "DAPL", "BOPTN", "APBN"], "description": "Sumber pendanaan alokasi program" },
         "tahunAnggaran": { "type": "integer", "description": "Tahun anggaran berjalan (contoh: 2026)" },
         "fase": { "type": "enum", "values": ["PERUMUSAN", "BERJALAN", "SELESAI"], "description": "Fase siklus hidup program strategis" },
-        "currentStageId": { "type": "integer", "description": "ID tahapan aktif program (merujuk ke stage_masters.id, Tahap 1 sampai 15)" },
+        "currentStageId": { "type": "integer", "description": "Foreign key ke stage_masters.id. PERHATIAN: Nilai ID ini adalah ID primary key database dan BUKAN nomor urutan tahapan (skema APBN dan reguler memiliki ID berbeda, misal order 10 memiliki ID 10 untuk reguler dan ID 157 untuk APBN). JANGAN filter currentStageId = X untuk nomor urut tahap; selalu JOIN stage_masters sm ON programs.\"currentStageId\" = sm.id dan filter menggunakan sm.\"order\" = X." },
         "pagu": { "type": "numeric", "description": "Total pagu anggaran program dalam Rupiah" },
         "deskripsi": { "type": "text", "description": "Deskripsi ruang lingkup, fokus, dan tujuan program strategis" },
         "archivedAt": { "type": "timestamp", "description": "Null jika program aktif, terisi jika diarsipkan" }
@@ -48,7 +48,7 @@
       "description": "Daftar master tahapan resmi Ditjen Risbang.",
       "columns": {
         "id": { "type": "integer", "description": "Primary key ID tahapan" },
-        "order": { "type": "integer", "description": "Urutan tahapan (1-15 untuk Level Program, 16-21 untuk Level Proposal)" },
+        "order": { "type": "integer", "description": "Nomor urut resmi tahapan (Tahap 1, Tahap 2, ... Tahap 10, Tahap 15, dst.). PENTING: Jika pengguna menanyakan program di 'tahap X' (contoh: 'tahap 10', 'tahap 5'), JOIN stage_masters sm ON p.\"currentStageId\" = sm.id dan gunakan filter sm.\"order\" = X." },
         "name": { "type": "string", "description": "Nama resmi tahapan (contoh: 'Penyusunan KAK & RAB', 'Seleksi Administrasi', 'Penetapan Penerima', 'Pencairan Tahap I', 'Pelaksanaan Program', 'Monev')" },
         "category": { "type": "string", "description": "Kategori tahapan (Perencanaan, Seleksi, Penetapan, Pencairan, Pelaksanaan, Pelaporan)" },
         "scope": { "type": "enum", "values": ["PROGRAM", "PROPOSAL"], "description": "Cakupan tahapan" }
@@ -84,6 +84,8 @@
     "proposal_keyword": "Filter pencarian proposal berdasarkan judul riset, nama peneliti, atau komoditas (misal: 'sidat', 'padi gogo', 'stent', 'ventilator', 'Achmad Subagio')",
     "tahap_pencairan": "Filter termin pencairan ('TAHAP_1' atau 'TAHAP_2')",
     "status_pencairan": "Filter status pencairan (misal: 'CAIR_KE_PT', 'CAIR_KE_PENELITI', 'MENUNGGU_PENCAIRAN')",
+    "stage_order": "Filter nomor urut tahapan aktif program (stage_masters.\"order\" = X, contoh: tahap 10)",
+    "stage_name": "Filter nama tahapan program/proposal (stage_masters.name ILIKE '%...%')", 
     "limit": "Batasan jumlah baris yang diambil (default 10)"
   }
 }
