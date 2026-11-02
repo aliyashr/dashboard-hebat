@@ -4,7 +4,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useCopilotChat } from '../../hooks/useCopilotChat';
 import { DashboardHeader } from './DashboardHeader';
 import { DashboardFooter } from './DashboardFooter';
-import { SidebarNav } from './sidebar/SidebarNav';
 
 /** Kerangka halaman dashboard dengan navigasi horizontal di header. */
 export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -44,19 +43,19 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
       <DashboardHeader
         user={user}
         onLogout={handleLogout}
+        showAdmin={showAdmin}
+        showGlobalAnalytics={showGlobalAnalytics}
+        showOperatorProposals={isOperator}
       />
 
-      <div className="shrink-0 border-b border-slate-200 bg-white px-4 py-2 sm:px-6 lg:px-8">
-        <SidebarNav
-          showAdmin={showAdmin}
-          showGlobalAnalytics={showGlobalAnalytics}
-          showOperatorProposals={isOperator}
-        />
-      </div>
-
-      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="flex min-h-full flex-col">
+      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-white">
+        <div className="flex min-h-full flex-col rounded-t-[28px] bg-slate-100">
           <div className="flex-1 p-4 sm:p-6 lg:p-8">
+            <header className="mb-6 px-1 pt-1 sm:mb-8 sm:px-2">
+              <h1 className="text-3xl font-bold leading-tight tracking-tight text-slate-950 sm:text-4xl lg:text-[2.75rem]">
+                Dashboard <span className="text-slate-950">Program Pendanaan</span>
+              </h1>
+            </header>
             {children}
           </div>
           <DashboardFooter />

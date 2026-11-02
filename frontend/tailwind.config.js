@@ -27,7 +27,7 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['Google Sans Flex', 'Google Sans', 'system-ui', 'sans-serif'],
       }
     },
   },

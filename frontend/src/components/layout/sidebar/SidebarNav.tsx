@@ -21,7 +21,7 @@ export const SidebarNav: React.FC<{
   showGlobalAnalytics: boolean;
   showOperatorProposals?: boolean;
 }> = ({ showAdmin, showGlobalAnalytics, showOperatorProposals = false }) => (
-  <nav aria-label="Navigasi utama" className="flex min-w-0 items-center gap-3 overflow-x-auto py-2">
+  <nav aria-label="Navigasi utama" className="flex h-14 min-w-0 items-end gap-1.5 overflow-visible sm:gap-2">
     {MAIN_MENU.filter((item) =>
       item.to === '/programs' ||
       showGlobalAnalytics ||

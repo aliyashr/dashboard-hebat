@@ -11,17 +11,21 @@ export interface NavItemConfig {
   badge?: string;
 }
 
-const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex min-h-14 shrink-0 items-center gap-3 rounded-full px-5 text-base transition-colors cursor-pointer ${
-    isActive ? 'bg-amber-400 text-slate-950 font-bold shadow-sm' : 'bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-950'
-  }`;
-
 export const SidebarNavItem: React.FC<NavItemConfig> = ({ to, label, description, icon: Icon, bold, badge }) => (
-  <NavLink to={to} className={linkClass}>
+  <NavLink
+    to={to}
+    className={({ isActive }) =>
+      `relative flex h-14 shrink-0 items-center gap-2.5 rounded-t-[18px] px-5 text-sm transition-all duration-200 cursor-pointer sm:gap-3 sm:px-6 sm:text-base ${
+        isActive
+          ? 'translate-y-[1px] bg-slate-100 text-blue-700 font-bold shadow-[0_-4px_14px_rgba(15,23,42,0.04)] after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-slate-100 after:content-[\'\']'
+          : 'rounded-b-lg text-slate-700 hover:bg-slate-50 hover:text-slate-950'
+      }`
+    }
+  >
     {({ isActive }) => (
       <>
         <Icon className="h-5 w-5 shrink-0" />
-        <div className={`${bold ? 'font-bold' : 'font-semibold'} whitespace-nowrap${badge ? ' flex items-center gap-1.5' : ''}`}>
+        <div className={`${bold || isActive ? 'font-bold' : 'font-semibold'} whitespace-nowrap${badge ? ' flex items-center gap-1.5' : ''}`}>
             {label}
             {badge && (
               <span

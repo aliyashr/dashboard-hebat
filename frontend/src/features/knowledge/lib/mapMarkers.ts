@@ -59,7 +59,7 @@ export function createPopupHtml(point: MapPoint): string {
     popupRow('Publikasi Jurnal', point.luaran.PUBLIKASI_JURNAL ?? 0, '#7c3aed', true),
   ].join('');
   return `
-        <div style="font-family: sans-serif; font-size: 12px; min-width: 180px;">
+        <div style="font-family: 'Google Sans Flex', 'Google Sans', system-ui, sans-serif; font-size: 12px; min-width: 180px;">
           <strong style="color: #1e3a8a; font-size: 13px;">${escapeHtml(point.institusi)}</strong><br/>
           <span style="color: #64748b;">${escapeHtml(point.wilayah)}</span>
           <hr style="margin: 6px 0; border: none; border-top: 1px solid #e2e8f0;"/>${rows}
