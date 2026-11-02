@@ -21,25 +21,26 @@ export const ProgramTable: React.FC<{
   onRetry: () => void;
   onOpen: (program: ProgramListItem) => void;
 }> = ({ programs, isLoading, error, onRetry, onOpen }) => {
+  const visiblePrograms = programs.slice(0, 20);
   const stateRow = (
     <TableStateRow
       colSpan={COLUMNS.length}
       isLoading={isLoading}
       error={error}
       onRetry={onRetry}
-      isEmpty={programs.length === 0}
+      isEmpty={visiblePrograms.length === 0}
       loadingLabel="Memuat daftar program..."
       emptyClassName="px-6 py-12 text-center text-slate-400"
       emptyContent="Tidak ada data program yang sesuai dengan filter pencarian."
     />
   );
-  const showRows = !isLoading && !error && programs.length > 0;
+  const showRows = !isLoading && !error && visiblePrograms.length > 0;
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div className="overflow-x-auto">
+      <div className="max-h-[70vh] overflow-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] text-white font-bold uppercase tracking-wider text-xs sm:text-sm">
+          <thead className="sticky top-0 z-10 bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] text-white font-bold uppercase tracking-wider text-xs sm:text-sm">
             <tr>
               {COLUMNS.map((col) => (
                 <th
@@ -53,7 +54,7 @@ export const ProgramTable: React.FC<{
           </thead>
           <tbody className="divide-y divide-slate-100">
             {showRows
-              ? programs.map((prog, index) => (
+              ? visiblePrograms.map((prog, index) => (
                   <ProgramTableRow
                     key={prog.id}
                     program={prog}

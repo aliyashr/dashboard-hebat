@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { Pagination } from '../../../components/ui/Pagination';
 import { TableStateRow } from '../../../components/ui/TableStateRow';
 import type { ProposalListItem } from '../../../types/api';
@@ -38,13 +38,18 @@ export const ProposalTable: React.FC<{
   totalPages,
   onPageChange,
 }) => {
+  const tableScrollRef = useRef<HTMLDivElement>(null);
   const showRows = !isLoading && !error && proposals.length > 0;
+
+  useLayoutEffect(() => {
+    if (tableScrollRef.current) tableScrollRef.current.scrollTop = 0;
+  }, [page]);
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div className="w-full overflow-x-auto">
+      <div ref={tableScrollRef} className="max-h-[70vh] w-full overflow-auto">
         <table className="w-full min-w-[1100px] table-fixed text-left text-xs">
-          <thead className="bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] text-white font-bold uppercase tracking-wider text-xs sm:text-sm">
+          <thead className="sticky top-0 z-10 bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] text-white font-bold uppercase tracking-wider text-xs sm:text-sm">
             <tr>
               {COLUMNS.map((col) => (
                 <th

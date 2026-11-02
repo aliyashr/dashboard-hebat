@@ -6,8 +6,7 @@ import { AuthProvider } from './context/AuthContext';
 import { CopilotChatProvider } from './hooks/useCopilotChat';
 import { App } from './App';
 import './index.css';
-import '@fontsource/inter';
-import '@fontsource/poppins/800.css';
+import '@fontsource-variable/google-sans-flex';
 
 const queryClient = new QueryClient({
   defaultOptions: {

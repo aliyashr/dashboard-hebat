@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { DashboardLayout } from './components/layout/DashboardLayout';
+import { DashboardNavigationProvider } from './components/layout/DashboardNavigationContext';
 import { useAuth } from './context/AuthContext';
 import { FloatingCopilot } from './components/copilot/FloatingCopilot';
 
@@ -50,7 +51,8 @@ export const App: React.FC = () => {
 
   return (
     <>
-      <Routes>
+      <DashboardNavigationProvider>
+        <Routes>
         <Route
           path="/login"
           element={<LoginPage />}
@@ -107,7 +109,8 @@ export const App: React.FC = () => {
           path="*"
           element={<Navigate to="/login" replace />}
         />
-      </Routes>
+        </Routes>
+      </DashboardNavigationProvider>
 
       {isAuthenticated && <FloatingCopilot />}
     </>

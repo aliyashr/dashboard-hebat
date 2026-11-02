@@ -208,7 +208,7 @@ const renderInlineMarkdown = (content: string) => {
     }
     if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
       return (
-        <code key={idx} className="rounded bg-gray-100 px-1 py-0.5 font-mono text-[12px] text-[#1D5FD1]">
+        <code key={idx} className="rounded bg-gray-100 px-1 py-0.5 font-sans text-[12px] text-[#1D5FD1]">
           {part.slice(1, -1)}
         </code>
       );

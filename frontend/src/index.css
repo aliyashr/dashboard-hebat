@@ -25,7 +25,7 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased selection:bg-brand-500 selection:text-white;
+    @apply bg-slate-50 font-sans text-slate-900 antialiased selection:bg-brand-500 selection:text-white;
   }
 
   html,
@@ -40,6 +40,13 @@
 }
 
 @layer components {
+  .login-form input:-webkit-autofill,
+  .login-form input:-webkit-autofill:hover,
+  .login-form input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #fff inset;
+    -webkit-text-fill-color: #0f172a;
+  }
+
   .font-scale-up [class*='text-xs'] {
     font-size: 0.875rem !important;
   }
