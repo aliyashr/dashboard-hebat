@@ -161,11 +161,13 @@ describe('Cakupan dan kesamaan ringkasan', () => {
     await expect(services.getQueue(accessFor('stage'), 'DPPM', { programId: 'p-dhk' })).rejects.toMatchObject({ statusCode: 404 });
     await expect(services.getQueue(accessFor('stage'), 'DPPM', { programId: 'p-archived' })).rejects.toMatchObject({ statusCode: 404 });
   });
-  test('admin dan pembaca program tidak otomatis berhak membuka antrean', async () => {
-    for (const id of ['reader', 'admin']) {
-      expect(await services.getSummary(accessFor(id))).toEqual([]);
-      await expect(services.getQueue(accessFor(id), 'DPPM')).rejects.toMatchObject({ statusCode: 404 });
-    }
+  test('pembaca program tidak otomatis berhak membuka antrean', async () => {
+    expect(await services.getSummary(accessFor('reader'))).toEqual([]);
+    await expect(services.getQueue(accessFor('reader'), 'DPPM')).rejects.toMatchObject({ statusCode: 404 });
+  });
+  test('admin sistem (model akses baru): antrean ketiga direktorat terbuka tanpa baris izin', async () => {
+    expect((await services.getSummary(accessFor('admin'), { now: NOW })).map((s) => s.direktorat)).toEqual(['DPPM', 'DHK', 'DBTPP']);
+    await expect(services.getQueue(accessFor('admin'), 'DPPM', { now: NOW })).resolves.toMatchObject({ direktorat: 'DPPM' });
   });
   test('by-program tersedia bagi pembaca; ID di luar cakupan, tidak ada, dan arsip dihilangkan', async () => {
     const result = await services.getCountsByProgram(accessFor('reader'), ['p-dppm', 'p-dhk', 'p-archived', 'missing'], { now: NOW });
@@ -206,16 +208,20 @@ describe('Endpoint HTTP: JWT dan middleware asli + Prisma tiruan', () => {
     expect((await request('/DHK', 'stage')).status).toBe(404);
     expect((await request('/unknown', 'all')).status).toBe(404);
   });
-  test.each(['reader', 'admin'])('%s: tidak membuka direktorat lewat URL', async (account) => {
-    expect((await request('/DPPM', account)).status).toBe(404);
-    expect((await request('/summary', account)).body.data).toEqual([]);
+  test('reader: tidak membuka direktorat lewat URL', async () => {
+    expect((await request('/DPPM', 'reader')).status).toBe(404);
+    expect((await request('/summary', 'reader')).body.data).toEqual([]);
+  });
+  test('admin sistem: membuka antrean direktorat mana pun', async () => {
+    expect((await request('/DPPM', 'admin')).status).toBe(200);
+    expect((await request('/summary', 'admin')).body.data).toHaveLength(3);
   });
   test('route statis summary dan by-program tidak tertangkap parameter direktorat', async () => {
     expect((await request('/summary?period=month', 'mixed')).body.data).toHaveLength(2);
     const result = await request('/by-program?program_ids=p-dppm,p-dhk,p-archived,missing', 'reader');
     expect(result.status).toBe(200);
     expect(Object.keys(result.body.data)).toEqual(['p-dppm']);
-    expect((await request('/by-program?program_ids=p-dppm', 'admin')).status).toBe(403);
+    expect((await request('/by-program?program_ids=p-dppm', 'admin')).status).toBe(200);
   });
   test.each(['/DPPM?period=year', '/summary?period=year', '/DPPM?program_id=p-dhk', '/by-program', '/by-program?program_ids=,'])('validasi %s', async (path) => {
     expect((await request(path, 'stage')).status).toBe(path.includes('program_id=p-dhk') ? 404 : 400);

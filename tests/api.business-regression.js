@@ -42,6 +42,20 @@ const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const ISO_TS = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g;
 const UPLOAD = /\/uploads\/[A-Za-z0-9_.-]+/g;
 
+// Prisma mengembalikan relasi tanpa orderBy (mis. stageSchedules pada respons buat program) dalam urutan
+// baris PostgreSQL yang tidak pasti, di versi lama maupun sekarang. Urutkan dengan kunci stabil SEBELUM UUID
+// dinomori, agar nomor pengganti tidak bergeser. Isi tetap dibandingkan utuh.
+const stageKey = (s) => `${String(s.stageMaster?.order ?? '').padStart(3, '0')}|${String(s.customOrder ?? '').padStart(3, '0')}|${s.customName ?? ''}`;
+function sortUnordered(value) {
+  if (Array.isArray(value)) return value.map(sortUnordered);
+  if (value && typeof value === 'object') {
+    const out = Object.fromEntries(Object.entries(value).map(([key, v]) => [key, sortUnordered(v)]));
+    if (Array.isArray(out.stageSchedules)) out.stageSchedules = [...out.stageSchedules].sort((a, b) => stageKey(a).localeCompare(stageKey(b)));
+    return out;
+  }
+  return value;
+}
+
 function normalizer() {
   const ids = new Map();
   const str = (value) => value
@@ -107,7 +121,7 @@ async function scenario(origin) {
   const walk = normalizer();
   const transcript = [];
   const rec = (label, res) => {
-    transcript.push({ label, status: res.status, body: walk(res.data) });
+    transcript.push({ label, status: res.status, body: walk(sortUnordered(res.data)) });
     return res;
   };
 

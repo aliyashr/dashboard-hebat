@@ -103,9 +103,14 @@ async function main() {
     const pimpinanDhk = await makeUser('pimpinandhk', { memberships: [[dhkUnit.id, 'PIMPINAN']] });
     const opDhk = await makeUser('opdhk', { permissions: [['PROGRAM_VIEW', 'DHK'], ['PROGRAM_MANAGE', 'DHK'], ['PROGRAM_STAGE_UPDATE', 'DHK'], ['PROPOSAL_STAGE_UPDATE', 'DHK'], ['PENCAIRAN_UPDATE', 'DHK']] });
     const noPerm = await makeUser('noperm');
+    const dppmUnit = await prisma.orgUnit.findUnique({ where: { code: 'dppm' } });
+    const setUnit = await prisma.orgUnit.findUnique({ where: { code: 'setditjen' } });
+    const pimpinanDppm = await makeUser('pimpinandppm', { memberships: [[dppmUnit.id, 'PIMPINAN']] });
+    const pimpinanSet = await makeUser('pimpinanset', { memberships: [[setUnit.id, 'PIMPINAN']] });
+    const admin = await makeUser('admin', { isSystemAdmin: true });
 
     const T = {};
-    for (const [key, user] of Object.entries({ coordX, memberX, memberY, pimpinanDhk, opDhk, noPerm })) T[key] = await login(user.email);
+    for (const [key, user] of Object.entries({ coordX, memberX, memberY, pimpinanDhk, opDhk, noPerm, pimpinanDppm, pimpinanSet, admin })) T[key] = await login(user.email);
     T.updater = await login('updater@gmail.com', 'updater123');
 
     // Data ruang kerja X dibuat lewat API (sekaligus menulis ActivityLog unit X)
@@ -172,6 +177,39 @@ async function main() {
     denied('[coordX] subdivisi = unit DHK', await call(api, `/workspace/units/${unitX.id}/tasks`, { method: 'POST', token: T.coordX, json: { title: 'x', picUserId: coordX.id, subdivisionId: unitY.id } }), [400]);
     allowedCall('koordinator memilih subdivisi anak unit', await call(api, `/workspace/tasks/${task2}`, { method: 'PATCH', token: T.coordX, json: { subdivisionId: subX.id } }), 200,
       (res) => res.data.data.subdivision?.id === subX.id);
+
+// ------------------------------------- model akses baru: tiga modul terpisah
+    // Pimpinan DPPM (unit X ada di bawah DPPM): melihat, tetapi tidak mengubah isi tim.
+    allowedCall('Pimpinan DPPM melihat tim X (turunan)', await call(api, `/workspace/units/${unitX.id}`, { token: T.pimpinanDppm }));
+    allowedCall('Pimpinan DPPM melihat tugas tim X', await call(api, `/workspace/tasks/${task1}`, { token: T.pimpinanDppm }));
+    denied('[pimpinanDppm] ubah status tugas tim di bawahnya', await call(api, `/workspace/tasks/${task1}`, { method: 'PATCH', token: T.pimpinanDppm, json: { status: 'SELESAI' } }), [403]);
+    denied('[pimpinanDppm] arsipkan tugas tim di bawahnya', await call(api, `/workspace/tasks/${task1}`, { method: 'DELETE', token: T.pimpinanDppm }), [403]);
+    denied('[pimpinanDppm] buat tugas di tim di bawahnya', await call(api, `/workspace/units/${unitX.id}/tasks`, { method: 'POST', token: T.pimpinanDppm, json: { title: 'x', picUserId: coordX.id } }), [403]);
+    denied('[pimpinanDppm] urutkan tugas', await call(api, `/workspace/units/${unitX.id}/tasks/order`, { method: 'PUT', token: T.pimpinanDppm, json: { taskIds: [task1, task2] } }), [403]);
+    denied('[pimpinanDppm] buat milestone', await call(api, `/workspace/units/${unitX.id}/milestones`, { method: 'POST', token: T.pimpinanDppm, json: { title: 'x', targetDate: '2026-12-01' } }), [403]);
+    denied('[pimpinanDppm] ubah milestone', await call(api, `/workspace/milestones/${milestone}`, { method: 'PATCH', token: T.pimpinanDppm, json: { title: 'x' } }), [403]);
+    denied('[pimpinanDppm] ubah tautan', await call(api, `/workspace/links/${link}`, { method: 'PATCH', token: T.pimpinanDppm, json: { title: 'x' } }), [403]);
+    denied('[pimpinanDppm] tidak melihat tim DHK', await call(api, `/workspace/units/${unitY.id}`, { token: T.pimpinanDppm }), [404]);
+    // Anggota: To-do sesuai kebijakan, Milestone tidak sama sekali.
+    denied('[memberX] buat milestone', await call(api, `/workspace/units/${unitX.id}/milestones`, { method: 'POST', token: T.memberX, json: { title: 'x', targetDate: '2026-12-01' } }), [403]);
+    denied('[memberX] arsipkan milestone', await call(api, `/workspace/milestones/${milestone}`, { method: 'DELETE', token: T.memberX }), [403]);
+    // Koordinator tanpa izin program: tidak bisa memakai Update Program.
+    denied('[coordX] antrean Update Program DPPM', await call(api, '/program-queue/DPPM', { token: T.coordX }), [404]);
+    filtered('[coordX] ringkasan antrean kosong', await call(api, '/program-queue/summary', { token: T.coordX }));
+    denied('[coordX] update tahap program (aksi antrean)', await call(api, `/admin/programs/${programId}/schedules/${FAKE}`, { method: 'PUT', token: T.coordX, json: { actualEnd: '2026-11-01' } }), [403]);
+    denied('[coordX] pindah tahap proposal massal', await call(api, '/admin/proposals/bulk-stage', { method: 'PUT', token: T.coordX, json: { proposalIds: [FAKE], newStageMasterId: 1 } }), [403]);
+    denied('[coordX] update pencairan', await call(api, `/admin/proposals/${FAKE}/pencairan/TAHAP_1`, { method: 'PUT', token: T.coordX, json: { status: 'CAIR_KE_PT' } }), [403]);
+    // Pimpinan Sekretariat: tidak melihat program apa pun.
+    for (const route of ['detail', 'stages', 'documents', 'history']) {
+      denied(`[pimpinanSet] GET /programs/DPPM/${route}`, await call(api, `/programs/${programId}/${route}`, { token: T.pimpinanSet }));
+    }
+    denied('[pimpinanSet] daftar program', await call(api, '/programs', { token: T.pimpinanSet }), [403]);
+    // Admin sistem: kontrol positif akses penuh lewat konteks akses (tanpa keanggotaan/izin).
+    allowedCall('admin mengubah status tugas tim mana pun', await call(api, `/workspace/tasks/${task2}`, { method: 'PATCH', token: T.admin, json: { status: 'BERJALAN' } }));
+    const adminMilestone = await call(api, `/workspace/units/${unitX.id}/milestones`, { method: 'POST', token: T.admin, json: { title: `Milestone admin ${SECRET}`, targetDate: '2026-12-10' } });
+    allowedCall('admin membuat milestone di tim mana pun', adminMilestone, 201);
+    allowedCall('admin membuka antrean DPPM', await call(api, '/program-queue/DPPM', { token: T.admin }));
+    allowedCall('admin membaca riwayat program DPPM', await call(api, `/programs/${programId}/history`, { token: T.admin }));
 
     // --------------------------------------------------------- program-queue
     for (const who of ['opDhk', 'noPerm', 'memberX', 'pimpinanDhk']) {

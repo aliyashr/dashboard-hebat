@@ -746,7 +746,7 @@ const MilestoneTab: React.FC<{
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
       <div className="mb-4 flex items-center justify-between">
-        <div><h2 className="text-lg font-bold text-slate-900">Milestone</h2><p className="text-sm text-slate-500">Target dan progres tugas per milestone.</p></div>
+        <div><h2 className="text-lg font-bold text-slate-900">Milestone</h2><p className="text-sm text-slate-500">Target dan progres dari tugas yang terhubung. Tugas dibuat dan diubah di tab To-do; milestone hanya dikelola koordinator.</p></div>
         {canManage && <Button size="sm" onClick={() => { setEditing(null); setCreating(!creating); }}><Plus className="mr-1 h-4 w-4" /> Tambah</Button>}
       </div>
       {(creating || editing) && (

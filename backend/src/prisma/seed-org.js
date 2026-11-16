@@ -98,6 +98,12 @@ const LEGACY_ROLE_PERMISSIONS = {
 
 const PM_ACCOUNT = { email: 'pm@gmail.com', password: 'pm12345678', name: 'Project Management (PM)' };
 
+// Akun demo pimpinan (model akses baru): akses lihat diturunkan dari posisi unit, tanpa baris izin program.
+const PIMPINAN_ACCOUNTS = [
+  { email: 'pimpinan-dppm@gmail.com', password: 'pimpinandppm123', name: 'Pimpinan DPPM', unitCode: 'dppm' },
+  { email: 'pimpinan-setditjen@gmail.com', password: 'pimpinansetditjen123', name: 'Pimpinan Sekretariat Ditjen', unitCode: 'setditjen' },
+];
+
 // Keanggotaan contoh, hanya untuk akun demo seed.js.
 const DEMO_MEMBERSHIPS = [
   { email: 'supervisor@gmail.com', unitCode: 'ditjen', role: 'PIMPINAN' },
@@ -106,6 +112,8 @@ const DEMO_MEMBERSHIPS = [
   { email: 'dhk@gmail.com', unitCode: 'dhk-tim-produk', role: 'KOORDINATOR' },
   { email: 'dbtpp@gmail.com', unitCode: 'dbtpp-tim-kompetensi', role: 'KOORDINATOR' },
   { email: 'updater@gmail.com', unitCode: 'setditjen-bagian-program-dan-pelaporan', role: 'ANGGOTA' },
+  { email: 'pimpinan-dppm@gmail.com', unitCode: 'dppm', role: 'PIMPINAN' },
+  { email: 'pimpinan-setditjen@gmail.com', unitCode: 'setditjen', role: 'PIMPINAN' },
 ];
 
 const DEFAULT_SETTINGS = {
@@ -196,6 +204,16 @@ async function seedOrg(prisma) {
     });
   }
 
+  console.log('[seed-org] Akun demo pimpinan...');
+  for (const account of PIMPINAN_ACCOUNTS) {
+    const existing = await prisma.user.findUnique({ where: { email: account.email } });
+    if (!existing) {
+      await prisma.user.create({
+        data: { email: account.email, name: account.name, passwordHash: await bcrypt.hash(account.password, 10), role: null },
+      });
+    }
+  }
+
   console.log('[seed-org] Keanggotaan akun demo...');
   for (const m of DEMO_MEMBERSHIPS) {
     const [user, unit] = await Promise.all([
@@ -216,7 +234,7 @@ async function seedOrg(prisma) {
   }
 }
 
-module.exports = { seedOrg, syncLegacyPermissions, ORG_TREE, LEGACY_ROLE_PERMISSIONS, PM_ACCOUNT };
+module.exports = { seedOrg, syncLegacyPermissions, ORG_TREE, LEGACY_ROLE_PERMISSIONS, PM_ACCOUNT, PIMPINAN_ACCOUNTS };
 
 if (require.main === module) {
   const prisma = require('../config/prisma');

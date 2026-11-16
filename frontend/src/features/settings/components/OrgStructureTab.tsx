@@ -53,6 +53,10 @@ const VALID_UNIT_TYPES: UnitType[] = [
 ];
 
 const VALID_ROLES: UnitMemberRole[] = ['PIMPINAN', 'KOORDINATOR', 'ANGGOTA'];
+/** Peran Pimpinan hanya untuk unit Ditjen, Direktorat, Sekretariat, dan Bagian (divalidasi juga di backend). */
+const PIMPINAN_UNIT_TYPES = ['DITJEN', 'DIREKTORAT', 'SEKRETARIAT', 'BAGIAN'];
+const rolesForUnit = (type?: string): UnitMemberRole[] =>
+  type && PIMPINAN_UNIT_TYPES.includes(type) ? VALID_ROLES : VALID_ROLES.filter((r) => r !== 'PIMPINAN');
 
 const ROLE_LABELS: Record<UnitMemberRole, string> = {
   PIMPINAN: 'Pimpinan Unit',
@@ -380,11 +384,16 @@ export const OrgStructureTab: React.FC = () => {
                               }}
                               className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-800 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                             >
-                              {VALID_ROLES.map((r) => (
+                              {rolesForUnit(selectedUnit?.type).map((r) => (
                                 <option key={r} value={r}>
                                   {ROLE_LABELS[r]}
                                 </option>
                               ))}
+                              {!rolesForUnit(selectedUnit?.type).includes(m.role) && (
+                                <option value={m.role} disabled>
+                                  {ROLE_LABELS[m.role]} (tidak berlaku di tipe unit ini)
+                                </option>
+                              )}
                             </select>
                           </td>
                           <td className="py-3">
@@ -1163,12 +1172,17 @@ const AddMemberModal: React.FC<{
               onChange={(e) => setRole(e.target.value as UnitMemberRole)}
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
             >
-              {VALID_ROLES.map((r) => (
+              {rolesForUnit(unit.type).map((r) => (
                 <option key={r} value={r}>
                   {ROLE_LABELS[r]}
                 </option>
               ))}
             </select>
+            {!rolesForUnit(unit.type).includes('PIMPINAN') && (
+              <p className="mt-1 text-[11px] text-slate-500">
+                Peran Pimpinan hanya untuk Ditjen, Direktorat, Sekretariat, dan Bagian. Untuk unit ini gunakan Koordinator.
+              </p>
+            )}
           </div>
 
           <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">

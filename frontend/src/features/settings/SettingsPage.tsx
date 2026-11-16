@@ -7,6 +7,7 @@ import { OrgStructureTab } from './components/OrgStructureTab';
 import { PermissionsTab } from './components/PermissionsTab';
 import { AuditLogsTab } from './components/AuditLogsTab';
 import { AppSettingsTab } from './components/AppSettingsTab';
+import { AccessGuide } from './components/AccessGuide';
 
 const TABS = [
   { id: 'pengguna', label: 'Pengguna' },
@@ -51,6 +52,7 @@ export const SettingsPage: React.FC = () => {
       }}
     >
       <div className="py-2">
+        {(active.id === 'struktur' || active.id === 'izin') && <AccessGuide />}
         {active.id === 'pengguna' && <UsersTab />}
         {active.id === 'struktur' && <OrgStructureTab />}
         {active.id === 'izin' && <PermissionsTab />}

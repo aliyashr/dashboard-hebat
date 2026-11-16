@@ -22,6 +22,8 @@ const PROGRAM_WRITE_PERMISSIONS = PROGRAM_PERMISSIONS.filter((p) => p !== 'PROGR
 /** Permission yang membuat ruang Update Program sebuah direktorat tampil (5.4). */
 const QUEUE_PERMISSIONS = ['PROGRAM_STAGE_UPDATE', 'PROPOSAL_STAGE_UPDATE', 'PENCAIRAN_UPDATE'];
 const ALL_PERMISSIONS = [...PROGRAM_PERMISSIONS, 'KNOWLEDGE_VIEW'];
+/** Tipe unit yang boleh punya peran PIMPINAN. Tim, Subbagian, Subdirektorat memakai KOORDINATOR. */
+const PIMPINAN_UNIT_TYPES = ['DITJEN', 'DIREKTORAT', 'SEKRETARIAT', 'BAGIAN'];
 
 // ---------------------------------------------------------------------------
 // Utilitas cakupan
@@ -106,6 +108,14 @@ function buildAccessContext({ user, permissions = [], memberships = [], units = 
   }
   perm.KNOWLEDGE_VIEW = permissions.some((row) => row.permission === 'KNOWLEDGE_VIEW');
 
+  // Admin sistem = akses penuh. Satu-satunya tempat aturan ini; middleware dan service
+  // cukup membaca cakupan di konteks (tidak ada pengecekan "if admin" di controller).
+  const isSystemAdmin = Boolean(user.isSystemAdmin);
+  if (isSystemAdmin) {
+    for (const p of PROGRAM_PERMISSIONS) perm[p] = ALL;
+    perm.KNOWLEDGE_VIEW = true;
+  }
+
   // 2. Keanggotaan (hanya unit aktif)
   const activeMemberships = memberships
     .filter((m) => unitById.has(m.unitId))
@@ -123,9 +133,14 @@ function buildAccessContext({ user, permissions = [], memberships = [], units = 
       };
     });
 
-  // 3. Cakupan lihat program = semua permission program + PIMPINAN (Ditjen -> ALL, Direktorat -> direktoratnya)
+  // Peran PIMPINAN hanya sah di DITJEN/DIREKTORAT/SEKRETARIAT/BAGIAN (divalidasi juga di Pengaturan).
+  // Data yang melanggar diperlakukan fail-closed: hanya melihat unit itu sendiri, tanpa turunan/program.
+  const isPimpinan = (m) => m.role === 'PIMPINAN' && PIMPINAN_UNIT_TYPES.includes(m.unitType);
+
+  // 3. Cakupan lihat program = semua permission program + PIMPINAN (Ditjen -> ALL, unit lain -> direktorat
+  //    pemilik program pada unit itu atau leluhurnya; Sekretariat dan turunannya -> tidak ada).
   const pimpinanScopes = activeMemberships
-    .filter((m) => m.role === 'PIMPINAN')
+    .filter(isPimpinan)
     .map((m) => {
       if (m.unitType === 'DITJEN') return ALL;
       // Pimpinan unit di bawah sebuah direktorat pemilik program juga melihat program direktorat itu.
@@ -140,17 +155,28 @@ function buildAccessContext({ user, permissions = [], memberships = [], units = 
   const memberUnitIds = new Set();
   for (const m of activeMemberships) {
     visibleUnitIds.add(m.unitId);
-    if (m.role === 'PIMPINAN') {
+    if (isPimpinan(m)) {
       for (const id of descendantsOf(m.unitId)) visibleUnitIds.add(id);
-    } else {
+    } else if (m.role !== 'PIMPINAN') {
       memberUnitIds.add(m.unitId);
       if (m.role === 'KOORDINATOR') editableUnitIds.add(m.unitId);
     }
   }
 
-  // 5. Monitoring: cakupan terluas
+  if (isSystemAdmin) {
+    for (const id of unitById.keys()) {
+      visibleUnitIds.add(id);
+      memberUnitIds.add(id);
+      editableUnitIds.add(id);
+    }
+  }
+
+  // Pimpinan Ditjen juga membuka Research Knowledge.
+  if (activeMemberships.some((m) => isPimpinan(m) && m.unitType === 'DITJEN')) perm.KNOWLEDGE_VIEW = true;
+
+  // 5. Monitoring: cakupan terluas. Level DIREKTORAT = pimpinan unit (direktorat, sekretariat, bagian).
   let monitoring = { level: null, rootUnitIds: [] };
-  const pimpinan = activeMemberships.filter((m) => m.role === 'PIMPINAN');
+  const pimpinan = activeMemberships.filter(isPimpinan);
   const ditjen = pimpinan.filter((m) => m.unitType === 'DITJEN');
   if (ditjen.length) {
     monitoring = { level: 'DITJEN', rootUnitIds: ditjen.map((m) => m.unitId) };
@@ -160,12 +186,14 @@ function buildAccessContext({ user, permissions = [], memberships = [], units = 
     const koordinator = activeMemberships.filter((m) => m.role === 'KOORDINATOR');
     if (koordinator.length) monitoring = { level: 'TIM', rootUnitIds: koordinator.map((m) => m.unitId) };
   }
+  if (isSystemAdmin) {
+    const roots = units.filter((u) => u.type === 'DITJEN' || !u.parentId).map((u) => u.id);
+    monitoring = { level: 'DITJEN', rootUnitIds: roots };
+  }
 
   // 6. Ruang Update Program
   const queueScope = mergeScopes(...QUEUE_PERMISSIONS.map((p) => perm[p]));
   const programQueueDirektorats = queueScope === ALL ? [...DIREKTORATS] : queueScope;
-
-  const isSystemAdmin = Boolean(user.isSystemAdmin);
 
   return {
     userId: user.id,
@@ -299,6 +327,7 @@ module.exports = {
   PROGRAM_WRITE_PERMISSIONS,
   QUEUE_PERMISSIONS,
   ALL_PERMISSIONS,
+  PIMPINAN_UNIT_TYPES,
   normalizeScope,
   mergeScopes,
   scopeIncludes,

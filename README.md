@@ -33,11 +33,13 @@ Buka http://localhost:5000. Untuk pengembangan UI: `npm start` di satu terminal 
 | Akun | Kata sandi | Akses |
 |---|---|---|
 | `updater@gmail.com` | `updater123` | Semua permission program, semua direktorat |
-| `supervisor@gmail.com` | `supervisor123` | Lihat semua program; Pimpinan Ditjen (monitoring) |
+| `supervisor@gmail.com` | `supervisor123` | Pimpinan Ditjen: lihat semua program, semua tim, Knowledge, Monitoring |
+| `pimpinan-dppm@gmail.com` | `pimpinandppm123` | Pimpinan DPPM: lihat program DPPM dan semua tim di bawah DPPM |
+| `pimpinan-setditjen@gmail.com` | `pimpinansetditjen123` | Pimpinan Sekretariat: lihat tim di bawah Sekretariat, tanpa program |
 | `dppm@gmail.com` · `dhk@gmail.com` · `dbtpp@gmail.com` | `dppm12345678` · `dhk123456789` · `dbtpp1234567` | Operator satu direktorat; koordinator/anggota tim demo |
-| `pm@gmail.com` | `pm12345678` | Admin sistem (menu Pengaturan) |
+| `pm@gmail.com` | `pm12345678` | Admin sistem: akses penuh (lihat dan ubah semuanya, termasuk Pengaturan) |
 
-Akses tidak lagi ditentukan oleh "role". Akses berasal dari **keanggotaan unit** (Pimpinan, Koordinator, Anggota) dan **permission program** per direktorat (DPPM, DHK, DBTPP), yang diatur di menu Pengaturan.
+Akses tidak lagi ditentukan oleh "role". Akses berasal dari **admin sistem**, **peran di unit** (Pimpinan, Koordinator, Anggota), dan **izin program** per direktorat (DPPM, DHK, DBTPP), yang diatur di menu Pengaturan. Penjelasan lengkap: [docs/risbang-workspace/hak-akses.md](docs/risbang-workspace/hak-akses.md).
 
 ## Skrip
 

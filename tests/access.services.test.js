@@ -124,9 +124,8 @@ describe('keanggotaan unit', () => {
 });
 
 describe('permission akun baru', () => {
-  it('gabungan beberapa direktorat, KNOWLEDGE_VIEW, admin sistem', () => {
+  it('gabungan beberapa direktorat dan KNOWLEDGE_VIEW (bukan admin)', () => {
     const a = customAccess({
-      isSystemAdmin: true,
       permissions: [
         { permission: 'PENCAIRAN_UPDATE', scopeDirektorat: 'DPPM' },
         { permission: 'PENCAIRAN_UPDATE', scopeDirektorat: 'DHK' },
@@ -136,7 +135,7 @@ describe('permission akun baru', () => {
     expect(a.perm.PENCAIRAN_UPDATE).toEqual(['DPPM', 'DHK']);
     expect(a.programViewScope).toEqual(['DPPM', 'DHK']);
     expect(a.programQueueDirektorats).toEqual(['DPPM', 'DHK']);
-    expect(a.menu).toMatchObject({ pengaturan: true, knowledge: true, program: true });
+    expect(a.menu).toMatchObject({ pengaturan: false, knowledge: true, program: true });
     expect(toAiRole(a).operator_direktorat).toBe('__TANPA_DIREKTORAT__');
   });
 
@@ -155,6 +154,85 @@ describe('permission akun baru', () => {
     });
     expect(body.user.legacy_role).toBe('OPERATOR');
     expect(body.monitoring).toEqual({ level: null, root_unit_ids: [] });
+  });
+});
+
+describe('model akses baru: admin sistem dan pimpinan', () => {
+  const UNITS_PLUS = [
+    ...UNITS,
+    { id: 'set-bagian', parentId: 'set', type: 'BAGIAN', name: 'Bagian Program', code: 'set-bagian', direktoratCode: null, hasWorkspace: true },
+    { id: 'set-bagian-tim', parentId: 'set-bagian', type: 'TIM', name: 'Tim Pelaporan', code: 'set-bagian-tim', direktoratCode: null, hasWorkspace: true },
+    { id: 'dhk-bagian', parentId: 'dhk', type: 'BAGIAN', name: 'Bagian Umum DHK', code: 'dhk-bagian', direktoratCode: null, hasWorkspace: true },
+  ];
+
+  it('admin sistem tanpa baris izin: akses penuh dihitung di konteks', () => {
+    const a = customAccess({ isSystemAdmin: true, units: UNITS_PLUS });
+    for (const p of ['PROGRAM_VIEW', 'PROGRAM_MANAGE', 'PROGRAM_STAGE_UPDATE', 'PROPOSAL_UPLOAD', 'PROPOSAL_STAGE_UPDATE', 'PENCAIRAN_UPDATE']) {
+      expect(a.perm[p]).toBe(ALL);
+    }
+    expect(a.perm.KNOWLEDGE_VIEW).toBe(true);
+    expect(a.programViewScope).toBe(ALL);
+    expect(a.programQueueDirektorats).toEqual(['DPPM', 'DHK', 'DBTPP']);
+    for (const set of [a.visibleUnitIds, a.memberUnitIds, a.editableUnitIds]) expect(set.size).toBe(UNITS_PLUS.length);
+    expect(a.monitoring).toEqual({ level: 'DITJEN', rootUnitIds: ['ditjen'] });
+    expect(a.menu).toEqual({ beranda: true, ruang_kerja: true, program: true, monitoring: true, knowledge: true, pengaturan: true });
+    // Baris izin asli tidak diubah (yang tampil di Pengaturan tetap apa adanya).
+    expect(a.permissionRows).toEqual([]);
+  });
+
+  it('Pimpinan Ditjen juga mendapat Research Knowledge, tetap hanya melihat', () => {
+    const a = customAccess({ memberships: [{ unitId: 'ditjen', role: 'PIMPINAN' }], units: UNITS_PLUS });
+    expect(a.perm.KNOWLEDGE_VIEW).toBe(true);
+    expect(a.menu.knowledge).toBe(true);
+    expect(a.editableUnitIds.size).toBe(0);
+    expect(a.memberUnitIds.size).toBe(0);
+    expect(a.perm.PROGRAM_MANAGE).toEqual([]);
+  });
+
+  it('Pimpinan DPPM tidak mendapat Knowledge dan tidak melihat unit DHK', () => {
+    const a = customAccess({ memberships: [{ unitId: 'dppm', role: 'PIMPINAN' }], units: UNITS_PLUS });
+    expect(a.perm.KNOWLEDGE_VIEW).toBe(false);
+    expect(a.visibleUnitIds.has('dhk-produk')).toBe(false);
+    expect(a.visibleUnitIds.has('dhk-bagian')).toBe(false);
+  });
+
+  it('Pimpinan Bagian di bawah Sekretariat: turunan berapa pun dalamnya, tanpa program', () => {
+    const a = customAccess({ memberships: [{ unitId: 'set-bagian', role: 'PIMPINAN' }], units: UNITS_PLUS });
+    expect([...a.visibleUnitIds].sort()).toEqual(['set-bagian', 'set-bagian-tim']);
+    expect(a.programViewScope).toEqual([]);
+    expect(a.monitoring).toEqual({ level: 'DIREKTORAT', rootUnitIds: ['set-bagian'] });
+  });
+
+  it('Pimpinan Bagian di bawah DHK melihat program DHK saja', () => {
+    const a = customAccess({ memberships: [{ unitId: 'dhk-bagian', role: 'PIMPINAN' }], units: UNITS_PLUS });
+    expect(a.programViewScope).toEqual(['DHK']);
+  });
+
+  it('Pimpinan Sekretariat melihat semua tim di bawahnya', () => {
+    const a = customAccess({ memberships: [{ unitId: 'set', role: 'PIMPINAN' }], units: UNITS_PLUS });
+    expect([...a.visibleUnitIds].sort()).toEqual(['set', 'set-bagian', 'set-bagian-tim', 'set-keu']);
+    expect(a.menu.program).toBe(false);
+  });
+
+  it('peran PIMPINAN di unit Tim tidak sah: fail-closed (hanya unit itu, tanpa turunan/program/monitoring)', () => {
+    const a = customAccess({ memberships: [{ unitId: 'dppm-riset', role: 'PIMPINAN' }], units: UNITS_PLUS });
+    expect([...a.visibleUnitIds]).toEqual(['dppm-riset']);
+    expect(a.programViewScope).toEqual([]);
+    expect(a.memberUnitIds.size).toBe(0);
+    expect(a.editableUnitIds.size).toBe(0);
+    expect(a.monitoring.level).toBeNull();
+  });
+
+  it('beberapa peran digabung: Pimpinan DPPM + Koordinator tim Setditjen + izin pencairan DHK', () => {
+    const a = customAccess({
+      memberships: [{ unitId: 'dppm', role: 'PIMPINAN' }, { unitId: 'set-keu', role: 'KOORDINATOR' }],
+      permissions: [{ permission: 'PENCAIRAN_UPDATE', scopeDirektorat: 'DHK' }],
+      units: UNITS_PLUS,
+    });
+    expect(a.programViewScope).toEqual(['DPPM', 'DHK']);
+    expect([...a.editableUnitIds]).toEqual(['set-keu']);
+    expect(a.visibleUnitIds.has('dppm-riset') && a.visibleUnitIds.has('set-keu')).toBe(true);
+    expect(a.programQueueDirektorats).toEqual(['DHK']);
   });
 });
 

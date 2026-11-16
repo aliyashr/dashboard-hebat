@@ -14,13 +14,15 @@ router.use(verifyToken, loadAccess);
 router.get('/units', controller.listUnits);
 const viewUnit = requireUnitAccess('view');
 const memberUnit = requireUnitAccess('member');
+// Milestone: hanya Koordinator unit (dan admin, lewat editableUnitIds di konteks akses). Modul terpisah dari To-do.
+const coordinatorUnit = requireUnitAccess('edit');
 const taskUnit = requireUnitAccess('view', {
   unitFrom: async (req) => (await prisma.workTask.findFirst({
     where: { id: req.params.taskId, archivedAt: null },
     select: { unitId: true },
   }))?.unitId,
 });
-const milestoneUnit = requireUnitAccess('view', {
+const milestoneUnit = requireUnitAccess('edit', {
   unitFrom: async (req) => (await prisma.milestone.findFirst({
     where: { id: req.params.id, archivedAt: null },
     select: { unitId: true },
@@ -48,7 +50,7 @@ router.get('/tasks/:taskId', taskUnit, controller.getTask);
 router.patch('/tasks/:taskId', taskUnit, controller.updateTask);
 router.delete('/tasks/:taskId', taskUnit, controller.archiveTask);
 router.get('/units/:unitId/milestones', viewUnit, controller.listMilestones);
-router.post('/units/:unitId/milestones', viewUnit, controller.createMilestone);
+router.post('/units/:unitId/milestones', coordinatorUnit, controller.createMilestone);
 router.patch('/milestones/:id', milestoneUnit, controller.updateMilestone);
 router.delete('/milestones/:id', milestoneUnit, controller.archiveMilestone);
 router.get('/units/:unitId/calendar', viewUnit, controller.getCalendar);

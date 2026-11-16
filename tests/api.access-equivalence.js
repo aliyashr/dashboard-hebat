@@ -126,6 +126,126 @@ async function buildCases() {
   return { cases, programs };
 }
 
+// ---------------------------------------------------------------------------
+// Bagian 2: MODEL AKSES (admin penuh, pimpinan berbasis posisi). Ekspektasi eksplisit, tidak
+// dibandingkan dengan acuan Git karena versi lama tidak punya peran ini. Tidak mengubah data:
+// panggilan tulis dikirim dengan body tidak valid sehingga yang berhak berhenti di validasi (400).
+// Butuh akun demo dari `npm run db:seed:org`.
+// ---------------------------------------------------------------------------
+const MODEL_ACCOUNTS = {
+  ADMIN: ['pm@gmail.com', 'pm12345678'],
+  PIMPINAN_DITJEN: ['supervisor@gmail.com', 'supervisor123'],
+  PIMPINAN_DPPM: ['pimpinan-dppm@gmail.com', 'pimpinandppm123'],
+  PIMPINAN_SETDITJEN: ['pimpinan-setditjen@gmail.com', 'pimpinansetditjen123'],
+  UPDATER: ['updater@gmail.com', 'updater123'],
+};
+
+async function verifyAccessModel(baseUrl) {
+  const failures = [];
+  let count = 0;
+  const tokens = {};
+  for (const [key, [email, password]] of Object.entries(MODEL_ACCOUNTS)) {
+    const login = await request(baseUrl, '/api/login', { method: 'POST', body: { email, password } });
+    if (login.status !== 200) throw new Error(`Login ${key} gagal (${login.status}). Jalankan npm run db:seed:org.`);
+    tokens[key] = login.data.token;
+  }
+  const expectStatus = async (label, account, method, urlPath, expected, body) => {
+    count += 1;
+    const res = await request(baseUrl, urlPath, { method, token: tokens[account], body });
+    const ok = Array.isArray(expected) ? expected.includes(res.status) : res.status === expected;
+    if (!ok) failures.push(`${account} ${label}: ${res.status} (harus ${expected})`);
+    return res;
+  };
+  const programOf = async (direktorat) => (await prisma.program.findFirst({ where: { archivedAt: null, direktorat }, select: { id: true } }))?.id;
+  const unitId = async (code) => (await prisma.orgUnit.findUnique({ where: { code }, select: { id: true } }))?.id;
+  const P = { DPPM: await programOf('DPPM'), DHK: await programOf('DHK'), DBTPP: await programOf('DBTPP') };
+  const U = {
+    dppmTim: await unitId('dppm-tim-riset'), dhkTim: await unitId('dhk-tim-produk'),
+    setTim: await unitId('setditjen-tim-keuangan'), setBagian: await unitId('setditjen-bagian-program-dan-pelaporan'),
+  };
+  const pimpinanDppmId = (await prisma.user.findUnique({ where: { email: MODEL_ACCOUNTS.PIMPINAN_DPPM[0] }, select: { id: true } })).id;
+
+  // Program: detail per direktorat
+  const programExpect = {
+    ADMIN: { DPPM: 200, DHK: 200, DBTPP: 200 },
+    PIMPINAN_DITJEN: { DPPM: 200, DHK: 200, DBTPP: 200 },
+    PIMPINAN_DPPM: { DPPM: 200, DHK: 404, DBTPP: 404 },
+    PIMPINAN_SETDITJEN: { DPPM: [403, 404], DHK: [403, 404], DBTPP: [403, 404] },
+  };
+  for (const [account, byDir] of Object.entries(programExpect)) {
+    for (const [dir, expected] of Object.entries(byDir)) {
+      if (P[dir]) await expectStatus(`GET program ${dir}`, account, 'GET', `/api/programs/${P[dir]}/detail`, expected);
+    }
+  }
+  const dppmList = await expectStatus('GET /api/programs', 'PIMPINAN_DPPM', 'GET', '/api/programs', 200);
+  count += 1;
+  if (!Array.isArray(dppmList.data) || dppmList.data.some((p) => p.direktorat !== 'DPPM')) failures.push('PIMPINAN_DPPM daftar program memuat direktorat lain');
+
+  // Ruang kerja: unit di bawah posisi
+  const unitExpect = {
+    ADMIN: { dppmTim: 200, dhkTim: 200, setTim: 200 },
+    PIMPINAN_DITJEN: { dppmTim: 200, dhkTim: 200, setTim: 200 },
+    PIMPINAN_DPPM: { dppmTim: 200, dhkTim: 404, setTim: 404 },
+    PIMPINAN_SETDITJEN: { dppmTim: 404, dhkTim: 404, setTim: 200, setBagian: 200 },
+  };
+  for (const [account, byUnit] of Object.entries(unitExpect)) {
+    for (const [key, expected] of Object.entries(byUnit)) {
+      await expectStatus(`GET unit ${key}`, account, 'GET', `/api/workspace/units/${U[key]}`, expected);
+    }
+  }
+
+  // Ubah: admin lolos guard (400 validasi), pimpinan hanya melihat (403)
+  await expectStatus('POST milestone tim DHK', 'ADMIN', 'POST', `/api/workspace/units/${U.dhkTim}/milestones`, 400, {});
+  await expectStatus('POST tugas tim DHK', 'ADMIN', 'POST', `/api/workspace/units/${U.dhkTim}/tasks`, 400, {});
+  await expectStatus('POST milestone tim DPPM', 'PIMPINAN_DPPM', 'POST', `/api/workspace/units/${U.dppmTim}/milestones`, 403, {});
+  await expectStatus('POST tugas tim DPPM', 'PIMPINAN_DPPM', 'POST', `/api/workspace/units/${U.dppmTim}/tasks`, 403, { title: 'x', picUserId: pimpinanDppmId });
+  await expectStatus('POST milestone tim Setditjen', 'PIMPINAN_DITJEN', 'POST', `/api/workspace/units/${U.setTim}/milestones`, 403, {});
+  if (P.DHK) {
+    await expectStatus('PATCH program DHK', 'ADMIN', 'PATCH', `/api/admin/programs/${P.DHK}`, 400, { name: '  ' });
+    await expectStatus('PATCH program DHK', 'PIMPINAN_DITJEN', 'PATCH', `/api/admin/programs/${P.DHK}`, 403, { name: '  ' });
+  }
+  if (P.DPPM) await expectStatus('PATCH program DPPM', 'PIMPINAN_DPPM', 'PATCH', `/api/admin/programs/${P.DPPM}`, 403, { name: '  ' });
+
+  // Update Program, Knowledge, Pengaturan, Monitoring
+  await expectStatus('GET antrean DHK', 'ADMIN', 'GET', '/api/program-queue/DHK', 200);
+  await expectStatus('GET antrean DPPM', 'PIMPINAN_DPPM', 'GET', '/api/program-queue/DPPM', 404);
+  await expectStatus('GET knowledge', 'ADMIN', 'GET', '/api/knowledge/topics', 200);
+  await expectStatus('GET knowledge', 'PIMPINAN_DITJEN', 'GET', '/api/knowledge/topics', 200);
+  await expectStatus('GET knowledge', 'PIMPINAN_DPPM', 'GET', '/api/knowledge/topics', 403);
+  await expectStatus('GET /api/org/units', 'ADMIN', 'GET', '/api/org/units', 200);
+  await expectStatus('GET /api/org/units', 'PIMPINAN_DITJEN', 'GET', '/api/org/units', 403);
+  for (const account of ['ADMIN', 'PIMPINAN_DITJEN', 'PIMPINAN_DPPM', 'PIMPINAN_SETDITJEN']) {
+    await expectStatus('GET monitoring (lolos guard, stub)', account, 'GET', '/api/monitoring/scope', 501);
+  }
+  await expectStatus('GET monitoring', 'UPDATER', 'GET', '/api/monitoring/scope', 403);
+
+  // Peran Pimpinan di unit Tim ditolak (tidak mengubah data)
+  await expectStatus('Pimpinan di unit Tim', 'ADMIN', 'POST', `/api/org/units/${U.dppmTim}/members`, 400, { userId: pimpinanDppmId, role: 'PIMPINAN' });
+
+  // Menu dari /api/me/access
+  const menus = {
+    ADMIN: { program: true, monitoring: true, knowledge: true, pengaturan: true },
+    PIMPINAN_DITJEN: { program: true, monitoring: true, knowledge: true, pengaturan: false },
+    PIMPINAN_DPPM: { program: true, monitoring: true, knowledge: false, pengaturan: false },
+    PIMPINAN_SETDITJEN: { program: false, monitoring: true, knowledge: false, pengaturan: false },
+  };
+  for (const [account, expected] of Object.entries(menus)) {
+    const res = await expectStatus('GET /api/me/access', account, 'GET', '/api/me/access', 200);
+    count += 1;
+    for (const [key, value] of Object.entries(expected)) {
+      if (res.data?.data?.menu?.[key] !== value) failures.push(`${account} menu.${key} = ${res.data?.data?.menu?.[key]} (harus ${value})`);
+    }
+  }
+
+  if (failures.length) {
+    console.error(`MODEL AKSES: ${failures.length} dari ${count} pemeriksaan GAGAL`);
+    for (const f of failures) console.error('  ' + f);
+    process.exitCode = 1;
+  } else {
+    console.log(`MODEL AKSES: ${count} pemeriksaan sesuai (admin penuh, Pimpinan Ditjen, Pimpinan DPPM, Pimpinan Sekretariat, Pimpinan di unit Tim ditolak).`);
+  }
+}
+
 async function main() {
   const [mode, file] = process.argv.slice(2);
   if (!['--record', '--compare', '--verify-legacy'].includes(mode) || mode !== '--verify-legacy' && !file) {
@@ -202,6 +322,8 @@ async function main() {
       fs.writeFileSync(output, JSON.stringify(reference, null, 2));
       console.log(`Acuan dibangun ulang dari ${legacy.ref} + prasyarat keamanan; bukan rekaman asli yang hilang.`);
     }
+
+    if (mode === '--verify-legacy') await verifyAccessModel(baseUrl);
 
     if (mode === '--record') {
       fs.mkdirSync(path.dirname(file), { recursive: true });

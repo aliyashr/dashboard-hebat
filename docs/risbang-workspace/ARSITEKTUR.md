@@ -575,26 +575,32 @@ Data ini dihitung ulang setiap request dari database. Perubahan izin oleh admin 
 
 ### 4.2 Aturan turunan
 
+> **Diperbarui (model akses baru, 16 November 2026, `perubahan-akses.md`).** Admin sistem = akses penuh; Pimpinan hanya di DITJEN/DIREKTORAT/SEKRETARIAT/BAGIAN; Pimpinan Ditjen juga membuka Research Knowledge. Penjelasan sederhana: `hak-akses.md`. Semua aturan dihitung di satu tempat, `buildAccessContext()`.
+
 - **Cakupan baca program** (`programViewScope`) adalah gabungan dari:
   - cakupan **semua** permission program (`PROGRAM_VIEW` dan semua permission ubah, karena hak ubah sudah termasuk hak lihat),
-  - keanggotaan `PIMPINAN`: di unit DITJEN berarti `ALL`; di unit DIREKTORAT berarti direktorat tersebut.
+  - keanggotaan `PIMPINAN`: di unit DITJEN berarti `ALL`; di unit lain berarti direktorat pemilik program pada unit itu atau leluhurnya (Sekretariat dan turunannya: tidak ada),
+  - admin sistem: `ALL`.
 
   Program, proposal, dan berkas `/uploads` hanya terlihat jika direktoratnya masuk cakupan ini.
 - **Menu Program & Proposal** tampil jika `programViewScope` tidak kosong.
-- **Research Knowledge** butuh `KNOWLEDGE_VIEW`.
+- **Research Knowledge** butuh `KNOWLEDGE_VIEW`, atau peran `PIMPINAN` di DITJEN, atau admin sistem.
 - **Ruang Update Program untuk direktorat X** tampil jika pengguna punya minimal satu dari `PROGRAM_STAGE_UPDATE`, `PROPOSAL_STAGE_UPDATE`, atau `PENCAIRAN_UPDATE` dengan cakupan X atau semua. Setiap kelompok antrean hanya tampil untuk permission yang sesuai (5.3).
 - **Unit yang terlihat (Kerja Tim):**
-  - `PIMPINAN` di unit U: U dan seluruh turunannya, baca saja.
+  - `PIMPINAN` di unit U (hanya bila U bertipe DITJEN, DIREKTORAT, SEKRETARIAT, atau BAGIAN; selain itu ditolak di Pengaturan dan diabaikan di konteks akses): U dan seluruh turunannya, baca saja.
   - `KOORDINATOR` atau `ANGGOTA` di U: hanya U.
   - Leluhur unit hanya tampil sebagai nama di breadcrumb, tanpa isi.
-  - Admin sistem **tidak** otomatis melihat isi ruang kerja (Q6).
+  - Admin sistem melihat **dan** mengubah semua unit (sebagai koordinator di semua unit). Ini menggantikan Q6.
 - **Monitoring:**
   - `PIMPINAN` di DITJEN: level DITJEN, semua unit.
-  - `PIMPINAN` di DIREKTORAT atau SEKRETARIAT: level DIREKTORAT, terkunci ke unitnya.
+  - `PIMPINAN` di DIREKTORAT, SEKRETARIAT, atau BAGIAN: level DIREKTORAT (artinya "unit pimpinan"), terkunci ke unitnya dan turunannya.
+  - Admin sistem: level DITJEN, semua unit.
   - `KOORDINATOR`: level TIM untuk tim-tim miliknya.
   - Selain itu tidak punya akses.
   - Jika pengguna punya beberapa peran, dipakai cakupan terluas.
 - **Pengaturan** hanya untuk `isSystemAdmin`. **Profil** untuk semua pengguna.
+- **Admin sistem** (`isSystemAdmin`): semua permission program `ALL`, `KNOWLEDGE_VIEW`, semua unit terlihat, menjadi anggota, dan bisa diedit, Monitoring DITJEN, menu lengkap. Middleware dan service tidak memeriksa admin secara terpisah. Baris izin aslinya tidak diubah.
+- **To-do, Milestone, Update Program** adalah modul terpisah: mutasi milestone dijaga `requireUnitAccess('edit')` di route (hanya Koordinator dan admin); To-do mengikuti kebijakan tim di service; Update Program hanya untuk pemegang izin update direktorat.
 
 ### 4.3 Matriks
 
@@ -870,7 +876,7 @@ Setelah aksi berhasil, cache `programQueue`, `programs`, dan `proposals` diinval
 | Method & path | Query | Respons `data` |
 |---|---|---|
 | GET `/home/summary` | `period=week\|month` | `{ greeting: { name, date, memberships_label }, task_stats: { active, done, late, due_3_days } }`. Hanya tugas yang pengguna menjadi PIC atau pendukung. Rinciannya: `active` = belum selesai dengan tenggat dalam periode atau terlambat; `done` = `completedAt` dalam periode; `late` = belum selesai dan tenggat < hari ini; `due_3_days` = belum selesai dengan tenggat antara hari ini dan hari ini + 3. |
-| GET `/home/my-work` | `period` | `{ team_tasks: [Task (ringkas) & { unit_name }], program_updates: [{ kind: "STAGE_OVERDUE"\|"STAGE_DUE", program_id, program_name, schedule_id, stage_name, direktorat, date, days_late }] }`. Urutan: terlambat dulu, lalu tenggat terdekat. Maksimal 10 per kelompok. `program_updates` hanya untuk `program_queue_direktorats` dan kelompok yang terlihat. |
+| GET `/home/my-work` | `period` | `{ team_tasks: [Task (ringkas) & { unit_name }], milestones: [{ id, unit_id, unit_name, title, target_date, progress, is_late, days_left }] (tambahan: milestone tim keanggotaan saya, belum 100%, target <= hari ini + 7), program_updates: [{ kind: "STAGE_OVERDUE"\|"STAGE_DUE", program_id, program_name, schedule_id, stage_name, direktorat, date, days_late }] }`. Urutan: terlambat dulu, lalu tenggat terdekat. Maksimal 10 per kelompok. `program_updates` hanya untuk `program_queue_direktorats` dan kelompok yang terlihat. |
 | GET `/home/attention` | – | `{ overdue_stages: [StageItem (5 teratas)], proposals_need_update: [{ program_id, program_name, stage_name, proposal_count }], pencairan: [{ program_id, program_name, status, count }] }`. Hanya program di `programViewScope`, dengan definisi yang sama seperti 5.4. |
 | GET `/home/activity` | `limit=20` | `[{ id, actor: UserRef, summary, entity_type, entity_id, link, created_at }]`. `ActivityLog` dengan `unitId ∈ visibleUnitIds` atau `direktorat ∈ programViewScope`. |
 
@@ -887,6 +893,8 @@ Tombol akses cepat dihitung di frontend dari `/api/me/access`. Tidak ada endpoin
 | GET `/monitoring/trend` | `unit_id, weeks=8` | `[{ week_start, done, late }]` |
 
 Aturan:
+- **Angka to-do, milestone, dan update program ditampilkan terpisah** (mis. `late_tasks`, `late_milestones`, `overdue_stages`), tidak dijumlahkan menjadi satu angka "pekerjaan".
+- Cakupan: admin dan Pimpinan Ditjen semua unit; pimpinan lain unitnya dan turunannya; Koordinator timnya (lihat 4.2). Router sudah dijaga `requireMonitoringLevel`.
 - Progres tugas sebuah unit dihitung dari tugas di unit itu dan semua turunannya dengan tenggat dalam bulan terpilih (Q14).
 - `holds_programs` bernilai true hanya untuk unit ber-`direktoratCode`. Kolom program bernilai `null` untuk unit lain; UI menulis "Tidak memegang program". Di level TIM tidak ada kolom program.
 - `serapan_percent` memakai rumus yang sama dengan `getSummary.direktorat_stats`: realisasi dari pencairan berstatus `CAIR_KE_PT` atau `CAIR_KE_PENELITI`, dibagi anggaran (pagu, atau jumlah dana proposal jika pagu kosong).

@@ -252,6 +252,46 @@ describe('Jalur C: Org & Profile Services', () => {
       expect(members[0].other_units[0].name).toBe('Tim B');
     });
 
+    it.each(['TIM', 'SUBBAGIAN', 'SUBDIREKTORAT'])('addMember: peran PIMPINAN ditolak (400) di unit %s', async (type) => {
+      prisma.orgUnit.findUnique.mockResolvedValueOnce({ id: 'u-tim', type, isActive: true, name: 'Unit' });
+      prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', isActive: true });
+
+      await expect(
+        orgService.addMember('u-tim', { userId: 'user-1', role: 'PIMPINAN' }, 'actor-1')
+      ).rejects.toMatchObject({ statusCode: 400, message: expect.stringContaining('Koordinator') });
+      expect(prisma.unitMembership.create).not.toHaveBeenCalled();
+    });
+
+    it.each(['DITJEN', 'DIREKTORAT', 'SEKRETARIAT', 'BAGIAN'])('addMember: peran PIMPINAN diterima di unit %s', async (type) => {
+      prisma.orgUnit.findUnique.mockResolvedValueOnce({ id: 'u-x', type, isActive: true, name: 'Unit' });
+      prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', isActive: true });
+      prisma.unitMembership.findUnique.mockResolvedValueOnce(null);
+      prisma.unitMembership.create.mockResolvedValueOnce({
+        id: 'm-new', role: 'PIMPINAN', user: { id: 'user-1', name: 'Budi', email: 'b@x' }, unit: { id: 'u-x', name: 'Unit' },
+      });
+
+      await expect(
+        orgService.addMember('u-x', { userId: 'user-1', role: 'PIMPINAN' }, 'actor-1')
+      ).resolves.toMatchObject({ role: 'PIMPINAN' });
+    });
+
+    it('updateMembership: mengubah peran menjadi PIMPINAN di unit Tim ditolak (400)', async () => {
+      prisma.unitMembership.findUnique.mockResolvedValueOnce({
+        id: 'm-1', role: 'KOORDINATOR', unitId: 'u-tim',
+        user: { id: 'user-1', name: 'Budi', email: 'b@x' }, unit: { id: 'u-tim', name: 'Tim', type: 'TIM' },
+      });
+
+      await expect(orgService.updateMembership('m-1', { role: 'PIMPINAN' }, 'actor-1')).rejects.toMatchObject({ statusCode: 400 });
+      expect(prisma.unitMembership.update).not.toHaveBeenCalled();
+    });
+
+    it('updateUnit: mengubah Bagian ber-Pimpinan menjadi Tim ditolak (409)', async () => {
+      prisma.orgUnit.findUnique.mockResolvedValueOnce({ id: 'u-bagian', type: 'BAGIAN', direktoratCode: null, name: 'Bagian' });
+      prisma.unitMembership.count.mockResolvedValueOnce(1);
+
+      await expect(orgService.updateUnit('u-bagian', { type: 'TIM' }, 'actor-1')).rejects.toMatchObject({ statusCode: 409 });
+    });
+
     it('addMember: menolak (409) jika pengguna sudah terdaftar di unit tersebut', async () => {
       prisma.orgUnit.findUnique.mockResolvedValueOnce({ id: 'u-1', isActive: true });
       prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', isActive: true });

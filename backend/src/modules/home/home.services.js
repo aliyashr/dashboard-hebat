@@ -8,9 +8,11 @@
 const prisma = require('../../config/prisma');
 const { DIREKTORATS, ALL, scopeIncludes, scopeIsEmpty } = require('../access/access.services');
 const queueQueries = require('../program-queue/program-queue.queries');
-const { todayJakarta, periodRange, addDaysISO, isoToDbDate } = require('../../utils/period');
+const { todayJakarta, periodRange, addDaysISO, diffDaysISO, isoToDbDate } = require('../../utils/period');
 
 const MAX_PER_GROUP = 10;
+/** Milestone dianggap "mendekati target" bila target <= hari ini + 7 hari (termasuk yang terlambat). */
+const MILESTONE_SOON_DAYS = 7;
 const ATTENTION_LIMIT = 5;
 const ROLE_LABEL = { PIMPINAN: 'Pimpinan', KOORDINATOR: 'Koordinator', ANGGOTA: 'Anggota' };
 
@@ -188,17 +190,64 @@ function updateItem(stage, direktorat, kind) {
   };
 }
 
+/**
+ * Milestone tim saya: unit tempat pengguna KOORDINATOR/ANGGOTA (keanggotaan nyata, bukan cakupan admin),
+ * belum 100% dan target <= hari ini + MILESTONE_SOON_DAYS (termasuk yang terlambat).
+ * Terpisah dari tugas: hanya menampilkan progres; pengeditan tugas tetap di To-do.
+ */
+async function myMilestones(access, { today }) {
+  const unitIds = [...new Set((access.memberships || [])
+    .filter((m) => m.role === 'KOORDINATOR' || m.role === 'ANGGOTA')
+    .map((m) => m.unitId)
+    .filter((id) => access.visibleUnitIds?.has(id)))];
+  if (!unitIds.length) return { items: [], total: 0 };
+  const rows = await prisma.milestone.findMany({
+    where: {
+      unitId: { in: unitIds },
+      archivedAt: null,
+      unit: { isActive: true, hasWorkspace: true },
+      targetDate: { lte: isoToDbDate(addDaysISO(today, MILESTONE_SOON_DAYS)) },
+    },
+    select: {
+      id: true, unitId: true, title: true, targetDate: true,
+      unit: { select: { name: true } },
+      tasks: { where: { archivedAt: null }, select: { status: true } },
+    },
+  });
+  const items = rows.map((m) => {
+    const total = m.tasks.length;
+    const done = m.tasks.filter((t) => t.status === 'SELESAI').length;
+    const percent = total ? Math.round((done * 100) / total) : 0;
+    const target = isoDate(m.targetDate);
+    return {
+      id: m.id,
+      unit_id: m.unitId,
+      unit_name: m.unit?.name || '',
+      title: m.title,
+      target_date: target,
+      progress: { total, done, percent },
+      is_late: target < today,
+      days_left: diffDaysISO(today, target),
+    };
+  })
+    .filter((m) => m.progress.percent < 100)
+    .sort((a, b) => a.target_date.localeCompare(b.target_date) || a.title.localeCompare(b.title));
+  return { items: items.slice(0, MAX_PER_GROUP), total: items.length };
+}
+
 async function getMyWork(access, { period = 'week', now = new Date() } = {}) {
   const today = todayJakarta(now);
   const range = rangeFor(period, now);
-  const [tasks, updates] = await Promise.all([
+  const [tasks, milestones, updates] = await Promise.all([
     myTeamTasks(access, { today, range }),
+    myMilestones(access, { today }),
     myProgramUpdates(access, { today, range }),
   ]);
   return {
     team_tasks: tasks.items,
+    milestones: milestones.items,
     program_updates: updates.items,
-    totals: { team_tasks: tasks.total, program_updates: updates.total },
+    totals: { team_tasks: tasks.total, milestones: milestones.total, program_updates: updates.total },
     program_update_direktorats: updates.direktorats,
   };
 }

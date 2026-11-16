@@ -132,12 +132,12 @@ describe('Endpoint baru: Express + JWT + access asli, Prisma tiruan', () => {
     const response = await fetch(`${base}${url}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
     return { status: response.status, body: await response.json() };
   }
-  test.each(['documents', 'history'])('%s: tanpa token -> 401; pembaca scope benar -> 200; scope lain -> 404; admin tanpa permission -> 403', async (endpoint) => {
+  test.each(['documents', 'history'])('%s: tanpa token -> 401; pembaca scope benar -> 200; scope lain -> 404; admin sistem -> 200 (akses penuh)', async (endpoint) => {
     expect((await request(`/program/${endpoint}`)).status).toBe(401);
     const result = await request(`/program/${endpoint}`, 'reader');
     expect(result.status).toBe(200); expect(result.body).toHaveProperty('data');
     expect((await request(`/program/${endpoint}`, 'other')).status).toBe(404);
-    expect((await request(`/program/${endpoint}`, 'admin')).status).toBe(403);
+    expect((await request(`/program/${endpoint}`, 'admin')).status).toBe(200);
     expect((await request(`/unknown/${endpoint}`, 'all')).status).toBe(404);
   });
   test('filter tahun snake_case diteruskan ke filter existing', async () => {

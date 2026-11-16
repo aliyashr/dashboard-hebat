@@ -47,11 +47,25 @@ export interface HomeProgramUpdate {
   days_left?: number;
 }
 
+/** Milestone tim saya yang mendekati target (<= 7 hari) atau terlambat, belum 100%. */
+export interface HomeMilestone {
+  id: string;
+  unit_id: string;
+  unit_name: string;
+  title: string;
+  target_date: ISODate;
+  progress: { total: number; done: number; percent: number };
+  is_late: boolean;
+  /** Negatif bila terlambat. */
+  days_left: number;
+}
+
 export interface HomeMyWork {
   team_tasks: HomeTask[];
+  milestones: HomeMilestone[];
   program_updates: HomeProgramUpdate[];
   /** tambahan: jumlah sebelum dibatasi 10 per kelompok. */
-  totals: { team_tasks: number; program_updates: number };
+  totals: { team_tasks: number; milestones: number; program_updates: number };
   /** tambahan: direktorat yang antrean tahapannya dihitung (PROGRAM_STAGE_UPDATE). */
   program_update_direktorats: Direktorat[];
 }

@@ -201,16 +201,17 @@ async function main() {
       checks.push(`${direktorat}: login dan menu sesuai akses`);
     }
 
+    // Model akses baru: admin sistem (PM) = akses penuh, semua menu terbuka.
     await login('pm@gmail.com', 'pm12345678');
-    assert.equal(await cdp.evaluate(hasLink('/program')), false);
     await cdp.waitFor(hasLink('/pengaturan'), 'menu pengaturan PM');
+    for (const link of ['/program', '/monitoring', '/knowledge']) await cdp.waitFor(hasLink(link), `menu ${link} PM`);
     await goto('/program');
-    await cdp.waitFor('location.pathname === "/"');
+    await cdp.waitFor(`location.pathname === '/program' && document.body.textContent.includes('Tambah program')`, 'PM membuka Program dengan tombol aksi');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await cdp.click(select('button[aria-label="Buka menu"]'));
     await cdp.waitFor(hasLink('/profil'));
     await cdp.screenshot('pm-mobile-sidebar');
-    checks.push('PM: tujuan login aman, guard program, sidebar mobile');
+    checks.push('PM (admin penuh): semua menu, Program & Proposal dengan aksi, sidebar mobile');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
 
     for (const [key, permission] of [['manager', 'PROGRAM_MANAGE'], ['reader', 'PROGRAM_VIEW']]) {

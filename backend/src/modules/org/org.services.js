@@ -7,6 +7,8 @@ const { logActivity } = require('../../lib/activityLog');
 
 const VALID_UNIT_TYPES = ['DITJEN', 'DIREKTORAT', 'SEKRETARIAT', 'SUBDIREKTORAT', 'BAGIAN', 'SUBBAGIAN', 'TIM'];
 const VALID_MEMBER_ROLES = ['PIMPINAN', 'KOORDINATOR', 'ANGGOTA'];
+const { PIMPINAN_UNIT_TYPES } = require('../access/access.services');
+const PIMPINAN_TYPE_MESSAGE = 'Peran Pimpinan hanya untuk unit Ditjen, Direktorat, Sekretariat, atau Bagian. Gunakan Koordinator untuk unit ini.';
 const VALID_PERMISSIONS = [
   'PROGRAM_VIEW',
   'PROGRAM_MANAGE',
@@ -194,6 +196,12 @@ async function updateUnit(id, patch, actorId) {
     }
     if (unit.direktoratCode && type !== unit.type) {
       throw conflict('Tipe unit direktorat program tidak dapat diubah.');
+    }
+    if (type !== unit.type && !PIMPINAN_UNIT_TYPES.includes(type)) {
+      const pimpinanCount = await prisma.unitMembership.count({ where: { unitId: id, role: 'PIMPINAN' } });
+      if (pimpinanCount > 0) {
+        throw conflict('Unit ini masih memiliki Pimpinan. Ubah peran Pimpinan menjadi Koordinator sebelum mengganti tipe unit.');
+      }
     }
     updateData.type = type;
   }
@@ -418,6 +426,9 @@ async function addMember(unitId, { userId, role }, actorId) {
   if (!VALID_MEMBER_ROLES.includes(upperRole)) {
     throw badRequest(`Peran tidak valid. Pilihan: ${VALID_MEMBER_ROLES.join(', ')}.`);
   }
+  if (upperRole === 'PIMPINAN' && !PIMPINAN_UNIT_TYPES.includes(unit.type)) {
+    throw badRequest(PIMPINAN_TYPE_MESSAGE);
+  }
 
   const existing = await prisma.unitMembership.findUnique({
     where: { userId_unitId: { userId, unitId } },
@@ -462,7 +473,7 @@ async function updateMembership(id, { role }, actorId) {
     where: { id },
     include: {
       user: { select: { id: true, name: true, email: true } },
-      unit: { select: { id: true, name: true } },
+      unit: { select: { id: true, name: true, type: true } },
     },
   });
   if (!membership) throw notFound('Keanggotaan tidak ditemukan.');
@@ -470,6 +481,9 @@ async function updateMembership(id, { role }, actorId) {
   const upperRole = role ? String(role).toUpperCase() : '';
   if (!VALID_MEMBER_ROLES.includes(upperRole)) {
     throw badRequest(`Peran tidak valid. Pilihan: ${VALID_MEMBER_ROLES.join(', ')}.`);
+  }
+  if (upperRole === 'PIMPINAN' && !PIMPINAN_UNIT_TYPES.includes(membership.unit.type)) {
+    throw badRequest(PIMPINAN_TYPE_MESSAGE);
   }
 
   const updated = await prisma.unitMembership.update({
@@ -522,7 +536,7 @@ async function removeMembership(id, forceInput = false, actorId) {
     where: { id },
     include: {
       user: { select: { id: true, name: true, email: true } },
-      unit: { select: { id: true, name: true } },
+      unit: { select: { id: true, name: true, type: true } },
     },
   });
   if (!membership) throw notFound('Keanggotaan tidak ditemukan.');

@@ -38,11 +38,14 @@ npm run test:browser        # Chrome/Edge headless lokal; sesudah build, BROWSER
 cd frontend && npx tsc --noEmit -p . && npm run build   # wajib lolos sebelum commit
 ```
 
-Akun demo (seed): `updater@gmail.com/updater123`, `supervisor@gmail.com/supervisor123`, `dppm@gmail.com/dppm12345678`, `dhk@gmail.com/dhk123456789`, `dbtpp@gmail.com/dbtpp1234567`, admin sistem **PM** `pm@gmail.com/pm12345678`.
+Akun demo (seed): `updater@gmail.com/updater123`, `supervisor@gmail.com/supervisor123`, `dppm@gmail.com/dppm12345678`, `dhk@gmail.com/dhk123456789`, `dbtpp@gmail.com/dbtpp1234567`, admin sistem **PM** (akses penuh) `pm@gmail.com/pm12345678`, Pimpinan DPPM `pimpinan-dppm@gmail.com/pimpinandppm123`, Pimpinan Sekretariat `pimpinan-setditjen@gmail.com/pimpinansetditjen123`.
 
 ## 3. Model akses (ringkas, detail di ARSITEKTUR.md bagian 4)
 
-- Tidak ada PIN. Akses berasal dari **keanggotaan unit** (`UnitMembership`: PIMPINAN / KOORDINATOR / ANGGOTA) dan **permission** (`UserPermission` + cakupan direktorat DPPM/DHK/DBTPP atau null = semua).
+- Tidak ada PIN. Akses berasal dari **admin sistem** (`isSystemAdmin` = akses penuh), **keanggotaan unit** (`UnitMembership`: PIMPINAN / KOORDINATOR / ANGGOTA) dan **permission** (`UserPermission` + cakupan direktorat DPPM/DHK/DBTPP atau null = semua). Penjelasan sederhana: `docs/risbang-workspace/hak-akses.md`.
+- **Semua aturan akses dihitung di satu tempat: `buildAccessContext()`** (`modules/access/access.services.js`). Jangan menulis pengecekan "if admin" atau "if pimpinan" di controller/service; baca cakupan dari `req.access`.
+- PIMPINAN hanya sah di unit DITJEN, DIREKTORAT, SEKRETARIAT, BAGIAN (`PIMPINAN_UNIT_TYPES`). Pimpinan hanya melihat; mengubah butuh izin program atau peran Koordinator.
+- To-do, Milestone, dan Update Program adalah modul terpisah dengan guard sendiri (milestone: hanya Koordinator dan admin).
 - Backend: pakai `backend/src/middlewares/access.middleware.js`:
   - `loadAccess` setelah `verifyToken`; hasil di `req.access` (lihat `buildAccessContext`).
   - `requirePermission(permission | permission[], { direktoratFrom: 'program' | 'proposal' | 'proposals' | fn, deniedMessage, notFoundMessage })`.

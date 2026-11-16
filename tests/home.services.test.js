@@ -1,6 +1,7 @@
 // Jalur E (Beranda): aturan hitung dan pembatasan cakupan /api/home di level service.
 jest.mock('../backend/src/config/prisma', () => ({
   workTask: { findMany: jest.fn() },
+  milestone: { findMany: jest.fn() },
   orgUnit: { findMany: jest.fn() },
   activityLog: { findMany: jest.fn() },
   programStageHistory: { findMany: jest.fn() },
@@ -45,6 +46,7 @@ const stage = (id, program, end, extra = {}) => ({
 beforeEach(() => {
   jest.resetAllMocks();
   prisma.workTask.findMany.mockResolvedValue([]);
+  prisma.milestone.findMany.mockResolvedValue([]);
   prisma.orgUnit.findMany.mockResolvedValue([]);
   prisma.activityLog.findMany.mockResolvedValue([]);
   prisma.programStageHistory.findMany.mockResolvedValue([]);
@@ -95,7 +97,7 @@ describe('getSummary', () => {
   });
 
   it('pengguna tanpa unit tidak membaca tugas sama sekali', async () => {
-    const result = await home.getSummary(accessFor({ isSystemAdmin: true }), { period: 'week', now: NOW });
+    const result = await home.getSummary(accessFor(), { period: 'week', now: NOW });
     expect(prisma.workTask.findMany).not.toHaveBeenCalled();
     expect(result.task_stats).toEqual({ active: 0, done: 0, late: 0, due_3_days: 0 });
     expect(result.greeting.memberships_label).toBe('');
@@ -187,7 +189,7 @@ describe('getAttention', () => {
   });
 
   it('pengguna tanpa cakupan program mendapat daftar kosong tanpa query', async () => {
-    const result = await home.getAttention(accessFor({ isSystemAdmin: true }), { now: NOW });
+    const result = await home.getAttention(accessFor(), { now: NOW });
     expect(queue.overdueStages).not.toHaveBeenCalled();
     expect(result.overdue_stages).toEqual([]);
     expect(result.totals).toEqual({ overdue_stages: 0, proposals_need_update: 0, pencairan: 0 });
@@ -195,6 +197,37 @@ describe('getAttention', () => {
 
   it('cakupan semua direktorat diterjemahkan ke tiga kode', async () => {
     await home.getAttention(accessFor({ permissions: [['PROGRAM_VIEW', null]] }), { now: NOW });
+    expect(queue.overdueStages.mock.calls[0][0]).toEqual(['DPPM', 'DHK', 'DBTPP']);
+  });
+});
+
+describe('model akses baru di Beranda', () => {
+  it('milestone tim saya: hanya unit keanggotaan, belum 100%, target <= +7 hari, terlambat dulu', async () => {
+    const access = accessFor({ memberships: [['tim-riset', 'ANGGOTA']] });
+    prisma.milestone.findMany.mockResolvedValue([
+      { id: 'm-soon', unitId: 'tim-riset', title: 'B Evaluasi', targetDate: d('2026-11-20'), unit: { name: 'Tim Riset' }, tasks: [{ status: 'SELESAI' }, { status: 'BERJALAN' }] },
+      { id: 'm-late', unitId: 'tim-riset', title: 'A Laporan', targetDate: d('2026-11-12'), unit: { name: 'Tim Riset' }, tasks: [{ status: 'BERJALAN' }] },
+      { id: 'm-done', unitId: 'tim-riset', title: 'Selesai', targetDate: d('2026-11-18'), unit: { name: 'Tim Riset' }, tasks: [{ status: 'SELESAI' }] },
+    ]);
+    const result = await home.getMyWork(access, { period: 'week', now: NOW });
+    expect(result.milestones.map((m) => m.id)).toEqual(['m-late', 'm-soon']);
+    expect(result.milestones[0]).toMatchObject({ is_late: true, days_left: -4, progress: { total: 1, done: 0, percent: 0 } });
+    expect(result.milestones[1]).toMatchObject({ is_late: false, days_left: 4, progress: { total: 2, done: 1, percent: 50 } });
+    expect(result.totals.milestones).toBe(2);
+    const { where } = prisma.milestone.findMany.mock.calls[0][0];
+    expect(where.unitId.in).toEqual(['tim-riset']);
+    expect(where.targetDate.lte).toEqual(d('2026-11-23'));
+    // Tiga blok terpisah, tidak digabung.
+    expect(Object.keys(result)).toEqual(expect.arrayContaining(['team_tasks', 'milestones', 'program_updates']));
+  });
+
+  it('pimpinan tidak mendapat blok milestone dari unit di bawahnya (bukan tim saya)', async () => {
+    await home.getMyWork(accessFor({ memberships: [['dppm', 'PIMPINAN']] }), { period: 'week', now: NOW });
+    expect(prisma.milestone.findMany).not.toHaveBeenCalled();
+  });
+
+  it('admin sistem: perhatian program memakai semua direktorat', async () => {
+    await home.getAttention(accessFor({ isSystemAdmin: true }), { now: NOW });
     expect(queue.overdueStages.mock.calls[0][0]).toEqual(['DPPM', 'DHK', 'DBTPP']);
   });
 });
@@ -216,7 +249,7 @@ describe('getActivity', () => {
   });
 
   it('tanpa unit dan tanpa cakupan program: tidak ada query, hasil kosong', async () => {
-    const result = await home.getActivity(accessFor({ isSystemAdmin: true }), {});
+    const result = await home.getActivity(accessFor(), {});
     expect(prisma.activityLog.findMany).not.toHaveBeenCalled();
     expect(prisma.programStageHistory.findMany).not.toHaveBeenCalled();
     expect(result).toEqual([]);
