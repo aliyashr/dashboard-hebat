@@ -2,15 +2,16 @@ import React from 'react';
 import { TableStateRow } from '../../../components/ui/TableStateRow';
 import type { ProgramListItem } from '../../../types/api';
 import { ProgramTableRow } from './ProgramTableRow';
+import type { ProgramQueueCountsByProgram } from '../../../types/programQueue';
 
 const COLUMNS: { label: string; className?: string }[] = [
-  { label: 'No', className: 'w-12 text-center' },
-  { label: 'Nama Program' },
+  { label: 'Nama Program', className: 'min-w-[240px]' },
   { label: 'Direktorat' },
   { label: 'Sumber Dana' },
-  { label: 'Total Anggaran', className: 'whitespace-nowrap' },
-  { label: 'Status' },
-  { label: 'Progress', className: 'w-28' },
+  { label: 'Tahap Aktif', className: 'min-w-[180px]' },
+  { label: 'Fase' },
+  { label: 'Serapan' },
+  { label: 'Update Jatuh Tempo', className: 'min-w-[150px]' },
   { label: 'Aksi', className: 'text-center' },
 ];
 
@@ -20,8 +21,10 @@ export const ProgramTable: React.FC<{
   error: unknown;
   onRetry: () => void;
   onOpen: (program: ProgramListItem) => void;
-}> = ({ programs, isLoading, error, onRetry, onOpen }) => {
-  const visiblePrograms = programs.slice(0, 20);
+  onPreview?: (program: ProgramListItem) => void;
+  queueCounts?: ProgramQueueCountsByProgram | null;
+}> = ({ programs, isLoading, error, onRetry, onOpen, onPreview, queueCounts }) => {
+  const visiblePrograms = programs;
   const stateRow = (
     <TableStateRow
       colSpan={COLUMNS.length}
@@ -60,6 +63,8 @@ export const ProgramTable: React.FC<{
                     program={prog}
                     index={index}
                     onOpen={onOpen}
+                    onPreview={onPreview}
+                    queueCounts={queueCounts?.[prog.id]}
                   />
                 ))
               : stateRow}

@@ -11,6 +11,7 @@ import { ProgramActionsPanel, type ProgramActionTabId } from '../program-forms';
 import { ProgramsPage } from './ProgramsPage';
 import { ProposalsPage } from '../proposals/ProposalsPage';
 import type { ProgramScopeKey } from '../../types/access';
+import { useRefreshProgramIndicators } from './hooks/useProgramRead';
 
 const TITLE = (
   <>
@@ -26,6 +27,7 @@ const ACTIONS: { id: ProgramActionTabId; label: string; icon: React.ElementType;
 ];
 
 export const ProgramProposalPage: React.FC = () => {
+  useRefreshProgramIndicators();
   const [searchParams, setSearchParams] = useSearchParams();
   const { can } = useAccess();
   const tab = searchParams.get('tab') === 'proposal' ? 'proposal' : 'program';

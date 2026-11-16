@@ -7,6 +7,8 @@ import type {
   ProgramStatus,
   ProgramStatusApi,
   ProgramSummary,
+  ProgramDocuments,
+  ProgramHistoryEntry,
 } from '../types/api';
 
 const STATUS_MAP: Record<ProgramStatusApi, ProgramStatus> = {
@@ -25,6 +27,7 @@ export interface ProgramFilters {
   sumber_dana?: string;
   /** PERUMUSAN | PELAKSANAAN | SELESAI */
   status?: string;
+  tahun_anggaran?: string | number;
 }
 
 export async function fetchProgramSummary(): Promise<ProgramSummary> {
@@ -45,4 +48,14 @@ export async function fetchProgramDetail(id: string): Promise<ProgramDetail> {
 export async function fetchProgramStages(id: string): Promise<ProgramStage[]> {
   const { data } = await api.get<ProgramStage[]>(`/programs/${id}/stages`);
   return data;
+}
+
+export async function fetchProgramDocuments(id: string): Promise<ProgramDocuments> {
+  const { data } = await api.get<{ data: ProgramDocuments }>(`/programs/${id}/documents`);
+  return data.data;
+}
+
+export async function fetchProgramHistory(id: string): Promise<ProgramHistoryEntry[]> {
+  const { data } = await api.get<{ data: ProgramHistoryEntry[] }>(`/programs/${id}/history`);
+  return data.data;
 }

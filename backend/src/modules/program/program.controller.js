@@ -1,5 +1,6 @@
 // File: program.controller.js
 const programService = require('./program.services');
+const readService = require('./program.read.services');
 const { programViewFilter } = require('../../middlewares/access.middleware');
 
 // 1. GET /api/programs/summary
@@ -20,14 +21,14 @@ async function getSummary(req, res) {
 // 2. GET /api/programs
 async function getProgramsList(req, res) {
   try {
-    const { search, direktorat, status, sumber_dana, sumberDana, tahunAnggaran } = req.query;
+    const { search, direktorat, status, sumber_dana, sumberDana, tahunAnggaran, tahun_anggaran } = req.query;
     const list = await programService.getProgramsList({
       search,
       direktorat,
       status,
       sumber_dana,
       sumberDana,
-      tahunAnggaran,
+      tahunAnggaran: tahun_anggaran || tahunAnggaran,
       operatorDirektorat: programViewFilter(req),
     });
     return res.status(200).json(list);
@@ -72,4 +73,12 @@ module.exports = {
   getProgramsList,
   getProgramDetail,
   getProgramStages,
+  getProgramDocuments: async (req, res, next) => {
+    try { return res.json({ data: await readService.getProgramDocuments(req.params.id, programViewFilter(req)) }); }
+    catch (error) { return next(error); }
+  },
+  getProgramHistory: async (req, res, next) => {
+    try { return res.json({ data: await readService.getProgramHistory(req.params.id, programViewFilter(req)) }); }
+    catch (error) { return next(error); }
+  },
 };

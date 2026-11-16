@@ -7,6 +7,7 @@ export interface ProgramFilterState {
   direktorat: string;
   sumberDana: string;
   status: string;
+  tahun: string;
 }
 
 const selectClass = (active: boolean) =>
@@ -26,7 +27,8 @@ export const ProgramFilters: React.FC<{
   direktoratOptions: string[];
   shownCount: number;
   totalCount: number;
-}> = ({ value, onChange, direktoratOptions, shownCount, totalCount }) => {
+  yearOptions?: number[];
+}> = ({ value, onChange, direktoratOptions, shownCount, totalCount, yearOptions = [] }) => {
   const activeFilters: ActiveFilterChip[] = [
     ...(value.search.trim() ? [{ key: 'search', label: `Cari: ${value.search.trim()}` }] : []),
     ...(value.direktorat !== 'ALL' ? [{ key: 'direktorat', label: value.direktorat }] : []),
@@ -34,6 +36,7 @@ export const ProgramFilters: React.FC<{
       ? [{ key: 'status', label: PROGRAM_STATUS_LABELS[value.status] ?? value.status }]
       : []),
     ...(value.sumberDana !== 'ALL' ? [{ key: 'sumberDana', label: value.sumberDana }] : []),
+    ...(value.tahun !== 'ALL' ? [{ key: 'tahun', label: `Tahun: ${value.tahun}` }] : []),
   ];
 
   const removeFilter = (key: string) => {
@@ -41,6 +44,7 @@ export const ProgramFilters: React.FC<{
     if (key === 'direktorat') onChange({ direktorat: 'ALL' });
     if (key === 'status') onChange({ status: 'ALL' });
     if (key === 'sumberDana') onChange({ sumberDana: 'ALL' });
+    if (key === 'tahun') onChange({ tahun: 'ALL' });
   };
 
   return (
@@ -59,12 +63,13 @@ export const ProgramFilters: React.FC<{
       </div>
 
       <select
+        aria-label="Filter direktorat program"
         value={value.direktorat}
         onChange={(e) => onChange({ direktorat: e.target.value })}
         className={`${selectClass(value.direktorat !== 'ALL')} w-full sm:w-auto`}
       >
         <option value="ALL">Semua Direktorat</option>
-        {direktoratOptions.map((dir) => (
+        {direktoratOptions.filter((dir) => ['DPPM', 'DHK', 'DBTPP'].includes(dir)).map((dir) => (
           <option key={dir} value={dir}>
             {dir}
           </option>
@@ -79,10 +84,14 @@ export const ProgramFilters: React.FC<{
       </select>
 
       <select value={value.status} onChange={(e) => onChange({ status: e.target.value })} className={selectClass(value.status !== 'ALL')}>
-        <option value="ALL">Semua Status</option>
+        <option value="ALL">Semua Fase</option>
         <option value="PERUMUSAN">Perumusan</option>
         <option value="PELAKSANAAN">Pelaksanaan</option>
         <option value="SELESAI">Selesai</option>
+      </select>
+      <select aria-label="Filter tahun program" value={value.tahun} onChange={(event) => onChange({ tahun: event.target.value })} className={selectClass(value.tahun !== 'ALL')}>
+        <option value="ALL">Semua Tahun</option>
+        {yearOptions.map((year) => <option key={year} value={year}>{year}</option>)}
       </select>
     </div>
 
@@ -93,7 +102,7 @@ export const ProgramFilters: React.FC<{
     <ActiveFilterChips
       filters={activeFilters}
       onRemove={removeFilter}
-      onClearAll={() => onChange({ search: '', direktorat: 'ALL', sumberDana: 'ALL', status: 'ALL' })}
+      onClearAll={() => onChange({ search: '', direktorat: 'ALL', sumberDana: 'ALL', status: 'ALL', tahun: 'ALL' })}
     />
   </div>
   );

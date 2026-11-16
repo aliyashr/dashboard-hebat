@@ -22,6 +22,8 @@ export interface ProgramSummary {
 }
 
 export interface ProgramListItem {
+  total_realisasi?: number;
+  serapan_percent?: number;
   id: string;
   nama_program: string;
   direktorat: string;
@@ -39,6 +41,8 @@ export interface ProgramListItem {
 }
 
 export interface ProgramDetail {
+  total_realisasi?: number;
+  serapan_percent?: number;
   id: string;
   nama_program: string;
   direktorat: string;
@@ -71,6 +75,19 @@ export interface ProgramStage {
   status: string;
   is_overdue: boolean;
   attached_document: { id: string; file_name: string; url: string; uploaded_at: string } | null;
+}
+
+export interface ProgramDocuments {
+  stage_documents: { id: string; schedule_id: string; stage_no: number; stage_name: string; file_name: string; file_url: string; updated_at: string }[];
+  program_documents: { type: string; status: string; file_url: string | null; updated_at: string }[];
+}
+
+export interface ProgramHistoryEntry {
+  kind: 'STAGE_MOVE' | 'REVISION' | 'IMPORT' | 'ARCHIVE' | 'ACTIVITY';
+  at: string;
+  actor: { id: string; name: string } | null;
+  summary: string;
+  reason: string | null;
 }
 
 export interface PencairanInfo {

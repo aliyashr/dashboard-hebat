@@ -19,6 +19,10 @@ import {
 } from './components/ProgramFilters';
 import { ProgramSummaryCards } from './components/ProgramSummaryCards';
 import { ProgramTable } from './components/ProgramTable';
+import { ProgramDetailModal, type ProgramDetailTab } from './components/detail/ProgramDetailModal';
+import { AdminNotification, useNotification, useArchiveProgram } from '../program-forms';
+import { useProgramQueueIndicators } from './hooks/useProgramRead';
+import { getErrorMessage } from '../../lib/api';
 
 import {
   buildBudgetStats,
@@ -30,11 +34,16 @@ const INITIAL_FILTERS: ProgramFilterState = {
   direktorat: 'ALL',
   sumberDana: 'ALL',
   status: 'ALL',
+  tahun: 'ALL',
 };
 
 export const ProgramsPage: React.FC = () => {
   const { scope } = useAccess();
   const navigate = useNavigate();
+  const [preview, setPreview] = useState<ProgramListItem | null>(null);
+  const [previewTab, setPreviewTab] = useState<ProgramDetailTab>('timeline');
+  const { notification, notify, dismiss } = useNotification();
+  const archive = useArchiveProgram();
 
   const viewScope = scope('view');
   const operatorDirektorat = viewScope !== 'ALL' && viewScope?.length === 1 ? viewScope[0] : null;
@@ -71,6 +80,7 @@ export const ProgramsPage: React.FC = () => {
     direktorat: filters.direktorat,
     sumber_dana: filters.sumberDana,
     status: filters.status,
+    tahun_anggaran: filters.tahun === 'ALL' ? undefined : filters.tahun,
   });
 
   const summary =
@@ -87,18 +97,13 @@ export const ProgramsPage: React.FC = () => {
 
   const visibleFilteredPrograms =
     filteredPrograms;
+  const queue = useProgramQueueIndicators(visibleFilteredPrograms.map((program) => program.id));
+  const years = useMemo(() => [...new Set(programs.map((program) => program.tahun_pelaksanaan))].sort((a, b) => b - a), [programs]);
 
   const direktoratOptions = useMemo(
     () =>
-      Array.from(
-        new Set(
-          programs.map(
-            (program) =>
-              program.direktorat,
-          ),
-        ),
-      ).sort(),
-    [programs],
+      ['DPPM', 'DHK', 'DBTPP'].filter((dir) => viewScope === 'ALL' || viewScope?.includes(dir as never)),
+    [viewScope],
   );
 
   const budgetStats = useMemo(
@@ -148,6 +153,7 @@ export const ProgramsPage: React.FC = () => {
 
   return (
     <DashboardLayout>
+      {notification && <AdminNotification notification={notification} onDismiss={dismiss} />}
       {/* =====================================================
           1. KARTU METRIK & WIDGET
       ====================================================== */}
@@ -267,6 +273,7 @@ export const ProgramsPage: React.FC = () => {
           totalCount={
             visiblePrograms.length
           }
+          yearOptions={years}
         />
 
         <div className="font-scale-up">
@@ -284,9 +291,16 @@ export const ProgramsPage: React.FC = () => {
               filteredQuery.refetch()
             }
             onOpen={openProgram}
+            onPreview={(program) => { setPreviewTab('timeline'); setPreview(program); }}
+            queueCounts={queue.data}
           />
         </div>
       </section>
+      {preview && <ProgramDetailModal program={preview} tab={previewTab} onTabChange={setPreviewTab} onClose={() => setPreview(null)}
+        notify={notify} isDeleting={archive.isPending} onDelete={() => archive.mutate(preview.id, {
+          onSuccess: () => { setPreview(null); notify('success', 'Program berhasil diarsipkan.'); },
+          onError: (error) => notify('error', getErrorMessage(error)),
+        })} />}
     </DashboardLayout>
   );
 };

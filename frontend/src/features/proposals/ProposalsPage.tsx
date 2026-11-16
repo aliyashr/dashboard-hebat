@@ -12,8 +12,7 @@ import { ProposalTable } from './components/ProposalTable';
 import { StageStatusCard } from './components/StageStatusCard';
 import { ProposalDetailModal } from './components/detail/ProposalDetailModal';
 import { PAGE_SIZE } from './lib/proposalStyles';
-import { AdminNotification } from '../program-forms/components/AdminNotification';
-import { useNotification } from '../program-forms/hooks/useNotification';
+import { AdminNotification, useNotification } from '../program-forms';
 import { useArchiveProposal } from './useArchiveProposal';
 import { getErrorMessage } from '../../lib/api';
 

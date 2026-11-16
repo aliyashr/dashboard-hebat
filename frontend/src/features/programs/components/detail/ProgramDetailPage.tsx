@@ -13,6 +13,7 @@ import {
 import {
   useNavigate,
   useParams,
+  useSearchParams,
 } from 'react-router-dom';
 
 import { DashboardLayout } from '../../../../components/layout/DashboardLayout';
@@ -42,8 +43,7 @@ import type {
   TahapPencairan,
 } from '../../../../types/api';
 
-import { AdminNotification } from '../../../program-forms/components/AdminNotification';
-import { useNotification } from '../../../program-forms/hooks/useNotification';
+import { AdminNotification, useNotification } from '../../../program-forms';
 
 import { useArchiveProgram } from '../../../program-forms';
 
@@ -51,11 +51,13 @@ import { ProgramEditModal as EditProgramModal } from '../../../program-forms';
 import { ProgramProposalsTab } from './ProgramProposalsTab';
 import { ProgramTimelineTab } from './ProgramTimelineTab';
 import { ProgramStatusBadge } from '../ProgramStatusBadge';
+import { ProgramDocumentsTab } from './ProgramDocumentsTab';
+import { ProgramHistoryTab } from './ProgramHistoryTab';
+import { ProgramProposalSummary } from './ProgramProposalSummary';
+import { ProgramScopedActions } from './ProgramScopedActions';
+import { useRefreshProgramIndicators } from '../../hooks/useProgramRead';
 
-type ProgramDetailTab =
-  | 'information'
-  | 'timeline'
-  | 'proposals';
+type ProgramDetailTab = 'timeline' | 'proposal' | 'dokumen' | 'riwayat';
 
 /* =========================================================
    UI HELPERS & BADGES
@@ -162,7 +164,16 @@ export const ProgramDetailPage: React.FC = () => {
   const { notification, notify, dismiss } = useNotification();
   const archiveMutation = useArchiveProgram();
 
-  const [activeTab, setActiveTab] = useState<ProgramDetailTab>('information');
+  useRefreshProgramIndicators();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const activeTab: ProgramDetailTab = requestedTab === 'proposal' || requestedTab === 'proposals' ? 'proposal'
+    : requestedTab === 'dokumen' || requestedTab === 'riwayat' ? requestedTab : 'timeline';
+  const setActiveTab = (tab: ProgramDetailTab) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', tab);
+    setSearchParams(next);
+  };
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [releaseOpen, setReleaseOpen] = useState(false);
@@ -473,66 +484,29 @@ export const ProgramDetailPage: React.FC = () => {
             )}
           </div>
 
+          <dl className="relative mt-5 grid gap-3 text-sm sm:grid-cols-3">
+            <div><dt className="text-xs text-blue-100">Pemilik / Tahun</dt><dd className="mt-1 font-bold">{program.direktorat} / {program.tahun_pelaksanaan}</dd></div>
+            <div><dt className="text-xs text-blue-100">Pagu</dt><dd className="mt-1 font-bold">{program.pagu === null ? 'Belum ditetapkan' : formatRupiah(program.pagu)}</dd></div>
+            <div><dt className="text-xs text-blue-100">Realisasi</dt><dd className="mt-1 font-bold">{formatRupiah(program.total_realisasi ?? totalDanaCair)} / {program.serapan_percent ?? 0}%</dd></div>
+          </dl>
           {/* Embedded Tabs */}
           <div className="relative mt-6 border-t border-white/15">
             <nav className="flex gap-6 overflow-x-auto text-sm" aria-label="Program tabs">
-              {/* Tab Informasi */}
-              <button
-                type="button"
-                onClick={() => setActiveTab('information')}
-                className={`inline-flex items-center gap-2 border-b-2 py-3.5 text-sm font-bold transition ${
-                  activeTab === 'information'
-                    ? 'border-amber-400 text-white'
-                    : 'border-transparent text-white/70 hover:text-white'
-                }`}
-              >
-                <Info className="h-4 w-4" />
-                Informasi
-              </button>
-
-              {/* Tab Tahapan */}
-              <button
-                type="button"
-                onClick={() => setActiveTab('timeline')}
-                className={`inline-flex items-center gap-2 border-b-2 py-3.5 text-sm font-bold transition ${
-                  activeTab === 'timeline'
-                    ? 'border-amber-400 text-white'
-                    : 'border-transparent text-white/70 hover:text-white'
-                }`}
-              >
-                <Clock className="h-4 w-4" />
-                <span>Tahapan</span>
-                <span className="rounded-full bg-blue-900/60 px-2 py-0.5 text-xs font-semibold text-blue-200">
-                  {stages.length}
-                </span>
-              </button>
-
-              {/* Tab Proposal */}
-              {canViewProposals && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('proposals')}
-                  className={`inline-flex items-center gap-2 border-b-2 py-3.5 text-sm font-bold transition ${
-                    activeTab === 'proposals'
-                      ? 'border-amber-400 text-white'
-                      : 'border-transparent text-white/70 hover:text-white'
-                  }`}
-                >
-                  <FileText className="h-4 w-4" />
-                  <span>Proposal</span>
-                  <span className="rounded-full bg-blue-900/60 px-2 py-0.5 text-xs font-semibold text-blue-200">
-                    {program.total_proposal_count}
-                  </span>
-                </button>
-              )}
+              {([
+                ['timeline', 'Timeline'], ['proposal', `Proposal (${program.total_proposal_count})`],
+                ['dokumen', 'Dokumen'], ['riwayat', 'Riwayat'],
+              ] as const).map(([key, label]) => <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined}
+                onClick={() => setActiveTab(key)} className={`whitespace-nowrap border-b-2 py-3.5 text-sm font-bold transition ${activeTab === key ? 'border-amber-400 text-white' : 'border-transparent text-white/70 hover:text-white'}`}>{label}</button>)}
             </nav>
           </div>
         </header>
+        <ProgramScopedActions programId={program.id} direktorat={program.direktorat} />
 
         {/* =================================================
             TAB CONTENT: INFORMASI
         ================================================== */}
-        {activeTab === 'information' && (
+        <details className="rounded-2xl border border-slate-200 bg-white p-4">
+          <summary className="cursor-pointer text-sm font-bold text-slate-700">Informasi program, ringkasan dana, dan status pencairan</summary>
           <div className="space-y-5">
             {/* Card: Informasi Program */}
             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -776,25 +750,31 @@ export const ProgramDetailPage: React.FC = () => {
               </section>
             </div>
           </div>
-        )}
+        </details>
 
         {/* =================================================
             TAB CONTENT: TAHAPAN
         ================================================== */}
         {activeTab === 'timeline' && (
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <ProgramTimelineTab program={programListItem} />
+            <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
+              <ProgramTimelineTab program={programListItem} />
+              <ProgramProposalSummary programId={program.id} direktorat={program.direktorat} />
+            </div>
           </section>
         )}
 
         {/* =================================================
             TAB CONTENT: PROPOSAL
         ================================================== */}
-        {activeTab === 'proposals' && canViewProposals && (
+        {activeTab === 'proposal' && canViewProposals && (
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <ProgramProposalsTab program={programListItem} />
           </section>
         )}
+
+        {activeTab === 'dokumen' && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><ProgramDocumentsTab programId={program.id} /></section>}
+        {activeTab === 'riwayat' && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><ProgramHistoryTab programId={program.id} /></section>}
 
         {/* =================================================
             MODALS
