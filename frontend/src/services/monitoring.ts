@@ -1,8 +1,9 @@
-// Pemanggilan /api/monitoring (Jalur F, ARSITEKTUR.md 5.7). Endpoint menjawab 501 sampai Jalur F selesai.
+// Pemanggilan baca /api/monitoring (Jalur F, ARSITEKTUR.md 5.7).
 import { api } from '../lib/api';
 import { cleanParams } from '../lib/query';
 import type {
   MonitoringAttentionKind,
+  MonitoringAttentionItem,
   MonitoringOverview,
   MonitoringParams,
   MonitoringScope,
@@ -20,7 +21,7 @@ export async function fetchMonitoringOverview(params: MonitoringParams = {}): Pr
   return data.data;
 }
 
-export async function fetchMonitoringAttention(kind: MonitoringAttentionKind, params: MonitoringParams = {}): Promise<unknown[]> {
+export async function fetchMonitoringAttention(kind: MonitoringAttentionKind, params: MonitoringParams = {}): Promise<MonitoringAttentionItem[]> {
   const { data } = await api.get(`/monitoring/attention/${kind}`, { params: cleanParams({ ...params }) });
   return data.data;
 }
