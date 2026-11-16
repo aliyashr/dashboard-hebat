@@ -1,6 +1,14 @@
 // Hook TanStack Query /api/workspace (milik Jalur A). Mutasi ditambahkan Jalur A di file ini.
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  archiveLink,
+  archiveLinkGroup,
+  archiveMilestone,
+  archiveTask,
+  createLink,
+  createLinkGroup,
+  createMilestone,
+  createTask,
   fetchCalendar,
   fetchLinks,
   fetchMilestones,
@@ -9,8 +17,20 @@ import {
   fetchUnitHeader,
   fetchUnitMembers,
   fetchWorkspaceUnits,
+  reorderLinks,
+  reorderTasks,
+  updateLink,
+  updateLinkGroup,
+  updateMilestone,
+  updateTask,
 } from '../../services/workspace';
-import type { TaskListParams } from '../../types/workspace';
+import type {
+  LinkGroupInput,
+  LinkInput,
+  MilestoneInput,
+  TaskListParams,
+  TaskPatch,
+} from '../../types/workspace';
 
 export const workspaceKeys = {
   all: ['workspace'] as const,
@@ -67,3 +87,55 @@ export function useInvalidateWorkspace() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: workspaceKeys.all });
 }
+
+function useWorkspaceMutation<TData, TVariables>(mutationFn: (variables: TVariables) => Promise<TData>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: workspaceKeys.all }),
+  });
+}
+
+export const useCreateTask = () =>
+  useWorkspaceMutation(({ unitId, input }: { unitId: string; input: Parameters<typeof createTask>[1] }) => createTask(unitId, input));
+
+export const useUpdateTask = () =>
+  useWorkspaceMutation(({ taskId, patch }: { taskId: string; patch: TaskPatch }) => updateTask(taskId, patch));
+
+export const useArchiveTask = () =>
+  useWorkspaceMutation((taskId: string) => archiveTask(taskId));
+
+export const useReorderTasks = () =>
+  useWorkspaceMutation(({ unitId, taskIds }: { unitId: string; taskIds: string[] }) => reorderTasks(unitId, taskIds));
+
+export const useCreateMilestone = () =>
+  useWorkspaceMutation(({ unitId, input }: { unitId: string; input: MilestoneInput }) => createMilestone(unitId, input));
+
+export const useUpdateMilestone = () =>
+  useWorkspaceMutation(({ id, patch }: { id: string; patch: Partial<MilestoneInput> }) => updateMilestone(id, patch));
+
+export const useArchiveMilestone = () =>
+  useWorkspaceMutation((id: string) => archiveMilestone(id));
+
+export const useCreateLinkGroup = () =>
+  useWorkspaceMutation(({ unitId, input }: { unitId: string; input: LinkGroupInput }) => createLinkGroup(unitId, input));
+
+export const useUpdateLinkGroup = () =>
+  useWorkspaceMutation(({ id, patch }: { id: string; patch: Partial<LinkGroupInput> }) => updateLinkGroup(id, patch));
+
+export const useArchiveLinkGroup = () =>
+  useWorkspaceMutation((id: string) => archiveLinkGroup(id));
+
+export const useCreateLink = () =>
+  useWorkspaceMutation(({ unitId, input }: { unitId: string; input: LinkInput }) => createLink(unitId, input));
+
+export const useUpdateLink = () =>
+  useWorkspaceMutation(({ id, patch }: { id: string; patch: Partial<LinkInput> }) => updateLink(id, patch));
+
+export const useArchiveLink = () =>
+  useWorkspaceMutation((id: string) => archiveLink(id));
+
+export const useReorderLinks = () =>
+  useWorkspaceMutation(({ unitId, linkIds, groupId }: { unitId: string; linkIds: string[]; groupId?: string | null }) =>
+    reorderLinks(unitId, linkIds, groupId),
+  );

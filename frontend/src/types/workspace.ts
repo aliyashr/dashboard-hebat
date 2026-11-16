@@ -101,6 +101,7 @@ export interface TaskInput {
   supporterUserIds?: string[];
   dueDate?: ISODate | null;
   milestoneId?: string | null;
+  status?: WorkTaskStatus;
 }
 
 export type TaskPatch = Partial<TaskInput & { status: WorkTaskStatus }>;
