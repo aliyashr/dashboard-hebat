@@ -5,32 +5,60 @@
 const express = require('express');
 const router = express.Router();
 const { verifyToken } = require('../../middlewares/auth.middleware');
-const { loadAccess } = require('../../middlewares/access.middleware');
+const { loadAccess, requireUnitAccess } = require('../../middlewares/access.middleware');
+const prisma = require('../../config/prisma');
 const controller = require('./workspace.controller');
 
 router.use(verifyToken, loadAccess);
 
 router.get('/units', controller.listUnits);
-router.get('/units/:unitId', controller.getUnit);
-router.get('/units/:unitId/members', controller.listUnitMembers);
-router.get('/units/:unitId/tasks', controller.listTasks);
-router.post('/units/:unitId/tasks', controller.createTask);
-router.put('/units/:unitId/tasks/order', controller.reorderTasks);
-router.get('/tasks/:taskId', controller.getTask);
-router.patch('/tasks/:taskId', controller.updateTask);
-router.delete('/tasks/:taskId', controller.archiveTask);
-router.get('/units/:unitId/milestones', controller.listMilestones);
-router.post('/units/:unitId/milestones', controller.createMilestone);
-router.patch('/milestones/:id', controller.updateMilestone);
-router.delete('/milestones/:id', controller.archiveMilestone);
-router.get('/units/:unitId/calendar', controller.getCalendar);
-router.get('/units/:unitId/links', controller.listLinks);
-router.post('/units/:unitId/link-groups', controller.createLinkGroup);
-router.patch('/link-groups/:id', controller.updateLinkGroup);
-router.delete('/link-groups/:id', controller.archiveLinkGroup);
-router.post('/units/:unitId/links', controller.createLink);
-router.patch('/links/:id', controller.updateLink);
-router.delete('/links/:id', controller.archiveLink);
-router.put('/units/:unitId/links/order', controller.reorderLinks);
+const viewUnit = requireUnitAccess('view');
+const memberUnit = requireUnitAccess('member');
+const taskUnit = requireUnitAccess('view', {
+  unitFrom: async (req) => (await prisma.workTask.findFirst({
+    where: { id: req.params.taskId, archivedAt: null },
+    select: { unitId: true },
+  }))?.unitId,
+});
+const milestoneUnit = requireUnitAccess('view', {
+  unitFrom: async (req) => (await prisma.milestone.findFirst({
+    where: { id: req.params.id, archivedAt: null },
+    select: { unitId: true },
+  }))?.unitId,
+});
+const groupUnit = requireUnitAccess('view', {
+  unitFrom: async (req) => (await prisma.workLinkGroup.findFirst({
+    where: { id: req.params.id, archivedAt: null },
+    select: { unitId: true },
+  }))?.unitId,
+});
+const linkUnit = requireUnitAccess('view', {
+  unitFrom: async (req) => (await prisma.workLink.findFirst({
+    where: { id: req.params.id, archivedAt: null },
+    select: { unitId: true },
+  }))?.unitId,
+});
+
+router.get('/units/:unitId', viewUnit, controller.getUnit);
+router.get('/units/:unitId/members', viewUnit, controller.listUnitMembers);
+router.get('/units/:unitId/tasks', viewUnit, controller.listTasks);
+router.post('/units/:unitId/tasks', viewUnit, controller.createTask);
+router.put('/units/:unitId/tasks/order', memberUnit, controller.reorderTasks);
+router.get('/tasks/:taskId', taskUnit, controller.getTask);
+router.patch('/tasks/:taskId', taskUnit, controller.updateTask);
+router.delete('/tasks/:taskId', taskUnit, controller.archiveTask);
+router.get('/units/:unitId/milestones', viewUnit, controller.listMilestones);
+router.post('/units/:unitId/milestones', viewUnit, controller.createMilestone);
+router.patch('/milestones/:id', milestoneUnit, controller.updateMilestone);
+router.delete('/milestones/:id', milestoneUnit, controller.archiveMilestone);
+router.get('/units/:unitId/calendar', viewUnit, controller.getCalendar);
+router.get('/units/:unitId/links', viewUnit, controller.listLinks);
+router.post('/units/:unitId/link-groups', viewUnit, controller.createLinkGroup);
+router.patch('/link-groups/:id', groupUnit, controller.updateLinkGroup);
+router.delete('/link-groups/:id', groupUnit, controller.archiveLinkGroup);
+router.post('/units/:unitId/links', viewUnit, controller.createLink);
+router.patch('/links/:id', linkUnit, controller.updateLink);
+router.delete('/links/:id', linkUnit, controller.archiveLink);
+router.put('/units/:unitId/links/order', memberUnit, controller.reorderLinks);
 
 module.exports = router;

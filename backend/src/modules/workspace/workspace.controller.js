@@ -1,29 +1,15 @@
-// File: workspace.controller.js
-// Milik Jalur A (Kerja Tim). Stub Tahap 0: setiap handler menjawab 501 sampai diimplementasikan.
-// Konvensi respons (ARSITEKTUR.md 5.1): { data }, { data, meta }, mutasi { message, data }, error { message }.
-const { notImplemented } = require('../../lib/notImplemented');
-
+const service = require('./workspace.services');
+const run = (fn, status = 200, message = 'Berhasil.') => async (req, res, next) => {
+  try { const data = await fn(req); return res.status(status).json(status === 200 ? { data } : { message, data }); }
+  catch (error) { return next(error); }
+};
+const a = (r) => r.access;
 module.exports = {
-  listUnits: notImplemented('workspace.listUnits'),
-  getUnit: notImplemented('workspace.getUnit'),
-  listUnitMembers: notImplemented('workspace.listUnitMembers'),
-  listTasks: notImplemented('workspace.listTasks'),
-  createTask: notImplemented('workspace.createTask'),
-  reorderTasks: notImplemented('workspace.reorderTasks'),
-  getTask: notImplemented('workspace.getTask'),
-  updateTask: notImplemented('workspace.updateTask'),
-  archiveTask: notImplemented('workspace.archiveTask'),
-  listMilestones: notImplemented('workspace.listMilestones'),
-  createMilestone: notImplemented('workspace.createMilestone'),
-  updateMilestone: notImplemented('workspace.updateMilestone'),
-  archiveMilestone: notImplemented('workspace.archiveMilestone'),
-  getCalendar: notImplemented('workspace.getCalendar'),
-  listLinks: notImplemented('workspace.listLinks'),
-  createLinkGroup: notImplemented('workspace.createLinkGroup'),
-  updateLinkGroup: notImplemented('workspace.updateLinkGroup'),
-  archiveLinkGroup: notImplemented('workspace.archiveLinkGroup'),
-  createLink: notImplemented('workspace.createLink'),
-  updateLink: notImplemented('workspace.updateLink'),
-  archiveLink: notImplemented('workspace.archiveLink'),
-  reorderLinks: notImplemented('workspace.reorderLinks'),
+  listUnits:run(r=>service.listUnits(a(r),r.query.search)),getUnit:run(r=>service.getUnitHeader(r.params.unitId,a(r))),listUnitMembers:run(r=>service.listMembers(r.params.unitId,a(r))),
+  listTasks:async (req,res,next)=>{try{return res.json(await service.listTasks(req.params.unitId,a(req),req.query));}catch(error){return next(error);}},
+  createTask:run(r=>service.createTask(r.params.unitId,a(r),r.body),201,'Tugas berhasil dibuat.'),reorderTasks:run(r=>service.reorderTasks(r.params.unitId,a(r),r.body.taskIds)),
+  getTask:run(r=>service.getTask(r.params.taskId,a(r))),updateTask:run(r=>service.updateTask(r.params.taskId,a(r),r.body)),archiveTask:run(r=>service.archiveTask(r.params.taskId,a(r))),
+  listMilestones:run(r=>service.listMilestones(r.params.unitId,a(r),r.query.include_archived==='true')),createMilestone:run(r=>service.createMilestone(r.params.unitId,a(r),r.body),201,'Milestone berhasil dibuat.'),updateMilestone:run(r=>service.updateMilestone(r.params.id,a(r),r.body)),archiveMilestone:run(r=>service.archiveMilestone(r.params.id,a(r))),
+  getCalendar:run(r=>service.getCalendar(r.params.unitId,a(r),r.query)),listLinks:run(r=>service.listLinks(r.params.unitId,a(r))),createLinkGroup:run(r=>service.createLinkGroup(r.params.unitId,a(r),r.body),201,'Grup tautan berhasil dibuat.'),updateLinkGroup:run(r=>service.updateLinkGroup(r.params.id,a(r),r.body)),archiveLinkGroup:run(r=>service.archiveLinkGroup(r.params.id)),
+  createLink:run(r=>service.createLink(r.params.unitId,a(r),r.body),201,'Tautan berhasil dibuat.'),updateLink:run(r=>service.updateLink(r.params.id,a(r),r.body)),archiveLink:run(r=>service.archiveLink(r.params.id,a(r))),reorderLinks:run(r=>service.reorderLinks(r.params.unitId,a(r),r.body.linkIds,r.body.groupId)),
 };
