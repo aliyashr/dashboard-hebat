@@ -1,5 +1,5 @@
 // Hook TanStack Query /api/home (milik Jalur E).
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { fetchHomeActivity, fetchHomeAttention, fetchHomeMyWork, fetchHomeSummary } from '../../services/home';
 import type { Period } from '../../types/common';
 
@@ -11,13 +11,14 @@ export const homeKeys = {
   activity: (limit: number) => ['home', 'activity', limit] as const,
 };
 
-const live = { staleTime: 60_000, refetchOnWindowFocus: true } as const;
+// Beranda tidak memakai realtime: data segar saat fokus kembali ke tab, plus polling ringan 2 menit.
+const live = { staleTime: 60_000, refetchOnWindowFocus: true, refetchInterval: 120_000 } as const;
 
 export const useHomeSummary = (period: Exclude<Period, 'all'> = 'week') =>
-  useQuery({ queryKey: homeKeys.summary(period), queryFn: () => fetchHomeSummary(period), ...live });
+  useQuery({ queryKey: homeKeys.summary(period), queryFn: () => fetchHomeSummary(period), placeholderData: keepPreviousData, ...live });
 
 export const useHomeMyWork = (period: Period = 'week') =>
-  useQuery({ queryKey: homeKeys.myWork(period), queryFn: () => fetchHomeMyWork(period), ...live });
+  useQuery({ queryKey: homeKeys.myWork(period), queryFn: () => fetchHomeMyWork(period), placeholderData: keepPreviousData, ...live });
 
 export const useHomeAttention = () => useQuery({ queryKey: homeKeys.attention, queryFn: fetchHomeAttention, ...live });
 

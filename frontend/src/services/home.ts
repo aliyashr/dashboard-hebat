@@ -1,4 +1,4 @@
-// Pemanggilan /api/home (Jalur E, ARSITEKTUR.md 5.6). Endpoint menjawab 501 sampai Jalur E selesai.
+// Pemanggilan /api/home (Jalur E, ARSITEKTUR.md 5.6).
 import { api } from '../lib/api';
 import type { Period } from '../types/common';
 import type { HomeActivityItem, HomeAttention, HomeMyWork, HomeSummary } from '../types/home';

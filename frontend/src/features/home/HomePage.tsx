@@ -1,55 +1,110 @@
-// Milik Jalur E (Beranda, Tahap 2). Placeholder Tahap 0 — wireframe wf-1-beranda.
+// Milik Jalur E. Beranda personal (/) sesuai wf-1-beranda: sapaan + unit & peran, filter periode,
+// 4 kotak angka tugas, Pekerjaan saya, Program yang perlu perhatian, Akses cepat, Aktivitas terbaru.
+// Semua data disaring backend (/api/home) ke cakupan pengguna.
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
-import { PlaceholderPanel } from '../../components/ui/PlaceholderPanel';
 import { useAccess } from '../../hooks/useAccess';
-import { MAIN_MENU } from '../../app/navigation';
-import { ProgramQueueCards } from '../program-queue/components/ProgramQueueCards';
+import { useHomeActivity, useHomeAttention, useHomeMyWork, useHomeSummary } from '../../hooks/queries/home';
+import { ActivityFeed } from './components/ActivityFeed';
+import { AttentionCard } from './components/AttentionCard';
+import { MyWorkCard } from './components/MyWorkCard';
+import { QuickActions } from './components/QuickActions';
+import { TaskStatCards } from './components/TaskStatCards';
+import { greetingWord, longDate } from './lib/homeFormat';
+
+type HomePeriod = 'week' | 'month';
+const PERIODS: { key: HomePeriod; label: string }[] = [
+  { key: 'week', label: 'Minggu ini' },
+  { key: 'month', label: 'Bulan ini' },
+];
+
+const jakartaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+
+const PeriodToggle: React.FC<{ value: HomePeriod; onChange: (value: HomePeriod) => void }> = ({ value, onChange }) => (
+  <div role="group" aria-label="Periode" className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+    {PERIODS.map((p) => (
+      <button
+        key={p.key}
+        type="button"
+        aria-pressed={value === p.key}
+        onClick={() => onChange(p.key)}
+        className={`rounded-lg px-4 py-1.5 text-xs font-bold transition ${
+          value === p.key ? 'bg-blue-700 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'
+        }`}
+      >
+        {p.label}
+      </button>
+    ))}
+  </div>
+);
 
 export const HomePage: React.FC = () => {
+  const [params, setParams] = useSearchParams();
+  const period: HomePeriod = params.get('period') === 'month' ? 'month' : 'week';
+  const setPeriod = (value: HomePeriod) => {
+    const next = new URLSearchParams(params);
+    if (value === 'week') next.delete('period');
+    else next.set('period', value);
+    setParams(next, { replace: true });
+  };
+
   const { access } = useAccess();
-  const shortcuts = MAIN_MENU.filter((item) => item.to !== '/' && access?.menu[item.menuKey]);
-  const memberships = access?.memberships.map((m) => `${m.unit_name} (${m.role.toLowerCase()})`).join(' · ');
+  const summary = useHomeSummary(period);
+  const myWork = useHomeMyWork(period);
+  const attention = useHomeAttention();
+  const activity = useHomeActivity(20);
+
+  const today = summary.data?.greeting.date ?? jakartaToday();
+  const name = summary.data?.greeting.name || access?.user.name || '';
+  const membershipsLabel = summary.data?.greeting.memberships_label;
+  const canSeePrograms = Boolean(access?.menu.program);
 
   return (
     <AppShell
       header={{
-        breadcrumb: ['Beranda'],
-        title: `Selamat datang${access?.user.name ? `, ${access.user.name}` : ''}`,
-        description: memberships || 'Ringkasan pekerjaan dan program yang perlu perhatian akan tampil di sini.',
+        breadcrumb: [longDate(today)],
+        title: `${greetingWord()}${name ? `, ${name}` : ''}`,
+        description: membershipsLabel || (summary.isSuccess ? 'Belum tergabung di unit kerja.' : undefined),
+        actions: <PeriodToggle value={period} onChange={setPeriod} />,
       }}
     >
       <div className="space-y-6">
-        <PlaceholderPanel jalur="E" title="Beranda personal" wireframe="wf-1-beranda.png.png">
-          <p>Ringkasan tugas, “Pekerjaan saya”, program yang perlu perhatian, akses cepat, dan aktivitas terbaru.</p>
-        </PlaceholderPanel>
-
-        <ProgramQueueCards variant="full" />
-
-        {shortcuts.length > 0 && (
-          <section>
-            <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-slate-500">Buka menu</h2>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {shortcuts.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-300 hover:shadow"
-                  >
-                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" />
-                    <span>
-                      <span className="block text-sm font-bold text-slate-900">{item.label}</span>
-                      <span className="block text-xs text-slate-500">{item.description}</span>
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
+        {summary.isError && !summary.data && (
+          <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+            Ringkasan tugas belum dapat dimuat.
+            <button type="button" onClick={() => void summary.refetch()} className="shrink-0 font-bold underline">Coba lagi</button>
+          </div>
         )}
+        <TaskStatCards stats={summary.data?.task_stats} loading={summary.isPending} />
+
+        <div className={`grid grid-cols-[minmax(0,1fr)] gap-6 ${canSeePrograms ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}`}>
+          <MyWorkCard
+            data={myWork.data}
+            today={today}
+            period={period}
+            isLoading={myWork.isPending}
+            error={myWork.error}
+            onRetry={() => void myWork.refetch()}
+          />
+          {canSeePrograms && (
+            <AttentionCard
+              data={attention.data}
+              isLoading={attention.isPending}
+              error={attention.error}
+              onRetry={() => void attention.refetch()}
+            />
+          )}
+        </div>
+
+        <QuickActions />
+
+        <ActivityFeed
+          items={activity.data}
+          isLoading={activity.isPending}
+          error={activity.error}
+          onRetry={() => void activity.refetch()}
+        />
       </div>
     </AppShell>
   );

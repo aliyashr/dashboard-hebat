@@ -1,7 +1,7 @@
 // File: home.route.js  (dipasang di /api/home oleh server.js)
 // Milik Jalur E (Beranda). Kontrak: docs/risbang-workspace/ARSITEKTUR.md bagian 5.6.
-// Tahap 0: semua endpoint terdaftar dan menjawab 501. Jalur pemilik mengganti handler di controller
-// dan menambahkan guard per endpoint (requirePermission / requireUnitAccess) sesuai kontrak.
+// Semua endpoint hanya untuk pengguna login. Tidak ada permission tambahan: setiap service membatasi data
+// ke cakupan req.access (tugas PIC/pendukung, unit terlihat, programViewScope, izin antrean).
 const express = require('express');
 const router = express.Router();
 const { verifyToken } = require('../../middlewares/auth.middleware');
