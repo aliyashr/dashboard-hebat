@@ -1,5 +1,5 @@
 // Hook TanStack Query /api/program-queue (milik Jalur B).
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchProgramQueue,
   fetchProgramQueueCountsByProgram,
@@ -7,6 +7,7 @@ import {
 } from '../../services/programQueue';
 import type { Direktorat } from '../../types/access';
 import type { Period } from '../../types/common';
+import { queryKeys } from '../queries';
 
 export const programQueueKeys = {
   all: ['program-queue'] as const,
@@ -31,7 +32,7 @@ export const useProgramQueue = (direktorat: Direktorat | undefined, period: Peri
     queryKey: programQueueKeys.queue(direktorat ?? 'DPPM', period, programId),
     queryFn: () => fetchProgramQueue(direktorat as Direktorat, { period, program_id: programId }),
     enabled: !!direktorat,
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, previousQuery) => previousQuery?.queryKey[2] === direktorat ? previous : undefined,
     ...live,
   });
 
@@ -46,5 +47,9 @@ export const useProgramQueueCountsByProgram = (programIds: string[]) =>
 /** Panggil setelah aksi update tahap/proposal/pencairan agar antrean dihitung ulang. */
 export function useInvalidateProgramQueue() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: programQueueKeys.all });
+  return () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: programQueueKeys.all }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.programs }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.proposals }),
+  ]);
 }

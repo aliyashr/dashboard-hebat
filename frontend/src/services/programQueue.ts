@@ -1,4 +1,4 @@
-// Pemanggilan /api/program-queue (Jalur B, ARSITEKTUR.md 5.4). Endpoint menjawab 501 sampai Jalur B selesai.
+// Pemanggilan /api/program-queue (Jalur B, ARSITEKTUR.md 5.4).
 import { api } from '../lib/api';
 import { cleanParams } from '../lib/query';
 import type { Direktorat } from '../types/access';
