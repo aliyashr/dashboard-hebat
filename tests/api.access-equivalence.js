@@ -33,6 +33,21 @@ function hash(value) {
   return crypto.createHash('sha1').update(JSON.stringify(value)).digest('hex').slice(0, 12);
 }
 
+// Field aditif yang disetujui kontrak (Jalur D: item program pada GET /api/programs, /list, /:id/detail).
+// Dikeluarkan dari objek PROGRAM (punya nama_program) pada respons server SEKARANG sebelum di-hash.
+// Field lama bernama sama di tempat lain (mis. anggaran_overlay.total_realisasi pada /summary) tetap dibandingkan.
+const ADDITIVE_FIELDS = new Set(['total_realisasi', 'serapan_percent']);
+function withoutAdditive(value) {
+  if (Array.isArray(value)) return value.map(withoutAdditive);
+  if (value && typeof value === 'object') {
+    const isProgram = Object.hasOwn(value, 'nama_program') && !Object.hasOwn(value, 'judul_proposal');
+    return Object.fromEntries(Object.entries(value)
+      .filter(([key]) => !(isProgram && ADDITIVE_FIELDS.has(key)))
+      .map(([key, v]) => [key, withoutAdditive(v)]));
+  }
+  return value;
+}
+
 async function request(baseUrl, path, { method = 'GET', token, body } = {}) {
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -159,7 +174,7 @@ async function main() {
         const isFile = typeof res.data === 'string' && res.status === 200;
         result[`${account.key} ${method} ${label(path)}`] = {
           status: res.status,
-          body: isFile ? 'FILE' : hash(res.data),
+          body: isFile ? 'FILE' : hash(withoutAdditive(res.data)),
           message: typeof res.data === 'object' && res.data ? res.data.message ?? null : null,
         };
         if (referenceUrl) {

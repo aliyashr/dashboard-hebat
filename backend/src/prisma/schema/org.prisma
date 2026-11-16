@@ -48,13 +48,15 @@ model OrgUnit {
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
 
-  parent      OrgUnit?         @relation("OrgUnitTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children    OrgUnit[]        @relation("OrgUnitTree")
-  memberships UnitMembership[]
-  tasks       WorkTask[]
-  milestones  Milestone[]
-  linkGroups  WorkLinkGroup[]
-  links       WorkLink[]
+  parent           OrgUnit?         @relation("OrgUnitTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children         OrgUnit[]        @relation("OrgUnitTree")
+  memberships      UnitMembership[]
+  tasks            WorkTask[]       @relation("TaskUnit")
+  /// Tugas yang memilih unit ini sebagai subdivisi (unit anak dari unit pemilik tugas).
+  subdivisionTasks WorkTask[]       @relation("TaskSubdivision")
+  milestones       Milestone[]
+  linkGroups       WorkLinkGroup[]
+  links            WorkLink[]
 
   @@index([parentId, sortOrder])
   @@map("org_units")

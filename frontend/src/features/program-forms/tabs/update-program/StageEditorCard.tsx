@@ -34,6 +34,7 @@ export const StageEditorCard: React.FC<{ stage: ProgramStage; today: string; act
         resetToken={actions.resetToken}
         onReviseTarget={(v) => actions.reviseTarget(stage, v)}
         onSetActual={(v) => actions.setActualEnd(stage, v)}
+        onSetActualStart={(v) => actions.setActualStart(stage, v)}
       />
       {status.isCompleted ? (
         <StageDocumentBar

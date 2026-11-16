@@ -8,6 +8,7 @@ import {
 import type { Direktorat } from '../../types/access';
 import type { Period } from '../../types/common';
 import { queryKeys } from '../queries';
+import { homeKeys } from './home';
 
 export const programQueueKeys = {
   all: ['program-queue'] as const,
@@ -51,5 +52,6 @@ export function useInvalidateProgramQueue() {
     queryClient.invalidateQueries({ queryKey: programQueueKeys.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.programs }),
     queryClient.invalidateQueries({ queryKey: queryKeys.proposals }),
+    queryClient.invalidateQueries({ queryKey: homeKeys.all }),
   ]);
 }

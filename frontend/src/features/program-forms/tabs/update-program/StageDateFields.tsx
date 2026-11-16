@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, CalendarCheck } from 'lucide-react';
+import { Calendar, CalendarCheck, CalendarClock } from 'lucide-react';
 import { formatIndoDate } from '../../../../lib/format';
 import type { StageStatus } from '../../../../lib/stageStatus';
 import type { ProgramStage } from '../../../../types/api';
@@ -8,7 +8,7 @@ import { DateCommitInput } from '../../shared';
 const dateInputBase =
   'min-w-0 flex-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500';
 
-/** Dua kolom: target rancangan (revisi) dan tanggal realisasi. */
+/** Target rancangan (revisi), mulai aktual (opsional), dan tanggal realisasi selesai. */
 export const StageDateFields: React.FC<{
   stage: ProgramStage;
   status: StageStatus;
@@ -16,12 +16,14 @@ export const StageDateFields: React.FC<{
   resetToken: number;
   onReviseTarget: (value: string) => boolean;
   onSetActual: (value: string | null) => void;
-}> = ({ stage: stg, status, today, resetToken, onReviseTarget, onSetActual }) => {
+  /** Opsional: bila tidak diisi, kolom "Mulai aktual" tidak ditampilkan. */
+  onSetActualStart?: (value: string | null) => void;
+}> = ({ stage: stg, status, today, resetToken, onReviseTarget, onSetActual, onSetActualStart }) => {
   const target = stg.planned_end ?? '';
   const { isCompleted } = status;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+    <div className={`grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 ${onSetActualStart ? 'xl:grid-cols-3' : ''}`}>
       <div className="space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
         <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
           <Calendar className="w-3.5 h-3.5 text-blue-600" />
@@ -39,6 +41,23 @@ export const StageDateFields: React.FC<{
           <p className="text-[10px] text-amber-700">Alasan revisi: {stg.revision_reason}</p>
         )}
       </div>
+
+      {onSetActualStart && (
+        <div className="space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+          <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
+            <CalendarClock className="w-3.5 h-3.5 text-indigo-600" />
+            Mulai Aktual (opsional):
+          </label>
+          <div className="flex min-w-0 items-center gap-2">
+            <DateCommitInput
+              key={`s-${resetToken}`}
+              value={stg.actual_start}
+              onCommit={(v) => onSetActualStart(v || null)}
+              className={`bg-white border border-slate-200 ${dateInputBase}`}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-bold text-slate-600">

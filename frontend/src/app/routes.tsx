@@ -16,8 +16,8 @@ import { ProfilePage } from '../features/profile/ProfilePage';
 import type { MyAccess } from '../types/access';
 import { useAccess } from '../hooks/useAccess';
 
-// Jalur E mengaktifkan Beranda setelah implementasinya selesai.
-export const HOME_ENABLED = false;
+// Beranda Jalur E aktif sejak Tahap 3.
+export const HOME_ENABLED = true;
 
 const HomeRoute: React.FC = () => {
   const { access, isLoading, isError, refetch } = useAccess();
@@ -29,7 +29,7 @@ const HomeRoute: React.FC = () => {
   return <Navigate to={target} replace />;
 };
 
-/** /programs, /proposals, /admin lama -> route baru, dengan query string & hash dipertahankan. */
+/** /programs, /proposals lama -> route baru, dengan query string & hash dipertahankan. */
 const LegacyRedirect: React.FC<{ to: string; extra?: Record<string, string> }> = ({ to, extra = {} }) => {
   const { search, hash } = useLocation();
   const params = new URLSearchParams(search);
@@ -89,8 +89,6 @@ export const AppRoutes: React.FC = () => (
     <Route path="/programs" element={<LegacyRedirect to="/program" extra={{ tab: 'program' }} />} />
     <Route path="/programs/:id" element={<LegacyProgramDetailRedirect />} />
     <Route path="/proposals" element={<LegacyRedirect to="/program" extra={{ tab: 'proposal' }} />} />
-    {/* Panel Admin dilebur ke Program & Proposal: buka panel aksi */}
-    <Route path="/admin" element={<LegacyRedirect to="/program" extra={{ tab: 'program', aksi: '1' }} />} />
 
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>

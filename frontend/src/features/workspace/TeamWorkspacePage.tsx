@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, ExternalLink, Plus, Trash2, X } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
@@ -95,14 +95,16 @@ const TaskCreateDialog: React.FC<{
   unitName: string;
   members: { id: string; name: string }[];
   milestones: Milestone[];
+  subdivisions: { id: string; name: string }[];
   busy: boolean;
   onSave: (tasks: TaskDraft[], settings: SharedTaskSettings) => Promise<void>;
   onCancel: () => void;
-}> = ({ unitName, members, milestones, busy, onSave, onCancel }) => {
+}> = ({ unitName, members, milestones, subdivisions, busy, onSave, onCancel }) => {
   const [tasks, setTasks] = useState<TaskDraft[]>([{ title: '', description: '' }]);
   const [picUserId, setPicUserId] = useState('');
   const [supporterUserIds, setSupporterUserIds] = useState<string[]>([]);
   const [milestoneId, setMilestoneId] = useState('');
+  const [subdivisionId, setSubdivisionId] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [status, setStatus] = useState<WorkTaskStatus>('BELUM_MULAI');
 
@@ -112,6 +114,7 @@ const TaskCreateDialog: React.FC<{
       picUserId,
       supporterUserIds,
       milestoneId: milestoneId || null,
+      subdivisionId: subdivisionId || null,
       dueDate: dueDate || null,
       status,
     });
@@ -176,13 +179,15 @@ const TaskCreateDialog: React.FC<{
               </select>
               <span className="mt-1 block text-xs font-normal text-slate-500">Gunakan Ctrl/Cmd untuk memilih beberapa anggota.</span>
             </label>
-            <label className={labelClass}>
-              Subdivisi
-              <select disabled value="" className={`${inputClass} cursor-not-allowed bg-slate-50 text-slate-500`}>
-                <option value="">Tanpa subdivisi</option>
-              </select>
-              <span className="mt-1 block text-xs font-normal text-slate-500">Pilihan subdivisi belum didukung API dan menunggu persetujuan perubahan kontrak.</span>
-            </label>
+            {subdivisions.length > 0 && (
+              <label className={labelClass}>
+                Subdivisi (opsional)
+                <select value={subdivisionId} onChange={(event) => setSubdivisionId(event.target.value)} className={inputClass}>
+                  <option value="">Tanpa subdivisi</option>
+                  {subdivisions.map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
+                </select>
+              </label>
+            )}
             <label className={labelClass}>
               Milestone
               <select value={milestoneId} onChange={(event) => setMilestoneId(event.target.value)} className={inputClass}>
@@ -218,17 +223,19 @@ const TaskEditor: React.FC<{
   task?: Task;
   members: { id: string; name: string }[];
   milestones: Milestone[];
+  subdivisions?: { id: string; name: string }[];
   allowedFields?: TaskEditableField[];
   busy: boolean;
   onSave: (input: TaskInput | TaskPatch) => void;
   onCancel: () => void;
-}> = ({ task, members, milestones, allowedFields, busy, onSave, onCancel }) => {
+}> = ({ task, members, milestones, subdivisions = [], allowedFields, busy, onSave, onCancel }) => {
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
   const [picUserId, setPicUserId] = useState(task?.pic.id ?? '');
   const [supporterUserIds, setSupporterUserIds] = useState(task?.supporters.map((person) => person.id) ?? []);
   const [dueDate, setDueDate] = useState(task?.due_date ?? '');
   const [milestoneId, setMilestoneId] = useState(task?.milestone?.id ?? '');
+  const [subdivisionId, setSubdivisionId] = useState(task?.subdivision?.id ?? '');
   const editable = (field: TaskEditableField) => !task || allowedFields?.includes(field);
 
   const submit = (event: React.FormEvent) => {
@@ -241,9 +248,10 @@ const TaskEditor: React.FC<{
       if (editable('supporterUserIds')) patch.supporterUserIds = supporterUserIds;
       if (editable('dueDate')) patch.dueDate = dueDate || null;
       if (editable('milestoneId')) patch.milestoneId = milestoneId || null;
+      if (editable('subdivisionId') && (subdivisions.length > 0 || task.subdivision)) patch.subdivisionId = subdivisionId || null;
       onSave(patch);
     } else {
-      onSave({ title: title.trim(), description, picUserId, supporterUserIds, dueDate: dueDate || null, milestoneId: milestoneId || null });
+      onSave({ title: title.trim(), description, picUserId, supporterUserIds, dueDate: dueDate || null, milestoneId: milestoneId || null, subdivisionId: subdivisionId || null });
     }
   };
 
@@ -292,6 +300,16 @@ const TaskEditor: React.FC<{
           <select value={milestoneId} onChange={(e) => setMilestoneId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
             <option value="">Tanpa milestone</option>
             {milestones.map((milestone) => <option key={milestone.id} value={milestone.id}>{milestone.title}</option>)}
+          </select>
+        </label>
+      )}
+      {editable('subdivisionId') && (subdivisions.length > 0 || task?.subdivision) && (
+        <label className="block text-xs font-semibold text-slate-600">
+          Subdivisi (opsional)
+          <select value={subdivisionId} onChange={(e) => setSubdivisionId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+            <option value="">Tanpa subdivisi</option>
+            {task?.subdivision && !subdivisions.some((unit) => unit.id === task.subdivision?.id) && <option value={task.subdivision.id}>{task.subdivision.name} (nonaktif)</option>}
+            {subdivisions.map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
           </select>
         </label>
       )}
@@ -349,6 +367,15 @@ export const TeamWorkspacePage: React.FC = () => {
     setSearchParams(params);
     setEditingTask(undefined);
   };
+  // ?aksi=tambah-tugas (dari Akses cepat Beranda): buka form bila boleh, lalu hapus parameter dari URL.
+  const canCreateTask = !!unit?.capabilities.can_create_task;
+  useEffect(() => {
+    if (searchParams.get('aksi') !== 'tambah-tugas' || !unit) return;
+    if (canCreateTask) setCreateTaskOpen(true);
+    const params = new URLSearchParams(searchParams);
+    params.delete('aksi');
+    setSearchParams(params, { replace: true });
+  }, [searchParams, setSearchParams, unit, canCreateTask]);
   const reportError = (error: unknown) => { setMessage(getErrorMessage(error)); setMessageIsError(true); };
   const reportSuccess = (text: string) => { setMessage(text); setMessageIsError(false); };
   const members = membersQuery.data ?? [];
@@ -457,6 +484,7 @@ export const TeamWorkspacePage: React.FC = () => {
                 task={editingTask ?? undefined}
                 members={members}
                 milestones={milestones}
+                subdivisions={unit?.subdivisions ?? []}
                 allowedFields={editingTask?.permissions.can_edit_fields}
                 busy={createTaskMutation.isPending || updateTaskMutation.isPending}
                 onSave={saveTask}
@@ -596,6 +624,7 @@ export const TeamWorkspacePage: React.FC = () => {
           unitName={unit.name}
           members={members}
           milestones={milestones}
+          subdivisions={unit.subdivisions ?? []}
           busy={createTaskMutation.isPending}
           onSave={createTasks}
           onCancel={() => { if (!createTaskMutation.isPending) setCreateTaskOpen(false); }}
@@ -673,6 +702,7 @@ const TaskDetailPanel: React.FC<{
         <div><dt className="text-xs text-slate-500">PIC utama</dt><dd className="font-semibold">{task.pic.name}</dd></div>
         <div><dt className="text-xs text-slate-500">Tenggat</dt><dd className="font-semibold">{task.due_date ? dateLabel(task.due_date) : 'Belum ditentukan'}</dd></div>
         <div><dt className="text-xs text-slate-500">Milestone</dt><dd className="font-semibold">{task.milestone?.title ?? '—'}</dd></div>
+        {task.subdivision && <div><dt className="text-xs text-slate-500">Subdivisi</dt><dd className="font-semibold">{task.subdivision.name}</dd></div>}
       </dl>
       {task.supporters.length > 0 && <p className="text-sm text-slate-600">Pendukung: {task.supporters.map((person) => person.name).join(', ')}</p>}
       {task.permissions.can_edit_fields.includes('status') && (

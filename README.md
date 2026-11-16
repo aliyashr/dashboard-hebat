@@ -1,64 +1,86 @@
-# Dashboard Program Strategis Penelitian Ditjen Risbang (Kemdiktisaintek)
+# Risbang Workspace: Dashboard Program Strategis Ditjen Risbang (Kemdiktisaintek)
 
-Backend Express + Prisma (PostgreSQL) yang sekaligus menyajikan UI React dari folder `frontend/`. Cukup satu perintah `npm start` di folder induk untuk menjalankan API dan UI.
+Satu aplikasi untuk kerja harian Ditjen Risbang:
 
-## Menjalankan di Lokal
+- **Beranda:** tugas saya, update program jatuh tempo, program yang perlu perhatian, dan aktivitas terbaru.
+- **Ruang Kerja:** to-do, milestone, kalender, dan tautan per tim, ditambah ruang **Update Program** per direktorat.
+- **Program & Proposal:** tahapan, fase, NCE, dokumen, impor Excel, tahap proposal, dan pencairan.
+- **Research Knowledge** dan asisten **ASRI**.
+- **Pengaturan:** pengguna, struktur organisasi, izin, audit log, dan setelan aplikasi.
 
-Prasyarat: Node.js 20+ dan PostgreSQL yang berjalan.
+Backend Express 5 (CommonJS) + Prisma 7 (PostgreSQL) sekaligus menyajikan UI React (Vite + TypeScript + TanStack Query) dari `frontend/`. Asisten AI berjalan sebagai layanan Python FastAPI terpisah di `ai_orchestrator/`.
+
+Aturan kerja, peta kepemilikan kode, dan larangan (wajib dibaca sebelum mengubah kode): [CLAUDE.md](CLAUDE.md). Rancangan dan kontrak API: [docs/risbang-workspace/ARSITEKTUR.md](docs/risbang-workspace/ARSITEKTUR.md).
+
+## Menjalankan di lokal
+
+Prasyarat: Node.js 20+ dan PostgreSQL 15+ (migration memakai index `NULLS NOT DISTINCT`; lokal memakai 16). Python 3 hanya bila ingin menjalankan ASRI (`ai_orchestrator/`).
 
 ```powershell
-# 1. Masuk ke folder induk proyek
-cd dashboard-hebat-main
-
-# 2. Siapkan environment (lalu sesuaikan DATABASE_URL & JWT_SECRET)
-Copy-Item .env.example .env
-
-# 3. Pasang dependensi backend
-npm install
-
-# 4. Siapkan database
-npm run db:migrate
-npm run db:seed
-
-# 5. Jalankan (otomatis memasang dependensi & build frontend bila perlu)
-npm start
+Copy-Item .env.example .env   # sesuaikan DATABASE_URL & JWT_SECRET
+npm install                    # dependensi backend + prisma generate (schema folder)
+npm run db:migrate             # prisma migrate deploy
+npm run db:seed                # program contoh + struktur organisasi + akun demo
+npm start                      # build frontend bila perlu, lalu server di :5000
 ```
 
-Buka http://localhost:5000. Akun demo: `updater@lpdp.go.id` / `updater123` dan `supervisor@lpdp.go.id` / `supervisor123`.
+Buka http://localhost:5000. Untuk pengembangan UI: `npm start` di satu terminal dan `npm run dev:frontend` (Vite :5173, API diproksikan ke :5000) di terminal lain.
 
-## Cara Kerja `npm start`
+> **Jangan** menjalankan `prisma migrate dev`, `prisma db push`, atau `prisma migrate reset`. Database berisi tabel `regulation_embeddings` milik layanan Python di luar schema Prisma, dan perintah tersebut akan menghapus atau me-reset data. Perubahan schema dibuat dengan `prisma migrate diff` lalu diterapkan dengan `npm run db:migrate`.
 
-1. `prestart` menjalankan `scripts/build-frontend.js`:
-   - memasang `frontend/node_modules` jika belum ada;
-   - membangun `frontend/dist` jika belum ada atau ada file sumber frontend yang lebih baru.
-2. `server.js` menyajikan `/api/*`, `/uploads/*`, dan file hasil build React. Rute lain (misalnya `/programs`) diarahkan ke `index.html` agar React Router bekerja.
+### Akun demo
+
+| Akun | Kata sandi | Akses |
+|---|---|---|
+| `updater@gmail.com` | `updater123` | Semua permission program, semua direktorat |
+| `supervisor@gmail.com` | `supervisor123` | Lihat semua program; Pimpinan Ditjen (monitoring) |
+| `dppm@gmail.com` · `dhk@gmail.com` · `dbtpp@gmail.com` | `dppm12345678` · `dhk123456789` · `dbtpp1234567` | Operator satu direktorat; koordinator/anggota tim demo |
+| `pm@gmail.com` | `pm12345678` | Admin sistem (menu Pengaturan) |
+
+Akses tidak lagi ditentukan oleh "role". Akses berasal dari **keanggotaan unit** (Pimpinan, Koordinator, Anggota) dan **permission program** per direktorat (DPPM, DHK, DBTPP), yang diatur di menu Pengaturan.
 
 ## Skrip
 
 | Perintah | Fungsi |
-| --- | --- |
-| `npm start` | Build frontend bila perlu, lalu jalankan server di port 5000 |
-| `npm run build` | Paksa build ulang frontend |
-| `npm run dev:frontend` | Server pengembangan Vite (hot reload) di http://localhost:5173, API diproksikan ke port 5000 |
-| `npm run db:migrate` / `npm run db:seed` | Terapkan migrasi / isi data awal |
-| `npm test` | Unit test backend (Jest) |
-| `npm run test:api` / `npm run test:flow` | Uji API dan alur dashboard terhadap database nyata |
+|---|---|
+| `npm start` / `npm run build` | Jalankan server (build frontend bila perlu) / paksa build ulang frontend |
+| `npm run dev:frontend` | Vite dev server dengan hot reload |
+| `npm run db:migrate` · `db:seed` · `db:seed:org` | Terapkan migration · seed lengkap · hanya struktur organisasi, permission, dan akun PM (idempoten) |
+| `npm test` | Unit test Jest (akses, kesetaraan middleware, service, Beranda, Ruang Kerja, antrean, organisasi) |
+| `npm run test:api` · `test:flow` | Smoke test semua route · alur admin dan dashboard (DB nyata) |
+| `npm run test:access` | Endpoint lama dibandingkan dengan server acuan Git `7cd9ba7` (wajib SAMA) |
+| `npm run test:regression` | Skenario mutasi aturan bisnis (tahapan, fase, NCE, dokumen, Excel, pencairan, arsip) dibandingkan dengan acuan Git (wajib SAMA) |
+| `npm run test:leak` | Audit kebocoran akses semua endpoint baru dengan akun yang tidak berhak |
+| `npm run test:browser` | Uji browser headless (Chrome/Edge lokal; `BROWSER_PATH` opsional) |
+| `npm run test:ai` | Pengaman Text-to-SQL ASRI (Python) |
 
-Untuk pengembangan UI: jalankan `npm start` di satu terminal, lalu `npm run dev:frontend` di terminal lain.
+Tes yang memakai DB nyata membuat data uji sementara dan menghapusnya kembali.
 
-## Struktur Proyek
+## Struktur proyek
 
 ```
-dashboard-hebat-main/
-├── server.js            Entry point: API + UI React
-├── app.js
-├── backend/src/         Routes, controllers, services, middleware
-│   └── prisma/          Skema & migrasi database
-├── seed.js              Data awal
-├── scripts/             build-frontend.js
-├── tests/               Uji API & alur
-├── uploads/             Berkas unggahan (dibuat otomatis)
-└── frontend/            Aplikasi React (lihat frontend/STRUKTUR.md)
+dashboard-hebat/
+├── server.js                  Entry point: /api/*, /uploads/* (terproteksi), UI React
+├── seed.js                    Data contoh (memanggil backend/src/prisma/seed-org.js)
+├── prisma.config.ts           Schema folder: backend/src/prisma/schema
+├── backend/src/
+│   ├── middlewares/           auth (JWT) + access (permission & keanggotaan unit)
+│   ├── modules/<modul>/       route -> controller -> services
+│   │   ├── access/            GET /api/me/access, konteks akses
+│   │   ├── program/ proposal/ admin/ knowledge/ ai/ auth/   (modul lama)
+│   │   ├── workspace/         Ruang Kerja tim             (Jalur A)
+│   │   ├── program-queue/     Antrean Update Program       (Jalur B)
+│   │   ├── org/ profile/      Pengaturan & Profil          (Jalur C)
+│   │   ├── home/              Beranda                      (Jalur E)
+│   │   └── monitoring/        Monitoring (stub 501, belum dikerjakan)  (Jalur F)
+│   ├── lib/                   activityLog, notImplemented
+│   ├── utils/                 period (Asia/Jakarta), direktoratScope, timeline
+│   └── prisma/schema/         schema.prisma, org.prisma, workspace.prisma + migrations/
+├── ai_orchestrator/           ASRI (FastAPI). Tabel Risbang Workspace diblokir dari Text-to-SQL
+├── tests/                     Jest (*.test.js) + skrip DB nyata (api.*.js, *.browser.js)
+├── docs/risbang-workspace/    ARSITEKTUR, wireframe, permintaan lintas jalur, ringkasan per tahap
+├── uploads/                   Berkas unggahan (hanya lewat /uploads dengan login & cakupan)
+└── frontend/                  React (lihat frontend/STRUKTUR.md)
 ```
 
-Detail struktur komponen React dan panduan maintenance ada di [frontend/STRUKTUR.md](frontend/STRUKTUR.md).
+Detail struktur frontend dan panduan menambah fitur: [frontend/STRUKTUR.md](frontend/STRUKTUR.md). Status pengembangan: `docs/risbang-workspace/selesai/` (Tahap 0, Jalur A sampai E, Tahap 3).

@@ -30,6 +30,8 @@ npm run test:api            # smoke test semua route (DB nyata)
 npm run test:flow           # alur admin & dashboard (DB nyata)
 npm run test:access:record  # rekam perilaku otorisasi endpoint lama -> tmp/access-baseline.json
 npm run test:access         # bandingkan dengan server acuan Git 7cd9ba7 + prasyarat keamanan (wajib SAMA)
+npm run test:regression     # skenario MUTASI aturan bisnis lama vs acuan Git 7cd9ba7 (wajib SAMA)
+npm run test:leak           # audit kebocoran akses semua endpoint baru dengan akun tidak berhak
 npm run test:ai             # pengaman Text-to-SQL ASRI (python)
 npm run test:browser        # Chrome/Edge headless lokal; sesudah build, BROWSER_PATH opsional
 
@@ -86,7 +88,7 @@ Tidak boleh diubah oleh jalur A sampai F. Perubahan hanya lewat permintaan (bagi
 
 ### Larangan migration
 
-**Jalur A sampai F DILARANG membuat migration atau mengubah schema Prisma.** Semua tabel sudah dibuat di `20261116090000_workspace_foundation`. Jika butuh kolom atau index baru, ajukan permintaan. Jangan pernah menjalankan `prisma migrate dev`, `prisma db push`, atau `migrate reset`: DB berisi tabel `regulation_embeddings` (milik Python) di luar schema Prisma, dan perintah itu akan menghapus atau me-reset data.
+**Jalur A sampai F DILARANG membuat migration atau mengubah schema Prisma.** Semua tabel sudah dibuat di `20261116090000_workspace_foundation`; Tahap 3 menambah satu kolom (`20261116150000_tahap3_task_subdivision`). Jika butuh kolom atau index baru, ajukan permintaan. Jangan pernah menjalankan `prisma migrate dev`, `prisma db push`, atau `migrate reset`: DB berisi tabel `regulation_embeddings` (milik Python) di luar schema Prisma, dan perintah itu akan menghapus atau me-reset data.
 
 ## 6. Permintaan lintas jalur
 
@@ -121,7 +123,7 @@ Sementara menunggu, pakai data tiruan di sisi sendiri. Jangan menyalin logika mi
 ## 8. Sebelum selesai
 
 1. `npm test`, `npm run test:api`, `npm run test:flow`: semua wajib lolos.
-2. Bila menyentuh otorisasi: `npm run test:access` harus **SAMA** terhadap server acuan independen dari Git. Acuan ada di `tests/helpers/legacyApp.js`; jangan mengganti ref-nya dengan versi terbaru untuk meloloskan tes. `test:access:record` hanya rekaman tambahan, bukan pengganti acuan Git.
+2. Bila menyentuh otorisasi atau aturan bisnis program: `npm run test:access` dan `npm run test:regression` harus **SAMA** terhadap server acuan independen dari Git, dan `npm run test:leak` lolos. Field aditif yang disetujui kontrak dikecualikan secara eksplisit di kedua pembanding (saat ini `total_realisasi` dan `serapan_percent` pada objek program). Acuan ada di `tests/helpers/legacyApp.js`; jangan mengganti ref-nya dengan versi terbaru untuk meloloskan tes. `test:access:record` hanya rekaman tambahan, bukan pengganti acuan Git.
 3. `cd frontend && npx tsc --noEmit -p . && npm run build`.
 4. Tulis ringkasan di `docs/risbang-workspace/selesai/<jalur>.md`.
 5. Bila menyentuh navigasi, permission frontend, atau form bersama: `npm run test:browser` setelah build. Screenshot dan laporan ada di `tmp/browser-foundation/`. Tes membuat akun sementara dan menghapusnya kembali; tidak menyimpan perubahan program/proposal.

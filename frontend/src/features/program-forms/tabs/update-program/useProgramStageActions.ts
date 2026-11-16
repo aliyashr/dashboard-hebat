@@ -15,7 +15,7 @@ import type { CustomStageDraft, Notify } from '../../shared';
 
 const MAX_DOC_MB = 10;
 
-type ScheduleBody = { plannedEnd?: string; actualEnd?: string | null; reason?: string };
+type ScheduleBody = { plannedEnd?: string; actualStart?: string | null; actualEnd?: string | null; reason?: string };
 
 /**
  * Semua aksi pada tahapan program (revisi target, realisasi, berkas, tahap kustom)
@@ -38,6 +38,10 @@ export function useProgramStageActions(programId: string | undefined, notify: No
       await invalidate();
       if (body.plannedEnd) {
         notify('success', `Target "${stage.stage_name}" direvisi ke ${formatIndoDate(body.plannedEnd)}.`);
+      } else if (body.actualStart !== undefined) {
+        notify('success', body.actualStart
+          ? `Mulai aktual "${stage.stage_name}" dicatat ${formatIndoDate(body.actualStart)}.`
+          : `Mulai aktual "${stage.stage_name}" dikosongkan.`);
       } else if (body.actualEnd) {
         const late = stage.planned_end && body.actualEnd > stage.planned_end;
         const when = `${formatIndoDate(body.actualEnd)}${late ? ' (melewati target)' : ' (tepat waktu)'}`;
@@ -105,6 +109,8 @@ export function useProgramStageActions(programId: string | undefined, notify: No
       return true;
     },
     setActualEnd: (stage: ProgramStage, actualEnd: string | null) => schedule.mutate({ stage, body: { actualEnd } }),
+    /** Mulai aktual (opsional, Tahap 3). Backend menolak bila setelah selesai aktual. */
+    setActualStart: (stage: ProgramStage, actualStart: string | null) => schedule.mutate({ stage, body: { actualStart } }),
 
     uploadDocument(stage: ProgramStage, file: File | undefined) {
       if (!file) return;

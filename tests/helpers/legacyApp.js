@@ -30,6 +30,10 @@ function createLegacyApp() {
           `res.status(401).json({ message: '${message}' })`);
       }
     }
+    if (file.endsWith('/upload.middleware.js')) {
+      // Snapshot berada di tmp/; arahkan folder unggahan ke uploads/ repo seperti saat versi lama berjalan.
+      source = source.replace("path.resolve(__dirname, '../../../uploads')", JSON.stringify(path.join(ROOT, 'uploads')));
+    }
     if (file.endsWith('/knowledge.services.js')) {
       source = source.replace('const where = {};',
         'const where = { archivedAt: null, program: { archivedAt: null } };');

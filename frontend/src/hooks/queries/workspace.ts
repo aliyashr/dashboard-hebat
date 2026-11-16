@@ -1,5 +1,6 @@
 // Hook TanStack Query /api/workspace (milik Jalur A). Mutasi ditambahkan Jalur A di file ini.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { homeKeys } from './home';
 import {
   archiveLink,
   archiveLinkGroup,
@@ -85,14 +86,21 @@ export const useLinks = (unitId?: string) =>
 /** Muat ulang semua data Ruang Kerja (dipakai setelah mutasi). */
 export function useInvalidateWorkspace() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: workspaceKeys.all });
+  return () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: workspaceKeys.all }),
+    queryClient.invalidateQueries({ queryKey: homeKeys.all }),
+  ]);
 }
 
 function useWorkspaceMutation<TData, TVariables>(mutationFn: (variables: TVariables) => Promise<TData>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: workspaceKeys.all }),
+    // Beranda (Jalur E) memakai tugas yang sama; segarkan bersama Ruang Kerja.
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: workspaceKeys.all }),
+      queryClient.invalidateQueries({ queryKey: homeKeys.all }),
+    ]),
   });
 }
 

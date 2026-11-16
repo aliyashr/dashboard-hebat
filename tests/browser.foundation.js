@@ -121,7 +121,8 @@ async function main() {
       await cdp.send('Page.navigate', { url: `${base}${route}` });
       await cdp.waitFor('document.readyState === "complete"');
     };
-    const login = async (email, password, destination = '/program') => {
+    // Tahap 3: Beranda aktif (HOME_ENABLED), semua akun mendarat di "/".
+    const login = async (email, password, destination = '/') => {
       await goto('/login');
       await cdp.evaluate('localStorage.clear(); sessionStorage.clear()');
       await goto('/login');
@@ -141,15 +142,18 @@ async function main() {
     assert.ok(dppm, 'Program DPPM diperlukan untuk pengujian browser.');
 
     await login('updater@gmail.com', 'updater123');
-    assert.ok(await cdp.evaluate(hasLink('/knowledge')));
+    await cdp.waitFor(hasLink('/knowledge'), 'menu knowledge updater'); // Beranda tampil sebelum /api/me/access selesai
     assert.equal(await cdp.evaluate(hasLink('/pengaturan')), false);
     for (const [old, tab] of [['/programs', 'program'], ['/proposals', 'proposal']]) {
       await goto(old);
       await cdp.waitFor(`location.pathname === '/program' && new URLSearchParams(location.search).get('tab') === '${tab}'`);
     }
+    // Panel Admin lama dihapus (Tahap 3): /admin tidak lagi punya route, jatuh ke Beranda.
     await goto('/admin');
+    await cdp.waitFor(`location.pathname === '/' && document.body.textContent.includes('Pekerjaan saya')`);
+    await goto('/program?tab=program&aksi=create-program');
     await cdp.waitFor(`location.pathname === '/program' && !!(${button('Buat Program Baru')})`);
-    await cdp.screenshot('updater-admin-redirect');
+    await cdp.screenshot('updater-program-actions');
     await goto('/program?aksi=upload-proposals');
     await cdp.waitFor(`!!(${select('input[type="file"][accept=".xlsx,.xls"]')})`);
     const workbook = XLSX.utils.book_new();
@@ -197,11 +201,11 @@ async function main() {
       checks.push(`${direktorat}: login dan menu sesuai akses`);
     }
 
-    await login('pm@gmail.com', 'pm12345678', '/pengaturan');
+    await login('pm@gmail.com', 'pm12345678');
     assert.equal(await cdp.evaluate(hasLink('/program')), false);
-    assert.ok(await cdp.evaluate(hasLink('/pengaturan')));
+    await cdp.waitFor(hasLink('/pengaturan'), 'menu pengaturan PM');
     await goto('/program');
-    await cdp.waitFor('location.pathname === "/pengaturan"');
+    await cdp.waitFor('location.pathname === "/"');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await cdp.click(select('button[aria-label="Buka menu"]'));
     await cdp.waitFor(hasLink('/profil'));

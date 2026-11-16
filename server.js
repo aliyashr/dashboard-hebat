@@ -64,6 +64,7 @@ app.use('/api', (req, res) => res.status(404).json({ message: 'Endpoint tidak di
 // --- Berkas unggahan ----------------------------------------------------------
 // Wajib login; hanya untuk program di dalam cakupan lihat program pengguna
 // (akun lama: OPERATOR hanya direktoratnya, SUPERVISOR/UPDATER semua).
+// Dokumen tahap: hanya setelah tahap selesai. Dokumen program: cukup dalam cakupan lihat program.
 app.use('/uploads', verifyToken, loadAccess, async (req, res, next) => {
   const fileName = path.basename(req.path);
   if (!fileName || fileName === '.' || fileName === '..') {
@@ -71,12 +72,25 @@ app.use('/uploads', verifyToken, loadAccess, async (req, res, next) => {
   }
 
   try {
+    const fileUrl = `/uploads/${fileName}`;
     const document = await prisma.stageDocument.findFirst({
-      where: { fileUrl: `/uploads/${fileName}` },
+      where: { fileUrl },
       select: {
         stageSchedule: { select: { actualEnd: true, program: { select: { direktorat: true } } } },
       },
     });
+    if (!document) {
+      // Tahap 3 (permintaan Jalur D): dokumen program (KAK/RAB/Juknis) yang tidak terikat dokumen tahap.
+      // Aturan dokumen tahap di bawah tidak berubah; berkas yang juga dokumen tahap tetap mengikuti aturan tahap.
+      const programDocuments = await prisma.programDocument.findMany({
+        where: { fileUrl },
+        select: { program: { select: { direktorat: true } } },
+      });
+      if (programDocuments.some((doc) => scopeIncludes(req.access.programViewScope, doc.program?.direktorat))) {
+        return next();
+      }
+      if (programDocuments.length) return res.status(404).json({ message: 'Berkas tidak ditemukan' });
+    }
     if (!document?.stageSchedule?.actualEnd) {
       return res.status(404).json({ message: 'Berkas tidak tersedia sebelum tahapan selesai.' });
     }

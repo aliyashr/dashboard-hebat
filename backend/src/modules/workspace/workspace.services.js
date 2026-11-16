@@ -34,13 +34,13 @@ function taskPermissions(t, a) {
   const roles = unitRoles(a, t.unitId);
   const own = t.createdById === a.userId;
   const assigned = t.picUserId === a.userId || t.supporters?.some((s) => s.userId === a.userId);
-  return { can_edit_fields: coordinator(a, t.unitId) ? ['title','description','picUserId','supporterUserIds','dueDate','milestoneId','status'] : own ? ['title','description','picUserId','supporterUserIds','dueDate','milestoneId','status'] : assigned ? ['description','status'] : [], can_delete: coordinator(a, t.unitId) || own, roles };
+  return { can_edit_fields: coordinator(a, t.unitId) ? ['title','description','picUserId','supporterUserIds','dueDate','milestoneId','subdivisionId','status'] : own ? ['title','description','picUserId','supporterUserIds','dueDate','milestoneId','subdivisionId','status'] : assigned ? ['description','status'] : [], can_delete: coordinator(a, t.unitId) || own, roles };
 }
 function taskOut(t, a) {
   const p = taskPermissions(t, a);
-  return { id:t.id, unit_id:t.unitId, title:t.title, description:t.description, status:t.status, pic:userRef(t.pic), supporters:(t.supporters||[]).map(x=>userRef(x.user)), due_date:isoDate(t.dueDate), is_late:Boolean(lateTask(t)), milestone:t.milestone?{id:t.milestone.id,title:t.milestone.title,is_archived:Boolean(t.milestone.archivedAt)}:null, sort_order:t.sortOrder, completed_at:t.completedAt?.toISOString()||null, created_by:userRef(t.createdBy), created_at:t.createdAt.toISOString(), updated_at:t.updatedAt.toISOString(), permissions:{can_edit_fields:p.can_edit_fields,can_delete:p.can_delete} };
+  return { id:t.id, unit_id:t.unitId, title:t.title, description:t.description, status:t.status, pic:userRef(t.pic), supporters:(t.supporters||[]).map(x=>userRef(x.user)), due_date:isoDate(t.dueDate), is_late:Boolean(lateTask(t)), milestone:t.milestone?{id:t.milestone.id,title:t.milestone.title,is_archived:Boolean(t.milestone.archivedAt)}:null, subdivision:t.subdivision?{id:t.subdivision.id,name:t.subdivision.name}:null, sort_order:t.sortOrder, completed_at:t.completedAt?.toISOString()||null, created_by:userRef(t.createdBy), created_at:t.createdAt.toISOString(), updated_at:t.updatedAt.toISOString(), permissions:{can_edit_fields:p.can_edit_fields,can_delete:p.can_delete} };
 }
-const taskInclude = { pic:{select:{id:true,name:true}}, supporters:{include:{user:{select:{id:true,name:true}}}}, milestone:{select:{id:true,title:true,archivedAt:true}}, createdBy:{select:{id:true,name:true}} };
+const taskInclude = { pic:{select:{id:true,name:true}}, supporters:{include:{user:{select:{id:true,name:true}}}}, milestone:{select:{id:true,title:true,archivedAt:true}}, subdivision:{select:{id:true,name:true}}, createdBy:{select:{id:true,name:true}} };
 async function unitProgress(unitIds) {
   const rows = await prisma.workTask.findMany({ where:{unitId:{in:unitIds},archivedAt:null}, select:{unitId:true,status:true,dueDate:true} });
   const map = new Map(unitIds.map(id=>[id,{total:0,done:0,percent:0,late:0}]));
@@ -75,8 +75,9 @@ async function listUnits(a, search='') {
 }
 async function getUnitHeader(id,a){
   const u=await getUnit(id,a);
-  const [progress,members]=await Promise.all([
+  const [progress,members,subdivisions]=await Promise.all([
     unitProgress([id]),
+    prisma.orgUnit.findMany({where:{parentId:id,isActive:true},select:{id:true,name:true},orderBy:[{sortOrder:'asc'},{name:'asc'}]}),
     prisma.unitMembership.findMany({where:{unitId:id,user:{isActive:true}},include:{user:{select:{id:true,name:true}}},orderBy:{user:{name:'asc'}}}),
   ]);
   const path=[];
@@ -87,7 +88,7 @@ async function getUnitHeader(id,a){
     path.unshift({id:parent.id,name:parent.name});
     parentId=parent.parentId;
   }
-  return {...unitCard(u,a,progress),path:[...path,{id:u.id,name:u.name}],coordinators:members.filter(m=>m.role==='KOORDINATOR').map(m=>userRef(m.user)),member_count:members.length,capabilities:{can_create_task:coordinator(a,id)||(member(a,id)&&u.taskCreatePolicy==='SEMUA_ANGGOTA'),can_manage_milestones:coordinator(a,id),can_manage_links:coordinator(a,id),can_reorder:coordinator(a,id)||(member(a,id)&&u.taskCreatePolicy==='SEMUA_ANGGOTA')}};
+  return {...unitCard(u,a,progress),path:[...path,{id:u.id,name:u.name}],coordinators:members.filter(m=>m.role==='KOORDINATOR').map(m=>userRef(m.user)),member_count:members.length,subdivisions:subdivisions.map(x=>({id:x.id,name:x.name})),capabilities:{can_create_task:coordinator(a,id)||(member(a,id)&&u.taskCreatePolicy==='SEMUA_ANGGOTA'),can_manage_milestones:coordinator(a,id),can_manage_links:coordinator(a,id),can_reorder:coordinator(a,id)||(member(a,id)&&u.taskCreatePolicy==='SEMUA_ANGGOTA')}};
 }
 async function listMembers(id,a){await getUnit(id,a);return (await prisma.unitMembership.findMany({where:{unitId:id,user:{isActive:true}},include:{user:{select:{id:true,name:true}}},orderBy:{user:{name:'asc'}}})).map(m=>({...userRef(m.user),role:m.role}));}
 function periodBounds(period='week'){
@@ -132,6 +133,14 @@ async function assertMembers(unitId, ids){
   const rows=await prisma.unitMembership.findMany({where:{unitId,userId:{in:unique},role:{in:['KOORDINATOR','ANGGOTA']},user:{isActive:true}},select:{userId:true}});
   if(rows.length!==unique.length)throw fail('PIC dan anggota pendukung harus anggota aktif unit.');
 }
+// Subdivisi = unit anak langsung yang aktif dari unit pemilik tugas (Tahap 3).
+async function assertSubdivision(unitId,subdivisionId){
+  if(subdivisionId===null||subdivisionId===undefined||subdivisionId==='')return null;
+  if(typeof subdivisionId!=='string')throw fail('Subdivisi tidak valid.');
+  const s=await prisma.orgUnit.findFirst({where:{id:subdivisionId,parentId:unitId,isActive:true},select:{id:true}});
+  if(!s)throw fail('Subdivisi tidak valid untuk unit ini.');
+  return s.id;
+}
 async function loadTask(id,a){const t=await prisma.workTask.findFirst({where:{id,archivedAt:null},include:taskInclude});if(!t||!visible(a,t.unitId))throw fail('Tugas tidak ditemukan.',404);return t;}
 async function createTask(id,a,b){
   b=assertObject(b);
@@ -145,9 +154,10 @@ async function createTask(id,a,b){
     const m=await prisma.milestone.findFirst({where:{id:b.milestoneId,unitId:id,archivedAt:null}});
     if(!m)throw fail('Milestone tidak ditemukan.');
   }
+  const subdivisionId=await assertSubdivision(id,b.subdivisionId);
   const sort=await prisma.workTask.aggregate({where:{unitId:id,archivedAt:null},_max:{sortOrder:true}});
   const t=await prisma.workTask.create({
-    data:{unitId:id,title:b.title.trim(),description:b.description||null,picUserId:b.picUserId,dueDate:dateOnly(b.dueDate),milestoneId:b.milestoneId||null,status:b.status||'BELUM_MULAI',completedAt:b.status==='SELESAI'?new Date():null,createdById:a.userId,sortOrder:(sort._max.sortOrder||0)+1,supporters:{create:supporters.map(userId=>({userId}))}},
+    data:{unitId:id,title:b.title.trim(),description:b.description||null,picUserId:b.picUserId,dueDate:dateOnly(b.dueDate),milestoneId:b.milestoneId||null,subdivisionId,status:b.status||'BELUM_MULAI',completedAt:b.status==='SELESAI'?new Date():null,createdById:a.userId,sortOrder:(sort._max.sortOrder||0)+1,supporters:{create:supporters.map(userId=>({userId}))}},
     include:taskInclude,
   });
   await logActivity({actorId:a.userId,action:'task.create',entityType:'WorkTask',entityId:t.id,unitId:id,summary:`membuat tugas "${t.title}"`});
@@ -158,7 +168,7 @@ async function updateTask(id,a,b){
   b=assertObject(b);
   const t=await loadTask(id,a);
   const p=taskPermissions(t,a);
-  const map={title:'title',description:'description',picUserId:'picUserId',supporterUserIds:'supporterUserIds',dueDate:'dueDate',milestoneId:'milestoneId',status:'status'};
+  const map={title:'title',description:'description',picUserId:'picUserId',supporterUserIds:'supporterUserIds',dueDate:'dueDate',milestoneId:'milestoneId',subdivisionId:'subdivisionId',status:'status'};
   const submitted=Object.keys(map).filter(k=>Object.hasOwn(b,k));
   const denied=submitted.filter(k=>!p.can_edit_fields.includes(k));
   if(denied.length)throw fail(`Anda tidak berwenang mengubah field: ${denied.join(', ')}.`,403);
@@ -172,10 +182,11 @@ async function updateTask(id,a,b){
     const m=await prisma.milestone.findFirst({where:{id:b.milestoneId,unitId:t.unitId,archivedAt:null}});
     if(!m)throw fail('Milestone tidak ditemukan.');
   }
+  if(Object.hasOwn(b,'subdivisionId'))b.subdivisionId=await assertSubdivision(t.unitId,b.subdivisionId);
   const data={updatedById:a.userId};
   for(const k of submitted){
     if(k==='supporterUserIds')continue;
-    data[map[k]]=k==='dueDate'?dateOnly(b[k]):k==='milestoneId'?(b[k]||null):k==='title'?String(b[k]).trim():b[k];
+    data[map[k]]=k==='dueDate'?dateOnly(b[k]):(k==='milestoneId'||k==='subdivisionId')?(b[k]||null):k==='title'?String(b[k]).trim():b[k];
   }
   if(b.status!==undefined)data.completedAt=b.status==='SELESAI'?new Date():null;
   const updated=await prisma.$transaction(async tx=>{

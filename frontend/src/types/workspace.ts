@@ -32,6 +32,8 @@ export interface WorkspaceUnitsResponse {
 export interface UnitHeader extends UnitCard {
   path: { id: string; name: string }[];
   coordinators: UserRef[];
+  /** Unit anak aktif yang bisa dipilih sebagai subdivisi tugas (Tahap 3). */
+  subdivisions: { id: string; name: string }[];
   member_count: number;
   capabilities: {
     can_create_task: boolean;
@@ -45,7 +47,7 @@ export interface UnitMember extends UserRef {
   role: UnitMemberRole;
 }
 
-export type TaskEditableField = 'title' | 'description' | 'picUserId' | 'supporterUserIds' | 'dueDate' | 'milestoneId' | 'status';
+export type TaskEditableField = 'title' | 'description' | 'picUserId' | 'supporterUserIds' | 'dueDate' | 'milestoneId' | 'subdivisionId' | 'status';
 
 export interface Task {
   id: string;
@@ -58,6 +60,7 @@ export interface Task {
   due_date: ISODate | null;
   is_late: boolean;
   milestone: { id: string; title: string; is_archived: boolean } | null;
+  subdivision: { id: string; name: string } | null;
   sort_order: number;
   completed_at: ISODateTime | null;
   created_by: UserRef;
@@ -101,6 +104,7 @@ export interface TaskInput {
   supporterUserIds?: string[];
   dueDate?: ISODate | null;
   milestoneId?: string | null;
+  subdivisionId?: string | null;
   status?: WorkTaskStatus;
 }
 

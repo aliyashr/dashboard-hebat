@@ -39,6 +39,8 @@
     "test:flow": "node tests/api.frontend-flow.js",
     "test:access:record": "node tests/api.access-equivalence.js --record tmp/access-baseline.json",
     "test:access": "node tests/api.access-equivalence.js --verify-legacy",
+    "test:regression": "node tests/api.business-regression.js",
+    "test:leak": "node tests/api.access-leak.js",
     "test:ai": "cd ai_orchestrator && python -B -m unittest test_sql_guard -v",
     "test:browser": "node tests/browser.foundation.js",
     "postinstall": "prisma generate --schema=backend/src/prisma/schema"

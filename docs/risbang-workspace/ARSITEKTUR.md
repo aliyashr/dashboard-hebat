@@ -820,6 +820,14 @@ Definisi kelompok (dihitung saat request, tanpa tabel baru):
    Dikelompokkan per program dan tahap (Q12).
 4. **Pencairan perlu tindak lanjut** (`PENCAIRAN_UPDATE`): status `DIKEMBALIKAN_PMO` atau `DIKEMBALIKAN_LPDP`, atau status `MENUNGGU_PENCAIRAN`, `VERIFIKASI_PMO`, `VERIFIKASI_LPDP` yang tidak berubah lebih dari `queue.pencairan_stale_days` hari (default 14). Dikelompokkan per program, tahap, dan status (Q12).
 
+Catatan pelaksanaan (Tahap 3, dari implementasi Jalur B; rincian di `backend/src/modules/program-queue/README.md`):
+
+- "Hari ini" dan umur (hari dalam tahap/status) dihitung dalam hari kalender Asia/Jakarta. Tanggal rancangan jadwal dibandingkan dalam format tanggal yang sama dengan `getProgramStages`.
+- Proposal: ambang umur memakai **minimal** `queue.proposal_stale_days` hari. Pemicu jadwal hanya jadwal **tahap aktif** proposal yang belum selesai dan targetnya lewat; jadwal tahap lain tidak dihitung.
+- Pencairan: status menunggu atau verifikasi masuk setelah **lebih dari** `queue.pencairan_stale_days` hari. Status cair tidak pernah masuk.
+- Setting yang tidak ada atau bukan bilangan bulat positif memakai default (30 dan 14). Modul antrean tidak menulis ulang setting.
+- Program dan proposal yang diarsip dikeluarkan dari semua kelompok. Modul antrean hanya membaca; `recomputeProgramState` tidak dipanggil.
+
 **Aksi dari panel samping** memakai endpoint lama tanpa perubahan path:
 
 | Aksi | Endpoint |
@@ -938,7 +946,7 @@ Redirect (client-side, di router):
 | `/programs` | `/program?tab=program` |
 | `/programs/:id` | `/program/:id` |
 | `/proposals` | `/program?tab=proposal` |
-| `/admin` | `/program` (setelah Jalur D selesai) |
+| `/admin` | Dihapus di Tahap 3 (jatuh ke `*` -> `/`). Aksi tersedia di `/program?aksi=...` |
 | `*` | `/` |
 
 - Rute tanpa akses diarahkan ke `/`, tidak lagi ke `/programs`.
@@ -946,6 +954,7 @@ Redirect (client-side, di router):
   - Selama E belum selesai, `/` mengarah ke `/program` (flag `HOME_ENABLED` di `app/routes.tsx`).
     Akun tanpa `menu.program` diarahkan ke `/pengaturan` jika admin sistem, atau `/ruang-kerja` untuk akun lainnya, agar guard tidak membentuk redirect berulang.
   - Sesuai instruksi implementasi Tahap 0, `/admin` dialihkan ke `/program?tab=program&aksi=1`. Panel aksi lama tersedia melalui form bersama pada halaman tersebut, sehingga seluruh aksi tetap dapat dipakai selama D belum selesai.
+  - **Tahap 3:** masa transisi berakhir. `HOME_ENABLED = true` (Beranda aktif di `/`), dan route `/admin` beserta kode Panel Admin lama dihapus.
 
 Layout:
 - `AppShell` menggantikan `DashboardLayout`. Sidebar sesuai wireframe: 5 menu utama, lalu Pengaturan dan Profil di bawah. ASRI tetap floating.

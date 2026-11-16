@@ -108,7 +108,7 @@ async function main() {
     await cdp.waitFor(`!!(${query('#email')})`);
     await cdp.evaluate(`(() => {for(const [selector,value] of ${JSON.stringify([['#email', 'updater@gmail.com'], ['#password', 'updater123']])}){const el=document.querySelector(selector);Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));}})()`);
     await cdp.click(query('button[type=submit]'));
-    await cdp.waitFor('location.pathname === "/program"');
+    await cdp.waitFor('location.pathname === "/"'); // Tahap 3: login mendarat di Beranda
     await goto('/ruang-kerja');
     await cdp.waitFor('document.body.textContent.includes("proposal perlu pindah tahap")');
     checks.push('Kartu Update Program memuat ringkasan nyata');
@@ -157,7 +157,7 @@ async function main() {
     checks.push('Tampilan mobile tanpa overflow horizontal');
     await cdp.evaluate(`(async()=>{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(${JSON.stringify({ email: created.reader.email, password: 'Queue-browser-password' })})});const d=await r.json();localStorage.setItem('token',d.token);localStorage.setItem('user',JSON.stringify(d.user));})()`);
     await goto(queuePath);
-    await cdp.waitFor('location.pathname === "/program"');
+    await cdp.waitFor('location.pathname === "/"'); // guard tanpa akses -> Beranda
     assert.equal(await cdp.evaluate(`fetch('/api/program-queue/DPPM',{headers:{Authorization:'Bearer '+localStorage.getItem('token')}}).then(r=>r.status)`), 404);
     checks.push('Akun hanya baca ditolak oleh guard UI dan endpoint backend');
     assert.deepEqual(cdp.errors, []);

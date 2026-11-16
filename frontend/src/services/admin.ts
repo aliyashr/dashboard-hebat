@@ -68,7 +68,7 @@ export async function archiveProposals(proposalIds: string[]) {
 export async function updateProgramSchedule(
   programId: string,
   scheduleId: string,
-  body: { plannedEnd?: string; actualEnd?: string | null; reason?: string },
+  body: { plannedEnd?: string; actualStart?: string | null; actualEnd?: string | null; reason?: string },
 ) {
   const { data } = await api.put(`/admin/programs/${programId}/schedules/${scheduleId}`, body);
   return data.data;

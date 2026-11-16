@@ -120,7 +120,11 @@ async function main() {
     await browser.evaluate(`(()=>{const el=${q('select[aria-label="Filter tahun program"]')};el.value='2025';el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
     await browser.evaluate(`(()=>{const el=document.querySelector('input[placeholder^="Cari nama program"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(created.program.name)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
     await browser.waitFor(`document.querySelectorAll('tr[data-program-id]').length===1`);
-    assert.equal(await browser.evaluate(`${q('td[data-queue-indicator]')}.textContent.trim()`), '-');
+    // Tahap 3: endpoint Jalur B sudah tergabung. Sel harus sama dengan GET /api/program-queue/by-program.
+    const counts = await browser.evaluate(`fetch('/api/program-queue/by-program?program_ids=${created.program.id}',{headers:{Authorization:'Bearer '+localStorage.getItem('token')}}).then(r=>r.json()).then(d=>d.data[${JSON.stringify(created.program.id)}])`);
+    assert.ok(counts, 'hitungan antrean tersedia untuk program uji');
+    const queueCell = await browser.evaluate(`${q('td[data-queue-indicator]')}.textContent.trim()`);
+    assert.ok(queueCell.startsWith(String(counts.overdue_stages + counts.due_stages)) && queueCell.includes(`${counts.overdue_stages} overdue`), `sel antrean ${queueCell}`);
     assert.ok(await browser.evaluate('document.body.textContent.includes("2.3%")'));
     await browser.evaluate(`${q(`tr[data-program-id="${created.program.id}"]`)}.scrollIntoView({block:'center'})`);
     await browser.screenshot('program-table');

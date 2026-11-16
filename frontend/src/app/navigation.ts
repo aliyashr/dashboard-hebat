@@ -36,5 +36,4 @@ export const SETTINGS_MENU: NavItem = {
 export const LEGACY_REDIRECTS = {
   '/programs': '/program?tab=program',
   '/proposals': '/program?tab=proposal',
-  '/admin': '/program?tab=program&aksi=1',
 } as const;

@@ -13,7 +13,6 @@ export const ProgramDocumentsTab: React.FC<{ programId: string }> = ({ programId
   if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />;
   const stages = query.data?.stage_documents ?? [];
   const documents = query.data?.program_documents ?? [];
-  const availableUrls = new Set(stages.map((document) => document.file_url));
   return <div className="space-y-6">
     <section><h2 className="mb-3 text-base font-extrabold text-slate-900">Dokumen tahap</h2>
       {!stages.length && <EmptyState label="Belum ada dokumen pada tahap yang selesai." />}
@@ -27,7 +26,7 @@ export const ProgramDocumentsTab: React.FC<{ programId: string }> = ({ programId
       <div className="grid gap-3 sm:grid-cols-3">{documents.map((document) => <div key={document.type} className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
         <h3 className="text-sm font-bold text-slate-900">{document.type}</h3><p className="text-xs text-slate-600">{STATUS[document.status] ?? document.status}</p>
         <time className="block text-xs text-slate-500" dateTime={document.updated_at}>{new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Jakarta' }).format(new Date(document.updated_at))}</time>
-        {document.file_url && safeUpload(document.file_url) && availableUrls.has(document.file_url) && <ProtectedFileLink url={document.file_url} fileName={`${document.type}.pdf`} className="text-xs font-bold text-blue-700 underline">Unduh dokumen</ProtectedFileLink>}
+        {document.file_url && safeUpload(document.file_url) && <ProtectedFileLink url={document.file_url} fileName={`${document.type}.pdf`} className="text-xs font-bold text-blue-700 underline">Unduh dokumen</ProtectedFileLink>}
       </div>)}</div>
     </section>
   </div>;
