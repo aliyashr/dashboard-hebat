@@ -1,12 +1,12 @@
-// File: monitoring.controller.js
-// Milik Jalur F (Monitoring). Stub Tahap 0: setiap handler menjawab 501 sampai diimplementasikan.
-// Konvensi respons (ARSITEKTUR.md 5.1): { data }, { data, meta }, mutasi { message, data }, error { message }.
-const { notImplemented } = require('../../lib/notImplemented');
+const services = require('./monitoring.services');
+const handler = (fn) => async (req, res, next) => {
+  try { res.json({ data: await fn(req) }); } catch (error) { next(error); }
+};
 
 module.exports = {
-  getScope: notImplemented('monitoring.getScope'),
-  getOverview: notImplemented('monitoring.getOverview'),
-  getAttentionDetail: notImplemented('monitoring.getAttentionDetail'),
-  getTeam: notImplemented('monitoring.getTeam'),
-  getTrend: notImplemented('monitoring.getTrend'),
+  getScope: handler((req) => services.getScope(req.access)),
+  getOverview: handler((req) => services.getOverview(req.access, req.query)),
+  getAttentionDetail: handler((req) => services.getAttentionDetail(req.access, req.params.kind, req.query)),
+  getTeam: handler((req) => services.getTeam(req.access, req.params.unitId, req.query)),
+  getTrend: handler((req) => services.getTrend(req.access, req.query)),
 };

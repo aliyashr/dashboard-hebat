@@ -2,6 +2,8 @@
 import type { MonitoringLevel, UnitType } from './access';
 import type { ISODate, UserRef } from './common';
 import type { Milestone } from './workspace';
+import type { Task } from './workspace';
+import type { StageItem, PencairanActionItem } from './programQueue';
 
 export interface MonitoringUnitRef {
   id: string;
@@ -37,6 +39,11 @@ export interface MonitoringOverview {
 }
 
 export type MonitoringAttentionKind = 'overdue_stages' | 'late_tasks' | 'late_milestones' | 'returned_pencairan';
+
+export type MonitoringAttentionItem = (StageItem & { days_late: number })
+  | Pick<Task, 'id' | 'unit_id' | 'title' | 'status' | 'pic' | 'due_date' | 'is_late'>
+  | Milestone
+  | (PencairanActionItem['proposals'][number] & Pick<PencairanActionItem, 'program_id' | 'program_name' | 'tahap'>);
 
 export interface MonitoringTeam {
   by_pic: { user: UserRef; total: number; done: number; late: number; state: 'ON_TRACK' | 'LATE' }[];

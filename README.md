@@ -74,7 +74,7 @@ dashboard-hebat/
 │   │   ├── program-queue/     Antrean Update Program       (Jalur B)
 │   │   ├── org/ profile/      Pengaturan & Profil          (Jalur C)
 │   │   ├── home/              Beranda                      (Jalur E)
-│   │   └── monitoring/        Monitoring (stub 501, belum dikerjakan)  (Jalur F)
+│   │   └── monitoring/        Monitoring per unit (hanya baca)  (Jalur F)
 │   ├── lib/                   activityLog, notImplemented
 │   ├── utils/                 period (Asia/Jakarta), direktoratScope, timeline
 │   └── prisma/schema/         schema.prisma, org.prisma, workspace.prisma + migrations/

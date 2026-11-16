@@ -18,7 +18,7 @@ Semua route ada di `src/app/routes.tsx`; menu sidebar ada di `src/app/navigation
 | `/ruang-kerja/program/:direktorat` (`?period=`, `?program=`) | `features/program-queue/ProgramQueuePage.tsx` | B | `program_queue_direktorats` memuat direktorat |
 | `/program?tab=program\|proposal` (`&aksi=create-program\|update-program\|upload-proposals\|update-proposals`) | `features/programs/ProgramProposalPage.tsx` | D | `menu.program` |
 | `/program/:id` (`?tab=timeline\|proposal\|dokumen\|riwayat`) | `features/programs/components/detail/ProgramDetailPage.tsx` | D | `menu.program` |
-| `/monitoring` | `features/monitoring/MonitoringPage.tsx` (placeholder; Jalur F belum dikerjakan) | F | `menu.monitoring` |
+| `/monitoring` (`?unit=`, `?month=YYYY-MM`) | `features/monitoring/MonitoringPage.tsx` | F | `menu.monitoring` (admin, pimpinan, koordinator) |
 | `/knowledge` | `features/knowledge/KnowledgePage.tsx` | – | `menu.knowledge` |
 | `/pengaturan` (`?tab=pengguna\|struktur\|izin\|audit\|aplikasi`) | `features/settings/SettingsPage.tsx` | C | admin sistem |
 | `/profil` | `features/profile/ProfilePage.tsx` | C | login |
@@ -73,7 +73,7 @@ src/
     ├── knowledge/                 Peta institusi, topik, kartu riset
     ├── settings/                  Pengaturan: UsersTab, OrgStructureTab, PermissionsTab, AuditLogsTab, AppSettingsTab
     ├── profile/                   Profil & ganti kata sandi
-    └── monitoring/                Placeholder (Jalur F)
+    └── monitoring/                Monitoring: MonitoringPage + components/ (AttentionPanel, MonitoringPanels, MonitoringTrend)
 ```
 
 ## Aturan penempatan file

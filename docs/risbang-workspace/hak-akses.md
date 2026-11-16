@@ -92,7 +92,7 @@ Ketiganya modul yang berbeda, masing-masing dengan halaman dan aturan ubahnya se
   - **Tugas saya:** tugas tempat saya PIC atau pendukung.
   - **Milestone tim saya:** milestone di tim saya yang targetnya dalam 7 hari atau sudah terlambat, dan belum selesai.
   - **Update Program jatuh tempo:** hanya tampil kalau saya punya izin update tahapan.
-- Monitoring (masih dalam pengembangan) akan menampilkan angka ketiganya secara terpisah, tidak dijumlahkan.
+- Monitoring menampilkan angka ketiganya secara terpisah (tahapan program overdue, tugas terlambat, milestone lewat target), tidak dijumlahkan.
 
 ## 5. Peran bisa digabung
 

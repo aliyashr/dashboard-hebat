@@ -215,7 +215,7 @@ async function verifyAccessModel(baseUrl) {
   await expectStatus('GET /api/org/units', 'ADMIN', 'GET', '/api/org/units', 200);
   await expectStatus('GET /api/org/units', 'PIMPINAN_DITJEN', 'GET', '/api/org/units', 403);
   for (const account of ['ADMIN', 'PIMPINAN_DITJEN', 'PIMPINAN_DPPM', 'PIMPINAN_SETDITJEN']) {
-    await expectStatus('GET monitoring (lolos guard, stub)', account, 'GET', '/api/monitoring/scope', 501);
+    await expectStatus('GET monitoring scope', account, 'GET', '/api/monitoring/scope', 200);
   }
   await expectStatus('GET monitoring', 'UPDATER', 'GET', '/api/monitoring/scope', 403);
 
