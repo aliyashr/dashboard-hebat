@@ -7,6 +7,14 @@ const { direktoratFilter, inDirektoratScope } = require('../../utils/direktoratS
 
 const CAIR_STATUSES = ['CAIR_KE_PT', 'CAIR_KE_PENELITI'];
 
+// Aditif untuk Jalur D; mengikuti sumber realisasi dan denominator getSummary.
+function financialFields(program) {
+  const total = (program.proposals || []).reduce((sum, proposal) => sum + (proposal.pencairans || [])
+    .filter((row) => CAIR_STATUSES.includes(row.status)).reduce((amount, row) => amount + Number(row.jumlah || 0), 0), 0);
+  const anggaran = resolveAnggaran(program);
+  return { total_realisasi: total, serapan_percent: anggaran > 0 ? Number((total / anggaran * 100).toFixed(1)) : 0 };
+}
+
 function notFound(msg) {
   const err = new Error(msg);
   err.statusCode = 404;
@@ -335,7 +343,9 @@ async function getProgramsList(filter = {}) {
       stageSchedules: {
         include: { stageMaster: { select: { order: true, name: true } } },
       },
-      proposals: { where: { archivedAt: null }, select: { danaDisetujui: true } },
+      proposals: { where: { archivedAt: null }, select: {
+        danaDisetujui: true, pencairans: { where: { status: { in: CAIR_STATUSES } }, select: { jumlah: true, status: true } },
+      } },
     },
     orderBy: { createdAt: 'desc' },
   });
@@ -357,6 +367,7 @@ async function getProgramsList(filter = {}) {
       is_overdue: evaluation.isOverdue,
       tahun_pelaksanaan: program.tahunAnggaran,
       total_anggaran: resolveAnggaran(program),
+      ...financialFields(program),
       total_proposal_count: (program.proposals || []).length,
       deskripsi: program.deskripsi || '',
       total_tahapan: evaluation.totalStages,
@@ -390,6 +401,7 @@ async function getProgramDetail(programId, operatorDirektorat) {
         select: {
           id: true,
           danaDisetujui: true,
+          pencairans: { where: { status: { in: CAIR_STATUSES } }, select: { jumlah: true, status: true } },
         },
       },
     },
@@ -408,6 +420,7 @@ async function getProgramDetail(programId, operatorDirektorat) {
     tahun_pelaksanaan: program.tahunAnggaran,
     total_anggaran: resolveAnggaran(program),
     total_dana_proposal: sumDana(program.proposals || []),
+    ...financialFields(program),
     pagu: program.pagu !== null && program.pagu !== undefined ? Number(program.pagu) : null,
     deskripsi:
       program.deskripsi ||

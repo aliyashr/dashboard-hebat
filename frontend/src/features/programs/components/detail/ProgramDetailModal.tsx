@@ -8,7 +8,7 @@ import { ProgramEditModal as EditProgramModal } from '../../../program-forms';
 import { ProgramDetailHeader } from './ProgramDetailHeader';
 import { ProgramProposalsTab } from './ProgramProposalsTab';
 import { ProgramTimelineTab } from './ProgramTimelineTab';
-import type { Notify } from '../../../program-forms/shared';
+import type { Notify } from '../../../program-forms';
 
 export type ProgramDetailTab = 'timeline' | 'proposals';
 

@@ -23,5 +23,7 @@ router.get('/:id/detail', programController.getProgramDetail);
 
 // 4. GET /api/programs/:id/stages - Timeline vertikal tahapan & lampiran dokumen stage
 router.get('/:id/stages', programController.getProgramStages);
+router.get('/:id/documents', programController.getProgramDocuments);
+router.get('/:id/history', programController.getProgramHistory);
 
 module.exports = router;
