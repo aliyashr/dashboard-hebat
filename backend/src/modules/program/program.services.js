@@ -1,5 +1,9 @@
 // File: program.services.js
 const prisma = require('../../config/prisma');
+const { direktoratFilter, inDirektoratScope } = require('../../utils/direktoratScope');
+
+// Catatan: parameter `operatorDirektorat` di modul ini adalah filter cakupan direktorat
+// (undefined | string | string[]) dari programViewFilter(req). Nilai string = perilaku lama OPERATOR.
 
 const CAIR_STATUSES = ['CAIR_KE_PT', 'CAIR_KE_PENELITI'];
 
@@ -128,7 +132,7 @@ async function getSummary(filters = {}) {
   const where = { archivedAt: null };
 
   if (filters.operatorDirektorat) {
-    where.direktorat = filters.operatorDirektorat;
+    where.direktorat = direktoratFilter(filters.operatorDirektorat);
   }
 
   if (filters.tahunAnggaran) {
@@ -209,7 +213,7 @@ async function getSummary(filters = {}) {
         archivedAt: null,
         program: {
           archivedAt: null,
-          ...(filters.operatorDirektorat ? { direktorat: filters.operatorDirektorat } : {}),
+          ...(filters.operatorDirektorat ? { direktorat: direktoratFilter(filters.operatorDirektorat) } : {}),
           ...(filters.tahunAnggaran ? { tahunAnggaran: Number(filters.tahunAnggaran) } : {}),
         },
       },
@@ -300,12 +304,15 @@ async function getProgramsList(filter = {}) {
   }
 
   if (direktorat) {
-    if (operatorDirektorat && String(direktorat).trim().toUpperCase() !== operatorDirektorat) return [];
+    if (operatorDirektorat && !inDirektoratScope(operatorDirektorat, direktorat)) return [];
     where.direktorat = { equals: direktorat, mode: 'insensitive' };
   }
 
   if (operatorDirektorat) {
-    where.direktorat = operatorDirektorat;
+    // Satu direktorat: perilaku lama (selalu dikunci ke direktorat akun).
+    // Beberapa direktorat: pakai filter ?direktorat bila ada (sudah dicek di atas), selain itu semua cakupan.
+    if (!Array.isArray(operatorDirektorat)) where.direktorat = operatorDirektorat;
+    else if (!direktorat) where.direktorat = direktoratFilter(operatorDirektorat);
   }
 
   const requestedFase = mapStatusToFase(status);
@@ -376,7 +383,7 @@ async function getProgramDetail(programId, operatorDirektorat) {
   }
 
   const program = await prisma.program.findFirst({
-    where: { id: programId, archivedAt: null, ...(operatorDirektorat ? { direktorat: operatorDirektorat } : {}) },
+    where: { id: programId, archivedAt: null, ...(operatorDirektorat ? { direktorat: direktoratFilter(operatorDirektorat) } : {}) },
     include: {
       proposals: {
         where: { archivedAt: null },
@@ -421,7 +428,7 @@ async function getProgramStages(programId, operatorDirektorat) {
   const now = new Date();
 
   const program = await prisma.program.findFirst({
-    where: { id: programId, archivedAt: null, ...(operatorDirektorat ? { direktorat: operatorDirektorat } : {}) },
+    where: { id: programId, archivedAt: null, ...(operatorDirektorat ? { direktorat: direktoratFilter(operatorDirektorat) } : {}) },
     include: {
       stageSchedules: {
         include: {

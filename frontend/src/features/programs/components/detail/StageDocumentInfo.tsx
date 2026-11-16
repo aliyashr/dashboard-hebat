@@ -1,4 +1,5 @@
 import React from 'react';
+import { ProtectedFileLink } from '../../../../components/ui/ProtectedFileLink';
 import { AlertCircle, Download, FileCheck } from 'lucide-react';
 import { formatIndoDate } from '../../../../lib/format';
 import type { ProgramStage } from '../../../../types/api';
@@ -40,15 +41,14 @@ export const StageDocumentInfo: React.FC<{ doc: ProgramStage['attached_document'
 
       {availableDoc && (
         <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
-          <a
-            href={availableDoc.url}
-            target="_blank"
-            rel="noreferrer"
+          <ProtectedFileLink
+            url={availableDoc.url}
+            fileName={availableDoc.file_name}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-200"
           >
             <Download className="h-3.5 w-3.5" />
             Unduh
-          </a>
+          </ProtectedFileLink>
         </div>
       )}
     </div>

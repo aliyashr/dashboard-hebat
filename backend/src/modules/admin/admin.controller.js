@@ -1,26 +1,198 @@
 // File: admin.controller.js
+// Respons (status & body) TIDAK berubah dibanding sebelum Tahap 0.
+// Tambahan Tahap 0 (ARSITEKTUR.md 4.4):
+//   - actor untuk service dibentuk dari permission (toServiceActor), sehingga service lama yang
+//     memeriksa actor.role === 'OPERATOR' tetap berperilaku sama untuk akun lama;
+//   - validasi direktorat program (hanya DPPM/DHK/DBTPP dan harus di dalam cakupan pengguna);
+//   - ActivityLog dicatat setelah aksi berhasil (tidak memengaruhi respons).
 const path = require('path');
+const prisma = require('../../config/prisma');
 const adminService = require('./admin.services');
 const { removeUploadedFile } = require('../../middlewares/upload.middleware');
+const { toServiceActor, permissionScope, DIREKTORATS } = require('../../middlewares/access.middleware');
+const { scopeIncludes } = require('../access/access.services');
+const { logActivity } = require('../../lib/activityLog');
 
-// a. BUAT PROGRAM BARU
+// ---------------------------------------------------------------------------
+// Helper
+// ---------------------------------------------------------------------------
+function sendError(res, error, fallback = 'Terjadi kesalahan internal') {
+  const statusCode = error.statusCode || 500;
+  res.status(statusCode).json({ message: error.message || fallback });
+}
+
+function sendErrorNoFallback(res, error) {
+  const statusCode = error.statusCode || 500;
+  res.status(statusCode).json({ message: error.message });
+}
+
+/**
+ * Validasi `direktorat` di body (buat/edit program).
+ * - Actor satu direktorat (OPERATOR lama): tidak dicek di sini; service lama memaksa/menolak (perilaku identik).
+ * - Selain itu: hanya DPPM/DHK/DBTPP (keputusan 4, ARSITEKTUR Q15) dan harus di dalam cakupan PROGRAM_MANAGE.
+ * Mengembalikan objek error { status, message } atau null.
+ */
+function checkBodyDirektorat(req) {
+  const raw = req.body?.direktorat;
+  if (raw === undefined || raw === null || String(raw).trim() === '') return null;
+  const actor = toServiceActor(req, 'PROGRAM_MANAGE');
+  if (actor.role === 'OPERATOR') return null;
+  const upper = String(raw).trim().toUpperCase();
+  if (!DIREKTORATS.includes(upper)) {
+    return { status: 400, message: 'Direktorat program harus salah satu dari DPPM, DHK, atau DBTPP.' };
+  }
+  if (!scopeIncludes(permissionScope(req.access, 'PROGRAM_MANAGE'), upper)) {
+    return { status: 403, message: 'Anda tidak memiliki izin mengelola program di direktorat tersebut.' };
+  }
+  req.body.direktorat = upper;
+  return null;
+}
+
+function actorId(req) {
+  return req.user?.userId || req.user?.id || null;
+}
+
+async function programContext(programId) {
+  if (!programId) return null;
+  const program = await prisma.program.findUnique({
+    where: { id: programId },
+    select: { id: true, name: true, direktorat: true },
+  });
+  return program;
+}
+
+async function proposalContext(proposalId) {
+  if (!proposalId) return null;
+  return prisma.proposal.findUnique({
+    where: { id: proposalId },
+    select: { id: true, judulRiset: true, programId: true, program: { select: { name: true, direktorat: true } } },
+  });
+}
+
+/** Catat aktivitas setelah respons terkirim; builder boleh async dan boleh mengembalikan null. */
+function logAfter(builder) {
+  setImmediate(async () => {
+    try {
+      const entry = await builder();
+      if (entry) await logActivity(entry);
+    } catch (error) {
+      console.error('[activityLog] gagal menyusun log:', error.message);
+    }
+  });
+}
+
+function programLog(req, programId, action, summaryFn, extra = {}) {
+  logAfter(async () => {
+    const program = await programContext(programId);
+    if (!program) return null;
+    return {
+      actorId: actorId(req),
+      action,
+      entityType: extra.entityType || 'Program',
+      entityId: extra.entityId || program.id,
+      programId: program.id,
+      direktorat: program.direktorat,
+      summary: summaryFn(program),
+      metadata: extra.metadata,
+    };
+  });
+}
+
+function proposalLog(req, proposalId, action, summaryFn, metadata) {
+  logAfter(async () => {
+    const proposal = await proposalContext(proposalId);
+    if (!proposal) return null;
+    return {
+      actorId: actorId(req),
+      action,
+      entityType: 'Proposal',
+      entityId: proposal.id,
+      programId: proposal.programId,
+      direktorat: proposal.program?.direktorat,
+      summary: summaryFn(proposal),
+      metadata,
+    };
+  });
+}
+
+/** Log ringkas untuk aksi massal: satu baris per program. */
+function bulkProposalLog(req, proposalIds, action, summaryFn, metadata) {
+  logAfter(async () => {
+    const rows = await prisma.proposal.findMany({
+      where: { id: { in: proposalIds.map(String) } },
+      select: { programId: true, program: { select: { name: true, direktorat: true } } },
+    });
+    const byProgram = new Map();
+    for (const row of rows) {
+      const current = byProgram.get(row.programId) || { program: row.program, count: 0 };
+      current.count += 1;
+      byProgram.set(row.programId, current);
+    }
+    for (const [programId, { program, count }] of byProgram) {
+      await logActivity({
+        actorId: actorId(req),
+        action,
+        entityType: 'Program',
+        entityId: programId,
+        programId,
+        direktorat: program?.direktorat,
+        summary: summaryFn(count, program),
+        metadata,
+      });
+    }
+    return null;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// a. PROGRAM
+// ---------------------------------------------------------------------------
 async function createProgram(req, res) {
   try {
-    const program = await adminService.createProgram(req.body, req.user);
+    const invalid = checkBodyDirektorat(req);
+    if (invalid) return res.status(invalid.status).json({ message: invalid.message });
+    const program = await adminService.createProgram(req.body, toServiceActor(req, 'PROGRAM_MANAGE'));
     res.status(201).json({ message: 'Program berhasil dibuat', data: program });
+    programLog(req, program.id, 'program.create', (p) => `membuat program "${p.name}"`);
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
+    sendError(res, error);
   }
 }
 
+async function updateProgram(req, res) {
+  try {
+    const invalid = checkBodyDirektorat(req);
+    if (invalid) return res.status(invalid.status).json({ message: invalid.message });
+    const program = await adminService.updateProgram(req.params.programId, req.body, toServiceActor(req, 'PROGRAM_MANAGE'));
+    res.status(200).json({ message: 'Detail program berhasil diperbarui', data: program });
+    programLog(req, req.params.programId, 'program.update', (p) => `mengubah detail program "${p.name}"`, {
+      metadata: { fields: Object.keys(req.body || {}) },
+    });
+  } catch (error) {
+    sendError(res, error);
+  }
+}
+
+async function archiveProgram(req, res) {
+  try {
+    const result = await adminService.archiveProgram(req.params.programId, req.user.userId, toServiceActor(req, 'PROGRAM_MANAGE'));
+    res.status(200).json({ message: 'Program berhasil diarsipkan', data: result });
+    programLog(req, req.params.programId, 'program.archive', (p) => `mengarsipkan program "${p.name}"`);
+  } catch (error) {
+    sendError(res, error);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// a3. PROPOSAL: ARSIP
+// ---------------------------------------------------------------------------
 async function archiveProposal(req, res) {
   try {
     const result = await adminService.archiveProposal(req.params.proposalId, req.user.userId);
     res.status(200).json({ message: 'Proposal berhasil diarsipkan', data: result });
+    proposalLog(req, req.params.proposalId, 'proposal.archive', (p) => `mengarsipkan proposal "${p.judulRiset}"`);
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
+    sendError(res, error);
   }
 }
 
@@ -31,38 +203,21 @@ async function archiveProposals(req, res) {
       message: 'Proposal berhasil diarsipkan',
       data: result,
     });
+    bulkProposalLog(req, req.body.proposalIds, 'proposal.archive.bulk', (count, program) =>
+      `mengarsipkan ${count} proposal di program "${program?.name || '-'}"`,
+    );
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
+    sendError(res, error);
   }
 }
 
-// a2. EDIT DETAIL PROGRAM
-async function updateProgram(req, res) {
-  try {
-    const program = await adminService.updateProgram(req.params.programId, req.body, req.user);
-    res.status(200).json({ message: 'Detail program berhasil diperbarui', data: program });
-  } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
-  }
-}
-
-async function archiveProgram(req, res) {
-  try {
-    const result = await adminService.archiveProgram(req.params.programId, req.user.userId, req.user);
-    res.status(200).json({ message: 'Program berhasil diarsipkan', data: result });
-  } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
-  }
-}
-
+// ---------------------------------------------------------------------------
 // b. UPLOAD DAFTAR PROPOSAL
+// ---------------------------------------------------------------------------
 async function uploadProposals(req, res) {
   try {
     const { programId } = req.params;
-    const fileBuffer = req.file?.buffer; 
+    const fileBuffer = req.file?.buffer;
     const filename = req.file?.originalname || 'upload.xlsx'; // Mengambil nama asli file
     const uploadedById = req.user.userId; // Mengambil ID admin yang upload
 
@@ -73,37 +228,48 @@ async function uploadProposals(req, res) {
     // Meneruskan filename dan uploadedById ke services
     const result = await adminService.uploadProposals(programId, fileBuffer, { filename, uploadedById });
     res.status(200).json({ message: 'Upload proposal berhasil', data: result });
+    programLog(req, programId, 'proposal.upload', (p) => `mengunggah ${result.jumlahDiimpor} proposal ke program "${p.name}"`, {
+      metadata: { importId: result.importId, berhasil: result.jumlahDiimpor, gagal: result.jumlahGagal, filename },
+    });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
+    sendError(res, error);
   }
 }
 
+// ---------------------------------------------------------------------------
 // c. UPDATE BERKALA PROGRAM
+// ---------------------------------------------------------------------------
 async function updateProgramStageRealisasi(req, res) {
   try {
     const { programId, stageMasterId } = req.params;
     const result = await adminService.updateProgramStageRealisasi(programId, stageMasterId, req.body);
     res.status(200).json({ message: 'Realisasi tahap program berhasil diupdate', data: result });
+    programLog(req, programId, 'program.stage.realisasi', (p) => `memperbarui realisasi tahap program "${p.name}"`, {
+      entityType: 'ProgramStageSchedule',
+      entityId: result?.id,
+    });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message });
+    sendErrorNoFallback(res, error);
   }
 }
 
 async function reviseDeadline(req, res) {
   try {
     const { programId, stageMasterId } = req.params;
-    const revisedById = req.user.userId; 
-    
+    const revisedById = req.user.userId;
+
     const result = await adminService.reviseDeadline(programId, stageMasterId, {
       ...req.body,
       revisedById,
     });
     res.status(200).json({ message: 'Deadline program berhasil direvisi (NCE)', data: result });
+    programLog(req, programId, 'program.stage.revise', (p) => `merevisi target tahap program "${p.name}" (NCE)`, {
+      entityType: 'ProgramStageSchedule',
+      entityId: result?.id,
+      metadata: { reason: req.body?.reason },
+    });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message });
+    sendErrorNoFallback(res, error);
   }
 }
 
@@ -113,13 +279,15 @@ async function upsertProgramDocument(req, res) {
     const { programId, type } = req.params;
     const result = await adminService.upsertProgramDocument(programId, type, req.body);
     res.status(200).json({ message: `Dokumen ${type} berhasil diupdate`, data: result });
+    programLog(req, programId, 'program.document.update', (p) => `memperbarui dokumen ${type} program "${p.name}"`);
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message });
+    sendErrorNoFallback(res, error);
   }
 }
 
+// ---------------------------------------------------------------------------
 // e. PROPOSAL STAGES & JADWAL
+// ---------------------------------------------------------------------------
 async function updateProposalStage(req, res) {
   try {
     const { proposalId } = req.params;
@@ -128,9 +296,11 @@ async function updateProposalStage(req, res) {
 
     const result = await adminService.updateProposalStage(proposalId, newStageMasterId, movedById);
     res.status(200).json({ message: 'Tahap proposal berhasil dipindah', data: result });
+    proposalLog(req, proposalId, 'proposal.stage', (p) => `memindahkan tahap proposal "${p.judulRiset}"`, {
+      newStageMasterId,
+    });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message });
+    sendErrorNoFallback(res, error);
   }
 }
 
@@ -145,9 +315,11 @@ async function bulkUpdateProposalStage(req, res) {
 
     const result = await adminService.bulkUpdateProposalStage(proposalIds, newStageMasterId, movedById);
     res.status(200).json({ message: 'Bulk update tahap proposal berhasil', data: result });
+    bulkProposalLog(req, proposalIds, 'proposal.stage.bulk', (count, program) =>
+      `memindahkan ${count} proposal di program "${program?.name || '-'}" ke tahap baru`, { newStageMasterId },
+    );
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message });
+    sendErrorNoFallback(res, error);
   }
 }
 
@@ -156,15 +328,15 @@ async function setProposalStageSchedule(req, res) {
   try {
     const { proposalId, stageMasterId } = req.params;
     const revisedById = req.user.userId;
-    
+
     const result = await adminService.setProposalStageSchedule(proposalId, stageMasterId, {
       ...req.body,
       revisedById,
     });
     res.status(200).json({ message: 'Jadwal tahap proposal berhasil diatur', data: result });
+    proposalLog(req, proposalId, 'proposal.schedule', (p) => `mengatur jadwal tahap proposal "${p.judulRiset}"`);
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message });
+    sendErrorNoFallback(res, error);
   }
 }
 
@@ -174,13 +346,15 @@ async function updateProposalStageRealisasi(req, res) {
     const { proposalId, stageMasterId } = req.params;
     const result = await adminService.updateProposalStageRealisasi(proposalId, stageMasterId, req.body);
     res.status(200).json({ message: 'Realisasi tahap proposal berhasil diupdate', data: result });
+    proposalLog(req, proposalId, 'proposal.realisasi', (p) => `memperbarui realisasi tahap proposal "${p.judulRiset}"`);
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message });
+    sendErrorNoFallback(res, error);
   }
 }
 
+// ---------------------------------------------------------------------------
 // f. PENCAIRAN
+// ---------------------------------------------------------------------------
 async function updatePencairan(req, res) {
   try {
     const { proposalId, tahap } = req.params;
@@ -188,9 +362,22 @@ async function updatePencairan(req, res) {
 
     const result = await adminService.updatePencairan(proposalId, tahap, { ...req.body, updatedById });
     res.status(200).json({ message: 'Status pencairan berhasil diupdate', data: result });
+    logAfter(async () => {
+      const proposal = await proposalContext(proposalId);
+      if (!proposal) return null;
+      return {
+        actorId: actorId(req),
+        action: 'pencairan.update',
+        entityType: 'Pencairan',
+        entityId: result.id,
+        programId: proposal.programId,
+        direktorat: proposal.program?.direktorat,
+        summary: `mengubah status pencairan ${tahap.replace('_', ' ')} proposal "${proposal.judulRiset}" menjadi ${result.status}`,
+        metadata: { proposalId, tahap, status: result.status },
+      };
+    });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message });
+    sendErrorNoFallback(res, error);
   }
 }
 
@@ -217,12 +404,9 @@ async function updateProgramStage(req, res) {
       message: 'Tahap program berhasil diupdate',
       data: result,
     });
+    programLog(req, programId, 'program.stage.move', (p) => `memindahkan tahap aktif program "${p.name}"`);
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-
-    res.status(statusCode).json({
-      message: error.message || 'Terjadi kesalahan internal',
-    });
+    sendError(res, error);
   }
 }
 
@@ -231,9 +415,12 @@ async function addCustomProgramStage(req, res) {
     const { programId } = req.params;
     const result = await adminService.addCustomProgramStage(programId, req.body);
     res.status(201).json({ message: 'Tahapan kustom berhasil ditambahkan', data: result });
+    programLog(req, programId, 'program.stage.custom.add', (p) => `menambah tahapan "${req.body?.name || 'kustom'}" di program "${p.name}"`, {
+      entityType: 'ProgramStageSchedule',
+      entityId: result?.id,
+    });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
+    sendError(res, error);
   }
 }
 
@@ -242,9 +429,12 @@ async function deleteCustomProgramStage(req, res) {
     const { programId, stageScheduleId } = req.params;
     const result = await adminService.deleteCustomProgramStage(programId, stageScheduleId);
     res.status(200).json({ message: result.message || 'Tahapan kustom berhasil dihapus' });
+    programLog(req, programId, 'program.stage.custom.delete', (p) => `menghapus tahapan kustom di program "${p.name}"`, {
+      entityType: 'ProgramStageSchedule',
+      entityId: stageScheduleId,
+    });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
+    sendError(res, error);
   }
 }
 
@@ -261,10 +451,13 @@ async function uploadStageDocument(req, res) {
     const result = await adminService.uploadStageDocument(programId, stageId, { fileName, fileUrl });
     if (result.previousUrl) removeUploadedFile(result.previousUrl);
     res.status(200).json({ message: 'Berkas tahapan program berhasil diunggah', data: result });
+    programLog(req, programId, 'program.document.upload', (p) => `mengunggah dokumen "${fileName}" di program "${p.name}"`, {
+      entityType: 'ProgramStageSchedule',
+      entityId: stageId,
+    });
   } catch (error) {
     if (req.file) removeUploadedFile(`/uploads/${req.file.filename}`);
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
+    sendError(res, error);
   }
 }
 
@@ -274,26 +467,37 @@ async function deleteStageDocument(req, res) {
     const result = await adminService.deleteStageDocument(programId, stageId);
     removeUploadedFile(result.removedUrl);
     res.status(200).json({ message: 'Berkas tahapan berhasil dihapus' });
+    programLog(req, programId, 'program.document.delete', (p) => `menghapus dokumen tahapan di program "${p.name}"`, {
+      entityType: 'ProgramStageSchedule',
+      entityId: stageId,
+    });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
+    sendError(res, error);
   }
 }
 
 async function updateProgramSchedule(req, res) {
   try {
     const { programId, scheduleId } = req.params;
-    const { plannedEnd, actualEnd, reason } = req.body || {};
+    const { plannedEnd, actualStart, actualEnd, reason } = req.body || {};
     const result = await adminService.updateProgramSchedule(programId, scheduleId, {
       plannedEnd,
+      actualStart,
       actualEnd,
       reason,
       revisedById: req.user.userId,
     });
     res.status(200).json({ message: 'Jadwal tahapan berhasil diperbarui', data: result });
+    programLog(req, programId, 'program.schedule.update', (p) => `memperbarui jadwal tahapan program "${p.name}"`, {
+      entityType: 'ProgramStageSchedule',
+      entityId: scheduleId,
+      metadata: {
+        fields: ['plannedEnd', 'actualStart', 'actualEnd'].filter((k) => req.body?.[k] !== undefined),
+        reason: reason || undefined,
+      },
+    });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
+    sendError(res, error);
   }
 }
 
@@ -302,8 +506,7 @@ async function getStageMasters(req, res) {
     const result = await adminService.getStageMasters(req.query.scope);
     res.status(200).json({ data: result });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({ message: error.message || 'Terjadi kesalahan internal' });
+    sendError(res, error);
   }
 }
 
@@ -328,5 +531,5 @@ module.exports = {
   bulkUpdateProposalStage,
   setProposalStageSchedule,
   updateProposalStageRealisasi,
-  updatePencairan
+  updatePencairan,
 };

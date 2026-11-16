@@ -33,17 +33,25 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "node seed.js",
+    "db:seed:org": "node backend/src/prisma/seed-org.js",
     "test": "jest",
     "test:api": "node tests/api.smoke.js",
     "test:flow": "node tests/api.frontend-flow.js",
-    "postinstall": "prisma generate --schema=backend/src/prisma/schema.prisma"
+    "test:access:record": "node tests/api.access-equivalence.js --record tmp/access-baseline.json",
+    "test:access": "node tests/api.access-equivalence.js --verify-legacy",
+    "test:ai": "cd ai_orchestrator && python -B -m unittest test_sql_guard -v",
+    "test:browser": "node tests/browser.foundation.js",
+    "postinstall": "prisma generate --schema=backend/src/prisma/schema"
   },
   "jest": {
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/frontend/",
+      "/tmp/",
       "api\\.smoke\\.js",
-      "api\\.frontend-flow\\.js"
+      "api\\.frontend-flow\\.js",
+      "api\\.access-equivalence\\.js",
+      "/tests/helpers/"
     ]
   }
 }

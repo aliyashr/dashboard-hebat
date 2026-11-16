@@ -1,5 +1,6 @@
 // File: program.controller.js
 const programService = require('./program.services');
+const { programViewFilter } = require('../../middlewares/access.middleware');
 
 // 1. GET /api/programs/summary
 async function getSummary(req, res) {
@@ -7,7 +8,7 @@ async function getSummary(req, res) {
     const { tahunAnggaran } = req.query;
     const summary = await programService.getSummary({
       tahunAnggaran,
-      operatorDirektorat: req.user.role === 'OPERATOR' ? req.user.operatorDirektorat : undefined,
+      operatorDirektorat: programViewFilter(req),
     });
     return res.status(200).json(summary);
   } catch (error) {
@@ -27,7 +28,7 @@ async function getProgramsList(req, res) {
       sumber_dana,
       sumberDana,
       tahunAnggaran,
-      operatorDirektorat: req.user.role === 'OPERATOR' ? req.user.operatorDirektorat : undefined,
+      operatorDirektorat: programViewFilter(req),
     });
     return res.status(200).json(list);
   } catch (error) {
@@ -42,7 +43,7 @@ async function getProgramDetail(req, res) {
     const { id } = req.params;
     const detail = await programService.getProgramDetail(
       id,
-      req.user.role === 'OPERATOR' ? req.user.operatorDirektorat : undefined,
+      programViewFilter(req),
     );
     return res.status(200).json(detail);
   } catch (error) {
@@ -57,7 +58,7 @@ async function getProgramStages(req, res) {
     const { id } = req.params;
     const stages = await programService.getProgramStages(
       id,
-      req.user.role === 'OPERATOR' ? req.user.operatorDirektorat : undefined,
+      programViewFilter(req),
     );
     return res.status(200).json(stages);
   } catch (error) {

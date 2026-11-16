@@ -2,9 +2,11 @@
 const express = require('express');
 const router = express.Router();
 const knowledgeController = require('./knowledge.controller');
-const { verifyToken, isSupervisorOrUpdater } = require('../../middlewares/auth.middleware');
+const { verifyToken, MESSAGES } = require('../../middlewares/auth.middleware');
+const { loadAccess, requirePermission } = require('../../middlewares/access.middleware');
 
-router.use(verifyToken, isSupervisorOrUpdater);
+// Research Knowledge: permission KNOWLEDGE_VIEW (dulu SUPERVISOR/UPDATER).
+router.use(verifyToken, loadAccess, requirePermission('KNOWLEDGE_VIEW', { deniedMessage: MESSAGES.denied }));
 
 // ==========================================
 // ROUTES: KNOWLEDGE BASE & PETA RISET (MODUL 3)

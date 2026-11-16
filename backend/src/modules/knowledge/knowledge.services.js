@@ -21,7 +21,8 @@ function badRequest(msg) {
  */
 function buildKnowledgeWhere(filters = {}) {
   const { topik, institusi, wilayah, search, output } = filters;
-  const where = {};
+  // Proposal arsip dan proposal di bawah program arsip tidak ikut ditampilkan
+  const where = { archivedAt: null, program: { archivedAt: null } };
   const andConditions = [];
 
   // Filter: topik (relasi many-to-many ProposalTag -> ResearchTag)

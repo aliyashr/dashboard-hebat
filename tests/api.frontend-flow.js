@@ -113,15 +113,22 @@ async function main() {
   const detail = await call(baseUrl, `/programs/${programId}/detail`, { token });
   assert(detail.data.total_anggaran === 2500000000, 'pagu dipakai sebagai total anggaran', detail.data);
   // --- Edit detail program (PATCH sebagian)
+  // Tahap 0 (keputusan 4): direktorat pemilik program hanya DPPM, DHK, DBTPP; teks bebas ditolak.
+  const freeTextDirektorat = await call(baseUrl, `/admin/programs/${programId}`, {
+    method: 'PATCH',
+    token,
+    json: { direktorat: 'Bina Talenta Litbang' },
+  });
+  assert(freeTextDirektorat.status === 400, 'direktorat teks bebas ditolak', freeTextDirektorat.data);
   const edited = await call(baseUrl, `/admin/programs/${programId}`, {
     method: 'PATCH',
     token,
-    json: { direktorat: 'Bina Talenta Litbang', sumberDana: 'DAPL', tahunAnggaran: 2027, pagu: 3000000000, deskripsi: 'Deskripsi hasil edit' },
+    json: { direktorat: 'dbtpp', sumberDana: 'DAPL', tahunAnggaran: 2027, pagu: 3000000000, deskripsi: 'Deskripsi hasil edit' },
   });
   assert(edited.status === 200, 'edit detail program', edited.data);
   const editedDetail = await call(baseUrl, `/programs/${programId}/detail`, { token });
   assert(
-    editedDetail.data.direktorat === 'Bina Talenta Litbang' &&
+    editedDetail.data.direktorat === 'DBTPP' &&
       editedDetail.data.sumber_dana === 'DAPL' &&
       editedDetail.data.tahun_pelaksanaan === 2027 &&
       editedDetail.data.total_anggaran === 3000000000 &&
@@ -208,7 +215,12 @@ async function main() {
   assert(uploaded.status === 200, 'upload dokumen', uploaded.data);
   const storedPath = path.join(UPLOAD_DIR, path.basename(uploaded.data.data.fileUrl));
   assert(fs.existsSync(storedPath), 'berkas tersimpan di disk', storedPath);
-  const served = await fetch(`${baseUrl.replace('/api', '')}${uploaded.data.data.fileUrl}`);
+  // /uploads wajib login (perbaikan keamanan): tanpa token 401, dengan token 200.
+  const anonymous = await fetch(`${baseUrl.replace('/api', '')}${uploaded.data.data.fileUrl}`);
+  assert(anonymous.status === 401, 'berkas tidak bisa diunduh tanpa login', anonymous.status);
+  const served = await fetch(`${baseUrl.replace('/api', '')}${uploaded.data.data.fileUrl}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   assert(served.status === 200, 'berkas bisa diunduh', served.status);
 
   const reopenStage = await call(baseUrl, `/admin/programs/${programId}/schedules/${s1.schedule_id}`, {
@@ -219,7 +231,9 @@ async function main() {
   assert(reopenStage.status === 200, 'buka kembali tahap', reopenStage.data);
   const reopenedTimeline = await call(baseUrl, `/programs/${programId}/stages`, { token });
   assert(reopenedTimeline.data[0].attached_document === null, 'dokumen disembunyikan untuk tahap yang belum selesai', reopenedTimeline.data[0]);
-  const hiddenDownload = await fetch(`${baseUrl.replace('/api', '')}${uploaded.data.data.fileUrl}`);
+  const hiddenDownload = await fetch(`${baseUrl.replace('/api', '')}${uploaded.data.data.fileUrl}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   assert(hiddenDownload.status === 404, 'unduhan ditolak setelah tahap dibuka kembali', hiddenDownload.status);
 
   const removed = await call(baseUrl, `/admin/programs/${programId}/stages/${s1.schedule_id}/document`, {

@@ -1,9 +1,66 @@
 import json
 import re
+import time
 from typing import Dict, Any, List, Optional
 from psycopg2 import sql
 from database import execute_readonly_query
-from schemas import QueryRequest, DynamicContextData, ParsedQueryParameters
+from schemas import QueryRequest, DynamicContextData, ParsedQueryParameters, UserRole
+
+# Tabel/kolom yang tidak boleh dibaca lewat Text-to-SQL (kredensial, chat pengguna lain, katalog sistem)
+FORBIDDEN_SQL_PATTERNS = [
+    r"\busers\b", r"passwordhash", r"\bchat_sessions\b", r"\bchat_messages\b",
+    r"\bpg_\w+", r"\binformation_schema\b", r"\bregulation_embeddings\b",
+    r"\b_prisma_migrations\b",
+    # Risbang Workspace (Tahap 0): organisasi, keanggotaan, izin, dan Ruang Kerja DIBLOKIR sampai ada
+    # integrasi resmi dengan aturan akses yang sama dengan aplikasi (ARSITEKTUR.md 4.6).
+    # Tabel-tabel ini sengaja TIDAK dimasukkan ke knowledge_base/db_schema.json.
+    r"\borg_units\b", r"\bunit_memberships\b", r"\buser_permissions\b",
+    r"\bwork_tasks\b", r"\bwork_task_supporters\b", r"\bmilestones\b",
+    r"\bwork_link_groups\b", r"\bwork_links\b", r"\bactivity_logs\b", r"\bapp_settings\b",
+]
+
+# Tabel publik yang BOLEH dibaca Text-to-SQL: tabel Dashboard Program yang sudah ada sebelum Tahap 0.
+# Tabel publik lain, termasuk tabel yang ditambahkan di masa depan, otomatis diblokir oleh
+# _unlisted_table_referenced() tanpa perlu memperbarui FORBIDDEN_SQL_PATTERNS.
+TEXT_TO_SQL_ALLOWED_TABLES = {
+    "programs", "proposals", "program_stage_schedules", "stage_masters", "perguruan_tinggis", "pencairans",
+    "program_stage_histories", "proposal_stage_histories", "proposal_stage_schedules", "proposal_outputs",
+    "proposal_tags", "research_tags", "program_documents", "stage_documents", "data_imports",
+    "program_catalogs", "program_catalog_categories", "program_catalog_items",
+}
+
+_PUBLIC_TABLES_CACHE: Dict[str, Any] = {"tables": None, "at": 0.0}
+_PUBLIC_TABLES_TTL_SECONDS = 300
+
+
+def _list_public_tables() -> List[str]:
+    """Daftar tabel di schema public (di-cache 5 menit). Kueri internal, bukan SQL buatan LLM."""
+    now = time.time()
+    cached = _PUBLIC_TABLES_CACHE["tables"]
+    if cached is not None and now - _PUBLIC_TABLES_CACHE["at"] < _PUBLIC_TABLES_TTL_SECONDS:
+        return cached
+    rows = execute_readonly_query(
+        "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
+    )
+    tables = [r["table_name"] for r in rows]
+    _PUBLIC_TABLES_CACHE.update({"tables": tables, "at": now})
+    return tables
+
+
+def _unlisted_table_referenced(sql_text: str) -> Optional[str]:
+    """Nama tabel publik di luar allowlist yang disebut di SQL, atau None.
+    Bila katalog tabel tidak bisa dibaca, query diblokir (fail closed)."""
+    try:
+        tables = _list_public_tables()
+    except Exception as e:
+        print(f">>> Tidak dapat membaca daftar tabel untuk validasi Text-to-SQL: {e}")
+        return "<katalog-tidak-terbaca>"
+    for table in tables:
+        if table in TEXT_TO_SQL_ALLOWED_TABLES:
+            continue
+        if re.search(r'(?<![\w])"?' + re.escape(table) + r'"?(?![\w])', sql_text, re.IGNORECASE):
+            return table
+    return None
 
 CAMEL_COLS = [
     'sumberDana', 'tahunAnggaran', 'currentStageId', 'currentStageEnteredAt',
@@ -38,6 +95,16 @@ class ContextGatherer:
                 print(f">>> Query mengandung kata terlarang {bad}, diabaikan.")
                 return None
 
+        for pattern in FORBIDDEN_SQL_PATTERNS:
+            if re.search(pattern, cleaned, re.IGNORECASE):
+                print(f">>> Query mengakses tabel/kolom terlarang ({pattern}), diabaikan.")
+                return None
+
+        unlisted = _unlisted_table_referenced(cleaned)
+        if unlisted:
+            print(f">>> Query mengakses tabel di luar allowlist Text-to-SQL ({unlisted}), diabaikan.")
+            return None
+
         # Auto-quote camelCase kolom Prisma jika belum berkutip
         for col in CAMEL_COLS:
             cleaned = re.sub(r'(?<!")\b' + col + r'\b(?!")', f'"{col}"', cleaned)
@@ -66,6 +133,12 @@ class ContextGatherer:
             generated_sql = getattr(parsed_params_or_filters.planner_output, "generated_sql", None)
         elif hasattr(parsed_params_or_filters, "generated_sql"):
             generated_sql = getattr(parsed_params_or_filters, "generated_sql", None)
+
+        # SQL bebas buatan LLM tidak bisa dipagari per direktorat secara andal, jadi operator
+        # hanya memakai kueri berparameter di bawah yang selalu difilter direktorat akunnya.
+        is_operator = req.user_role == UserRole.OPERATOR
+        if is_operator:
+            generated_sql = None
 
         custom_sql_results = None
         if generated_sql:
@@ -111,8 +184,11 @@ class ContextGatherer:
             if po_filters and isinstance(po_filters, dict):
                 sql_filters.update({k: v for k, v in po_filters.items() if v is not None})
 
-        # Override dari session/request pengguna jika ada
-        if req.operator_direktorat and "direktorat" not in sql_filters:
+        # Override dari session/request pengguna: direktorat akun operator selalu menang
+        # atas filter dari planner (yang bisa menyebut direktorat lain).
+        if is_operator:
+            sql_filters["direktorat"] = req.operator_direktorat or "__TANPA_DIREKTORAT__"
+        elif req.operator_direktorat and "direktorat" not in sql_filters:
             sql_filters["direktorat"] = req.operator_direktorat
         if req.program_id:
             sql_filters["program_id"] = req.program_id
@@ -448,7 +524,7 @@ class ContextGatherer:
         if filters.get("program_id"):
             where_conditions.append(sql.SQL("p.id = %s"))
             params.append(filters["program_id"])
-        elif filters.get("direktorat"):
+        if filters.get("direktorat"):
             where_conditions.append(sql.SQL("p.direktorat = %s"))
             params.append(filters["direktorat"].upper())
 

@@ -8,7 +8,7 @@ export const LoginPage: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
 
   // Jika sudah login, langsung alihkan ke dashboard
-  if (!isLoading && isAuthenticated) return <Navigate to="/programs" replace />;
+  if (!isLoading && isAuthenticated) return <Navigate to="/" replace />;
 
   return (
     <div className="grid min-h-screen w-full grid-cols-1 bg-white lg:grid-cols-2">

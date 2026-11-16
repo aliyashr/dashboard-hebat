@@ -26,7 +26,7 @@ export const ProgramProposalsTab: React.FC<{ program: ProgramListItem }> = ({ pr
         </div>
         {total > 5 && (
           <Link
-            to={`/proposals?${proposalFilters.toString()}#proposal-directory`}
+            to={`/program?tab=proposal&${proposalFilters.toString()}#proposal-directory`}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-bold text-blue-700 transition hover:bg-blue-50"
           >
             Lihat proposal selengkapnya

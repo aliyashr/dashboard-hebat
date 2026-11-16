@@ -1,0 +1,498 @@
+// =============================================================================
+// Schema Prisma dipecah per domain (Prisma multi-file schema):
+//   schema.prisma     generator, datasource, dan model Dashboard Program yang sudah ada
+//   org.prisma        struktur organisasi, keanggotaan, permission, activity log, app setting
+//   workspace.prisma  Kerja Tim: tugas, milestone, tautan
+// Lihat docs/risbang-workspace/ARSITEKTUR.md bagian 3. Jalur paralel DILARANG
+// menambah migration; perubahan schema hanya lewat koordinasi Tahap 0.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                        String                  @id @default(uuid())
+  name                      String
+  email                     String                  @unique
+  passwordHash              String
+  /// Role lama (transisi). Null untuk akun baru; otorisasi memakai UserPermission.
+  role                      Role?
+  operatorDirektorat        OperatorDirektorat?
+  isActive                  Boolean                 @default(true)
+  /// Admin sistem (menu Pengaturan). Diberikan ke akun "PM".
+  isSystemAdmin             Boolean                 @default(false)
+  createdAt                 DateTime                @default(now())
+  updatedAt                 DateTime                @updatedAt
+  dataImports               DataImport[]            @relation("UploadedBy")
+  pencairanLogs             Pencairan[]             @relation("UpdatedBy")
+  programStageLogs          ProgramStageHistory[]   @relation("ProgramStageMovedBy")
+  scheduleRevisions         ProgramStageSchedule[]  @relation("RevisedBy")
+  proposalStageLogs         ProposalStageHistory[]  @relation("MovedBy")
+  proposalScheduleRevisions ProposalStageSchedule[] @relation("ProposalScheduleRevisedBy")
+  archivedPrograms          Program[]               @relation("ProgramArchivedBy")
+  archivedProposals         Proposal[]              @relation("ProposalArchivedBy")
+  chatSessions              ChatSession[]
+  chatMessages              ChatMessage[]
+
+  // --- Risbang Workspace (org.prisma, workspace.prisma) ---
+  memberships        UnitMembership[]
+  permissions        UserPermission[]    @relation("PermissionUser")
+  permissionsGranted UserPermission[]    @relation("PermissionGrantedBy")
+  activityLogs       ActivityLog[]
+  milestonesCreated  Milestone[]         @relation("MilestoneCreatedBy")
+  milestonesArchived Milestone[]         @relation("MilestoneArchivedBy")
+  picTasks           WorkTask[]          @relation("TaskPic")
+  tasksCreated       WorkTask[]          @relation("TaskCreatedBy")
+  tasksUpdated       WorkTask[]          @relation("TaskUpdatedBy")
+  tasksArchived      WorkTask[]          @relation("TaskArchivedBy")
+  supportedTasks     WorkTaskSupporter[]
+  linkGroupsArchived WorkLinkGroup[]     @relation("LinkGroupArchivedBy")
+  linksCreated       WorkLink[]          @relation("LinkCreatedBy")
+  linksArchived      WorkLink[]          @relation("LinkArchivedBy")
+
+  @@map("users")
+}
+
+model DataImport {
+  id           String       @id @default(uuid())
+  filename     String
+  fileUrl      String?
+  status       ImportStatus @default(PROCESSING)
+  totalRows    Int          @default(0)
+  successRows  Int          @default(0)
+  failedRows   Int          @default(0)
+  errorLog     String?
+  programId    String?
+  uploadedById String
+  createdAt    DateTime     @default(now())
+  program      Program?     @relation(fields: [programId], references: [id])
+  uploadedBy   User         @relation("UploadedBy", fields: [uploadedById], references: [id])
+  proposals    Proposal[]
+
+  @@index([status])
+  @@index([programId])
+  @@map("data_imports")
+}
+
+model StageMaster {
+  id                  Int                     @id @default(autoincrement())
+  order               Int
+  name                String
+  category            String?
+  scope               StageScope
+  programStageHistory ProgramStageHistory[]
+  programSchedules    ProgramStageSchedule[]
+  programCurrentStage Program[]               @relation("CurrentProgramStage")
+  proposalHistory     ProposalStageHistory[]
+  proposalSchedules   ProposalStageSchedule[]
+  proposalsAtStage    Proposal[]              @relation("CurrentStage")
+
+  @@unique([scope, order])
+  @@map("stage_masters")
+}
+
+model ProgramStageHistory {
+  id            String      @id @default(uuid())
+  programId     String
+  stageMasterId Int
+  enteredAt     DateTime    @default(now())
+  exitedAt      DateTime?
+  movedById     String?
+  movedBy       User?       @relation("ProgramStageMovedBy", fields: [movedById], references: [id])
+  program       Program     @relation(fields: [programId], references: [id], onDelete: Cascade)
+  stageMaster   StageMaster @relation(fields: [stageMasterId], references: [id])
+
+  @@index([programId])
+  @@map("program_stage_histories")
+}
+
+model PerguruanTinggi {
+  id        String     @id @default(uuid())
+  name      String     @unique
+  isPTNBH   Boolean    @default(false)
+  province  String?
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime   @default(now())
+  proposals Proposal[]
+
+  @@map("perguruan_tinggis")
+}
+
+model ResearchTag {
+  id        String        @id @default(uuid())
+  name      String        @unique
+  proposals ProposalTag[]
+
+  @@map("research_tags")
+}
+
+model Program {
+  id                    String                 @id @default(uuid())
+  name                  String
+  direktorat            String
+  sumberDana            SumberDana
+  tahunAnggaran         Int
+  fase                  ProgramFase            @default(PERUMUSAN)
+  archivedAt            DateTime?
+  archivedById          String?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  currentStageEnteredAt DateTime?
+  currentStageId        Int?
+  pagu                  Decimal?               @db.Decimal(18, 2)
+  deskripsi             String?
+  catalog               ProgramCatalog?
+  dataImports           DataImport[]
+  documents             ProgramDocument[]
+  stageHistory          ProgramStageHistory[]
+  stageSchedules        ProgramStageSchedule[]
+  archivedBy            User?                  @relation("ProgramArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
+  currentStage          StageMaster?           @relation("CurrentProgramStage", fields: [currentStageId], references: [id])
+  proposals             Proposal[]
+
+  @@index([archivedAt])
+  @@index([sumberDana])
+  @@index([fase])
+  @@index([tahunAnggaran])
+  @@index([currentStageId])
+  @@map("programs")
+}
+
+model ProgramDocument {
+  id        String         @id @default(uuid())
+  programId String
+  type      DocumentType
+  status    DocumentStatus @default(DRAFTING)
+  fileUrl   String?
+  updatedAt DateTime       @updatedAt
+  program   Program        @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@unique([programId, type])
+  @@map("program_documents")
+}
+
+model ProgramCatalog {
+  id                  String                   @id @default(uuid())
+  programId           String                   @unique
+  publicationStatus   CatalogPublicationStatus @default(DRAFT)
+  organizer           CatalogOrganizer?
+  organizerUnit       String?
+  categoryId          String?
+  summary             String?                  @db.Text
+  fundingDescription  String?                  @db.Text
+  durationDescription String?
+  applicationChannel  String?
+  applicationUrl      String?
+  guideUrl            String?
+  publishedAt         DateTime?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+  program             Program                  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  category            ProgramCatalogCategory?  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  items               ProgramCatalogItem[]
+
+  @@index([publicationStatus])
+  @@index([organizer])
+  @@index([categoryId])
+  @@map("program_catalogs")
+}
+
+model ProgramCatalogCategory {
+  id        String           @id @default(uuid())
+  name      String           @unique
+  slug      String           @unique
+  sortOrder Int              @default(0)
+  isActive  Boolean          @default(true)
+  catalogs  ProgramCatalog[]
+
+  @@index([isActive, sortOrder])
+  @@map("program_catalog_categories")
+}
+
+model ProgramCatalogItem {
+  id        String                 @id @default(uuid())
+  catalogId String
+  type      ProgramCatalogItemType
+  content   String                 @db.Text
+  sortOrder Int                    @default(0)
+  catalog   ProgramCatalog         @relation(fields: [catalogId], references: [id], onDelete: Cascade)
+
+  @@unique([catalogId, type, sortOrder])
+  @@map("program_catalog_items")
+}
+
+model ProgramStageSchedule {
+  id                 String         @id @default(uuid())
+  programId          String
+  stageMasterId      Int?
+  plannedStart       DateTime
+  plannedEnd         DateTime
+  applicationOpensAt DateTime?
+  actualStart        DateTime?
+  actualEnd          DateTime?
+  isRevised          Boolean        @default(false)
+  revisionReason     String?
+  revisedAt          DateTime?
+  revisedById        String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  isCustom           Boolean        @default(false)
+  customName         String?
+  customCategory     String?
+  customOrder        Int?
+  program            Program        @relation(fields: [programId], references: [id], onDelete: Cascade)
+  revisedBy          User?          @relation("RevisedBy", fields: [revisedById], references: [id])
+  stageMaster        StageMaster?   @relation(fields: [stageMasterId], references: [id])
+  attachedDocument   StageDocument?
+
+  @@unique([programId, stageMasterId])
+  @@index([stageMasterId, plannedStart, plannedEnd])
+  @@map("program_stage_schedules")
+}
+
+model StageDocument {
+  id              String               @id @default(uuid())
+  stageScheduleId String               @unique
+  fileName        String
+  fileUrl         String
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  stageSchedule   ProgramStageSchedule @relation(fields: [stageScheduleId], references: [id], onDelete: Cascade)
+
+  @@map("stage_documents")
+}
+
+model Proposal {
+  id                    String                  @id @default(uuid())
+  programId             String
+  perguruanTinggiId     String
+  judulRiset            String
+  namaPeneliti          String
+  danaDisetujui         Decimal                 @db.Decimal(18, 2)
+  abstrak               String?
+  sourceRowData         Json?
+  importId              String?
+  currentStageId        Int
+  currentStageEnteredAt DateTime                @default(now())
+  archivedAt            DateTime?
+  archivedById          String?
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+  pencairans            Pencairan[]
+  outputs               ProposalOutput[]
+  stageHistory          ProposalStageHistory[]
+  stageSchedules        ProposalStageSchedule[]
+  tags                  ProposalTag[]
+  currentStage          StageMaster             @relation("CurrentStage", fields: [currentStageId], references: [id])
+  archivedBy            User?                   @relation("ProposalArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
+  import                DataImport?             @relation(fields: [importId], references: [id])
+  perguruanTinggi       PerguruanTinggi         @relation(fields: [perguruanTinggiId], references: [id])
+  program               Program                 @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@index([programId])
+  @@index([currentStageId])
+  @@index([importId])
+  @@index([archivedAt])
+  @@map("proposals")
+}
+
+model ProposalStageSchedule {
+  id             String      @id @default(uuid())
+  proposalId     String
+  stageMasterId  Int
+  plannedStart   DateTime?
+  plannedEnd     DateTime
+  actualStart    DateTime?
+  actualEnd      DateTime?
+  isRevised      Boolean     @default(false)
+  revisionReason String?
+  revisedAt      DateTime?
+  revisedById    String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  proposal       Proposal    @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  revisedBy      User?       @relation("ProposalScheduleRevisedBy", fields: [revisedById], references: [id])
+  stageMaster    StageMaster @relation(fields: [stageMasterId], references: [id])
+
+  @@unique([proposalId, stageMasterId])
+  @@map("proposal_stage_schedules")
+}
+
+model ProposalOutput {
+  id          String     @id @default(uuid())
+  proposalId  String
+  type        OutputType
+  description String?
+  proposal    Proposal   @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  @@map("proposal_outputs")
+}
+
+model ProposalTag {
+  proposalId String
+  tagId      String
+  proposal   Proposal    @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  tag        ResearchTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([proposalId, tagId])
+  @@map("proposal_tags")
+}
+
+model ProposalStageHistory {
+  id            String      @id @default(uuid())
+  proposalId    String
+  stageMasterId Int
+  enteredAt     DateTime    @default(now())
+  exitedAt      DateTime?
+  movedById     String?
+  movedBy       User?       @relation("MovedBy", fields: [movedById], references: [id])
+  proposal      Proposal    @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  stageMaster   StageMaster @relation(fields: [stageMasterId], references: [id])
+
+  @@index([proposalId])
+  @@map("proposal_stage_histories")
+}
+
+model Pencairan {
+  id          String          @id @default(uuid())
+  proposalId  String
+  tahap       TahapPencairan
+  jumlah      Decimal         @db.Decimal(18, 2)
+  status      StatusPencairan @default(MENUNGGU_PENCAIRAN)
+  tanggalCair DateTime?
+  catatan     String?
+  updatedById String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  proposal    Proposal        @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  updatedBy   User?           @relation("UpdatedBy", fields: [updatedById], references: [id])
+
+  @@unique([proposalId, tahap])
+  @@map("pencairans")
+}
+
+enum Role {
+  SUPERVISOR
+  UPDATER
+  OPERATOR
+}
+
+enum OperatorDirektorat {
+  DPPM
+  DHK
+  DBTPP
+}
+
+enum SumberDana {
+  DAPT
+  DAPL
+  APBN
+}
+
+enum ProgramFase {
+  PERUMUSAN
+  BERJALAN
+  SELESAI
+}
+
+enum OutputType {
+  PATEN
+  PUBLIKASI_JURNAL
+  PROTOTIPE
+  LAINNYA
+}
+
+enum TahapPencairan {
+  TAHAP_1
+  TAHAP_2
+}
+
+enum StatusPencairan {
+  MENUNGGU_PENCAIRAN
+  VERIFIKASI_PMO
+  DIKEMBALIKAN_PMO
+  VERIFIKASI_LPDP
+  DIKEMBALIKAN_LPDP
+  CAIR_KE_PT
+  CAIR_KE_PENELITI
+}
+
+enum ImportStatus {
+  PROCESSING
+  SUCCESS
+  FAILED
+}
+
+enum StageScope {
+  PROGRAM
+  PROGRAM_APBN
+  PROPOSAL
+}
+
+enum DocumentType {
+  RAB
+  JUKNIS
+  KAK
+  LAINNYA
+}
+
+enum DocumentStatus {
+  DRAFTING
+  REVIEWED
+  ACCEPTED
+}
+
+enum CatalogPublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum CatalogOrganizer {
+  RISBANG
+  BRIN
+}
+
+enum ProgramCatalogItemType {
+  OBJECTIVE
+  OUTPUT
+  REQUIREMENT
+}
+
+model ChatSession {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String   @default("Obrolan Baru")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@index([userId, updatedAt])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id             String   @id @default(uuid())
+  userId         String
+  sessionId      String?
+  sender         String // "user" | "bot"
+  content        String   @db.Text
+  structuredData Json?
+  intent         String?
+  createdAt      DateTime @default(now())
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session ChatSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([sessionId, createdAt])
+  @@map("chat_messages")
+}

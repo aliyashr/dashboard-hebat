@@ -1,8 +1,9 @@
 // File: proposal.controller.js
 const proposalService = require('./proposal.services');
+const { programViewFilter } = require('../../middlewares/access.middleware');
 
 const getOperatorScope = (req) =>
-  req.user.role === 'OPERATOR' ? req.user.operatorDirektorat : undefined;
+  programViewFilter(req);
 
 /**
  * 1. GET /api/proposals/summary

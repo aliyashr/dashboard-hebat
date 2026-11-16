@@ -33,28 +33,27 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
   // =========================================================================
   describe('getSummary', () => {
     it('SUCCESS: Mengembalikan status_count, direktorat_stats, anggaran_overlay, dan warning_stats', async () => {
-      // Mock status count
-      prisma.program.count
-        .mockResolvedValueOnce(8) // total
-        .mockResolvedValueOnce(2) // perumusan
-        .mockResolvedValueOnce(4) // ongoing
-        .mockResolvedValueOnce(2); // finished
-
-      // Mock direktorat stats
+      // Status dihitung dari program dan jadwalnya, bukan empat query count.
       prisma.program.findMany.mockResolvedValueOnce([
         {
           id: 'prog-1',
           direktorat: 'DPPM',
+          fase: 'PERUMUSAN',
+          stageSchedules: [],
           proposals: [{ danaDisetujui: 15100000000 }],
         },
         {
           id: 'prog-2',
           direktorat: 'DBTPP',
+          fase: 'BERJALAN',
+          stageSchedules: [],
           proposals: [{ danaDisetujui: 13700000000 }],
         },
         {
           id: 'prog-3',
           direktorat: 'DHK',
+          fase: 'SELESAI',
+          stageSchedules: [],
           proposals: [{ danaDisetujui: 9900000000 }],
         },
       ]);
@@ -70,7 +69,7 @@ describe('Modul Program - Unit Testing (Dashboard & Timeline)', () => {
       const result = await programService.getSummary();
 
       expect(result).toMatchObject({
-        status_count: { total: 8, perumusan: 2, ongoing: 4, finished: 2 },
+        status_count: { total: 3, perumusan: 1, ongoing: 1, finished: 1 },
         direktorat_stats: [
           { name: 'DPPM', count: 1, anggaran: 15100000000 },
           { name: 'DBTPP', count: 1, anggaran: 13700000000 },

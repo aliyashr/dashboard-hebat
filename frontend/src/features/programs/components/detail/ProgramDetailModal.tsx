@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { Clock, Layers } from 'lucide-react';
 import { ConfirmModal } from '../../../../components/ui/ConfirmModal';
-import { useAuth } from '../../../../context/AuthContext';
+import { useAccess } from '../../../../hooks/useAccess';
 import { useProgramStages } from '../../../../hooks/queries';
 import type { ProgramListItem } from '../../../../types/api';
-import { EditProgramModal } from '../edit/EditProgramModal';
+import { ProgramEditModal as EditProgramModal } from '../../../program-forms';
 import { ProgramDetailHeader } from './ProgramDetailHeader';
 import { ProgramProposalsTab } from './ProgramProposalsTab';
 import { ProgramTimelineTab } from './ProgramTimelineTab';
-import type { Notify } from '../../../admin/shared';
+import type { Notify } from '../../../program-forms/shared';
 
 export type ProgramDetailTab = 'timeline' | 'proposals';
 
@@ -47,7 +47,7 @@ export const ProgramDetailModal: React.FC<{
   notify,
   isDeleting = false,
 }) => {
-  const { user } = useAuth();
+  const { can } = useAccess();
 
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -58,8 +58,8 @@ export const ProgramDetailModal: React.FC<{
 
   const stageCount = stages.length;
 
-  const canEdit = user?.role === 'UPDATER' || user?.role === 'OPERATOR';
-  const canViewProposals = user?.role !== 'OPERATOR';
+  const canEdit = can('manage', program.direktorat);
+  const canViewProposals = can('view', program.direktorat);
 
   const releaseReadyStage = stages.find(
     (stage) => ['SK Dirjen Penetapan Juknis', 'Panduan'].includes(stage.stage_name),
@@ -98,11 +98,6 @@ export const ProgramDetailModal: React.FC<{
           {editOpen && (
             <EditProgramModal
               programId={program.id}
-              operatorDirektorat={
-                user?.role === 'OPERATOR'
-                  ? user.operatorDirektorat
-                  : null
-              }
               onClose={() => setEditOpen(false)}
             />
           )}
@@ -132,7 +127,7 @@ export const ProgramDetailModal: React.FC<{
               <ProgramTimelineTab program={program} />
             )}
 
-            {tab === 'proposals' && (
+            {tab === 'proposals' && canViewProposals && (
               <ProgramProposalsTab program={program} />
             )}
           </div>

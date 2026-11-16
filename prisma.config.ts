@@ -4,7 +4,7 @@ import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
 export default defineConfig({
-  schema: "backend/src/prisma/schema.prisma",
+  schema: "backend/src/prisma/schema",
   migrations: {
     path: "backend/src/prisma/migrations",
     seed: "node seed.js",

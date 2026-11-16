@@ -34,6 +34,7 @@ describe('Modul Proposal - Unit Testing', () => {
 
       expect(where).toEqual({
         archivedAt: null,
+        program: { archivedAt: null },
         AND: [
           {
             OR: [

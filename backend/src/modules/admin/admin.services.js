@@ -1138,7 +1138,7 @@ async function deleteStageDocument(programId, stageIdentifier) {
  * - actualEnd: string tanggal untuk menandai selesai, null untuk membatalkan.
  * Setelah itu posisi tahap aktif & fase program dihitung ulang.
  */
-async function updateProgramSchedule(programId, scheduleId, { plannedEnd, actualEnd, reason, revisedById }) {
+async function updateProgramSchedule(programId, scheduleId, { plannedEnd, actualStart, actualEnd, reason, revisedById }) {
   const schedule = await prisma.programStageSchedule.findUnique({ where: { id: scheduleId } });
   if (!schedule || schedule.programId !== programId) {
     throw notFound('Jadwal tahapan program tidak ditemukan.');
@@ -1169,6 +1169,19 @@ async function updateProgramSchedule(programId, scheduleId, { plannedEnd, actual
       const end = parseDate(actualEnd, 'realisasi');
       data.actualEnd = end;
       if (!schedule.actualStart) data.actualStart = end < new Date(schedule.plannedStart) ? end : new Date(schedule.plannedStart);
+    }
+  }
+
+  // Tahap 0 (aditif, ARSITEKTUR Q9): "Mulai aktual" opsional. Bila tidak dikirim, perilaku sama seperti sebelumnya.
+  if (actualStart !== undefined) {
+    if (actualStart === null || actualStart === '') {
+      data.actualStart = null;
+    } else {
+      data.actualStart = parseDate(actualStart, 'mulai aktual');
+    }
+    const effectiveEnd = data.actualEnd !== undefined ? data.actualEnd : schedule.actualEnd;
+    if (data.actualStart && effectiveEnd && data.actualStart > new Date(effectiveEnd)) {
+      throw badRequest('Tanggal mulai aktual tidak boleh setelah tanggal selesai aktual.');
     }
   }
 

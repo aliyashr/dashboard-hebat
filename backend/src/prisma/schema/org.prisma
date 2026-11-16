@@ -1,0 +1,131 @@
+// =============================================================================
+// ORGANISASI, KEANGGOTAAN, PERMISSION, ACTIVITY LOG, APP SETTING
+// Kontrak: docs/risbang-workspace/ARSITEKTUR.md bagian 3 dan 4.
+// Cakupan direktorat memakai enum OperatorDirektorat (DPPM, DHK, DBTPP) dari schema.prisma.
+// =============================================================================
+
+enum OrgUnitType {
+  DITJEN
+  DIREKTORAT
+  SEKRETARIAT
+  SUBDIREKTORAT
+  BAGIAN
+  SUBBAGIAN
+  TIM
+}
+
+enum UnitMemberRole {
+  PIMPINAN
+  KOORDINATOR
+  ANGGOTA
+}
+
+enum AppPermission {
+  PROGRAM_VIEW
+  PROGRAM_MANAGE
+  PROGRAM_STAGE_UPDATE
+  PROPOSAL_UPLOAD
+  PROPOSAL_STAGE_UPDATE
+  PENCAIRAN_UPDATE
+  KNOWLEDGE_VIEW
+}
+
+/// Pohon unit: Ditjen -> Direktorat/Sekretariat -> Tim/Bagian/Subbagian. Unit tidak dihapus, hanya dinonaktifkan.
+model OrgUnit {
+  id               String              @id @default(uuid())
+  parentId         String?
+  type             OrgUnitType
+  name             String
+  /// Slug stabil, dipakai seed (upsert) dan URL internal.
+  code             String              @unique
+  /// Hanya unit DIREKTORAT pemilik program (DPPM, DHK, DBTPP). Tidak bisa diisi lewat API.
+  direktoratCode   OperatorDirektorat? @unique
+  /// true = unit punya ruang Kerja Tim.
+  hasWorkspace     Boolean             @default(false)
+  taskCreatePolicy EditPolicy          @default(SEMUA_ANGGOTA)
+  sortOrder        Int                 @default(0)
+  isActive         Boolean             @default(true)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  parent      OrgUnit?         @relation("OrgUnitTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children    OrgUnit[]        @relation("OrgUnitTree")
+  memberships UnitMembership[]
+  tasks       WorkTask[]
+  milestones  Milestone[]
+  linkGroups  WorkLinkGroup[]
+  links       WorkLink[]
+
+  @@index([parentId, sortOrder])
+  @@map("org_units")
+}
+
+/// Satu peran per unit per pengguna. Pengguna boleh menjadi anggota beberapa unit.
+model UnitMembership {
+  id        String         @id @default(uuid())
+  userId    String
+  unitId    String
+  role      UnitMemberRole
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unit      OrgUnit        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, unitId])
+  @@index([unitId, role])
+  @@map("unit_memberships")
+}
+
+/// Permission program per pengguna. scopeDirektorat null = semua direktorat.
+/// Unik (userId, permission, scopeDirektorat) dijaga index NULLS NOT DISTINCT di migration.sql.
+model UserPermission {
+  id              String              @id @default(uuid())
+  userId          String
+  permission      AppPermission
+  scopeDirektorat OperatorDirektorat?
+  grantedById     String?
+  createdAt       DateTime            @default(now())
+  user            User                @relation("PermissionUser", fields: [userId], references: [id], onDelete: Cascade)
+  grantedBy       User?               @relation("PermissionGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("user_permissions")
+}
+
+/// Jejak perubahan lintas modul (tugas, milestone, tautan, program, proposal, pencairan, organisasi).
+model ActivityLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  /// Contoh: "task.create", "task.status", "program.update", "program.schedule.update", "proposal.stage.bulk", "org.member.add"
+  action     String
+  /// Contoh: "WorkTask", "Milestone", "WorkLink", "Program", "ProgramStageSchedule", "Proposal", "Pencairan", "OrgUnit", "User"
+  entityType String
+  entityId   String
+  /// Untuk visibilitas data ruang kerja.
+  unitId     String?
+  /// Untuk visibilitas data program (DPPM/DHK/DBTPP).
+  direktorat String?
+  programId  String?
+  /// Kalimat siap tampil, mis. 'menyelesaikan tugas "Unggah KAK revisi"'.
+  summary    String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([unitId, createdAt])
+  @@index([direktorat, createdAt])
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@map("activity_logs")
+}
+
+/// Pengaturan aplikasi (Pengaturan > Aplikasi) dan ambang antrean Update Program.
+model AppSetting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("app_settings")
+}

@@ -21,7 +21,7 @@ import {
   ErrorState,
   LoadingState,
 } from '../../../../components/ui/QueryState';
-import { useAuth } from '../../../../context/AuthContext';
+import { useAccess } from '../../../../hooks/useAccess';
 
 import {
   useProgramDetail,
@@ -42,12 +42,12 @@ import type {
   TahapPencairan,
 } from '../../../../types/api';
 
-import { AdminNotification } from '../../../admin/components/AdminNotification';
-import { useNotification } from '../../../admin/hooks/useNotification';
+import { AdminNotification } from '../../../program-forms/components/AdminNotification';
+import { useNotification } from '../../../program-forms/hooks/useNotification';
 
-import { useArchiveProgram } from '../../useArchiveProgram';
+import { useArchiveProgram } from '../../../program-forms';
 
-import { EditProgramModal } from '../edit/EditProgramModal';
+import { ProgramEditModal as EditProgramModal } from '../../../program-forms';
 import { ProgramProposalsTab } from './ProgramProposalsTab';
 import { ProgramTimelineTab } from './ProgramTimelineTab';
 import { ProgramStatusBadge } from '../ProgramStatusBadge';
@@ -157,7 +157,7 @@ const getDisbursementRows = (
 export const ProgramDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { user } = useAuth();
+  const { can } = useAccess();
 
   const { notification, notify, dismiss } = useNotification();
   const archiveMutation = useArchiveProgram();
@@ -197,11 +197,8 @@ export const ProgramDetailPage: React.FC = () => {
      PERMISSION
   ======================================================== */
 
-  const canEdit =
-    user?.role === 'UPDATER' ||
-    user?.role === 'OPERATOR';
-
-  const canViewProposals = user?.role !== 'OPERATOR';
+  const canEdit = !!program && can('manage', program.direktorat);
+  const canViewProposals = !!program && can('view', program.direktorat);
 
   /* =======================================================
      STAGE SUMMARY
@@ -305,7 +302,7 @@ export const ProgramDetailPage: React.FC = () => {
   ======================================================== */
 
   const handleBack = () => {
-    navigate('/programs');
+    navigate('/program');
   };
 
   const handleArchive = () => {
@@ -314,7 +311,7 @@ export const ProgramDetailPage: React.FC = () => {
     archiveMutation.mutate(program.id, {
       onSuccess: () => {
         setDeleteOpen(false);
-        navigate('/programs');
+        navigate('/program');
       },
       onError: (error) => {
         notify(
@@ -805,9 +802,6 @@ export const ProgramDetailPage: React.FC = () => {
         {editOpen && (
           <EditProgramModal
             programId={program.id}
-            operatorDirektorat={
-              user?.role === 'OPERATOR' ? user.operatorDirektorat : null
-            }
             onClose={() => setEditOpen(false)}
             onSaved={(message) => notify('success', message)}
             onError={(message) => notify('error', message)}

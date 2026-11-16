@@ -79,7 +79,7 @@ export const ProgramDetailHeader: React.FC<{
           )}
         </div>
 
-        <button
+        {canEdit && <button
           type="button"
           onClick={onRelease}
           disabled={!canRelease}
@@ -91,7 +91,7 @@ export const ProgramDetailHeader: React.FC<{
         >
           <Upload className="w-3.5 h-3.5" />
           Rilis Program
-        </button>
+        </button>}
       </div>
     </div>
   </div>

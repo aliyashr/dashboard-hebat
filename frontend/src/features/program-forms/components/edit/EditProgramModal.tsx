@@ -1,0 +1,259 @@
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useMutation } from '@tanstack/react-query';
+import { Pencil, X } from 'lucide-react';
+
+import { ErrorState, LoadingState } from '../../../../components/ui/QueryState';
+import { useProgramDetail, useProgramStages } from '../../../../hooks/queries';
+import { useManageableDirektorats } from '../../shared/useManageableDirektorats';
+import { useAccess } from '../../../../hooks/useAccess';
+import { useInvalidateDashboard } from '../../../../hooks/useInvalidateDashboard';
+import { getErrorMessage } from '../../../../lib/api';
+
+import {
+  updateProgram,
+  updateProgramSchedule,
+  uploadStageDocument,
+  type UpdateProgramInput,
+} from '../../../../services/admin';
+
+import { EditProgramForm } from './EditProgramForm';
+import type { OperatorDirektorat } from '../../../../types/auth';
+import {
+  buildChanges,
+  formFromDetail,
+  validateForm,
+  type ProgramFormState,
+} from './programForm';
+
+type StageActualEndChange = {
+  scheduleId: string;
+  actualEnd: string | null;
+};
+
+type StageDocumentChange = {
+  scheduleId: string;
+  file: File;
+};
+
+type SavePayload = {
+  changes: UpdateProgramInput;
+  stageChanges: StageActualEndChange[];
+  stageDocuments: StageDocumentChange[];
+};
+
+/**
+ * Modal edit detail program dan progres realisasi setiap tahap.
+ */
+export const EditProgramModal: React.FC<{
+  programId: string;
+  operatorDirektorat?: OperatorDirektorat | null;
+  onClose: () => void;
+  onSaved?: (message: string) => void;
+  onError?: (message: string) => void;
+}> = ({ programId, operatorDirektorat, onClose, onSaved, onError }) => {
+  const detailQuery = useProgramDetail(programId);
+  const stagesQuery = useProgramStages(programId);
+
+  const detail = detailQuery.data;
+  const { can } = useAccess();
+  const canUpdateStages = !!detail && can('stage_update', detail.direktorat);
+  const invalidate = useInvalidateDashboard();
+  // Pilihan & penguncian direktorat dari cakupan PROGRAM_MANAGE (prop operatorDirektorat tetap dihormati).
+  const manageable = useManageableDirektorats(detail?.direktorat);
+  const lockedDirektorat = operatorDirektorat ?? manageable.locked;
+  const direktoratOptions = lockedDirektorat ? [lockedDirektorat] : manageable.options;
+
+  const [form, setForm] = useState<ProgramFormState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Isi form sekali saat data program selesai dimuat
+  useEffect(() => {
+    if (detail && !form) {
+      setForm(formFromDetail(detail));
+    }
+  }, [detail, form]);
+
+  // Tutup dengan tombol Escape
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', onKey);
+
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
+
+  const saveMutation = useMutation({
+    mutationFn: async ({
+      changes,
+      stageChanges,
+      stageDocuments,
+    }: SavePayload) => {
+      // 1. Simpan detail program kalau ada perubahan
+      if (Object.keys(changes).length > 0) {
+        await updateProgram(programId, changes);
+      }
+
+      // 2. Simpan semua realisasi tahap yang berubah
+      await Promise.all(
+        stageChanges.map(({ scheduleId, actualEnd }) =>
+          updateProgramSchedule(programId, scheduleId, {
+            actualEnd,
+          }),
+        ),
+      );
+
+      // 3. Upload semua dokumen yang dipilih
+      await Promise.all(
+        stageDocuments.map(({ scheduleId, file }) =>
+          uploadStageDocument(programId, scheduleId, file),
+        ),
+      );
+    },
+
+    onSuccess: async (_data, { changes, stageChanges, stageDocuments }) => {
+      await invalidate();
+
+      if (Object.keys(changes).length > 0) {
+        onSaved?.(
+          `Detail program "${changes.name ?? detail?.nama_program}" berhasil diperbarui.`,
+        );
+      } else if (stageChanges.length > 0 && stageDocuments.length > 0) {
+        onSaved?.('Realisasi tahapan dan dokumen berhasil diperbarui.');
+      } else if (stageChanges.length > 0) {
+        onSaved?.('Realisasi tahapan berhasil diperbarui.');
+      } else if (stageDocuments.length > 0) {
+        onSaved?.('Dokumen berhasil diunggah.');
+      }
+
+      onClose();
+    },
+
+    onError: (err) => {
+      const msg = getErrorMessage(err);
+      setError(msg);
+      onError?.(msg);
+    },
+  });
+
+  const handleSubmit = (
+    e: React.FormEvent,
+    stageChanges: StageActualEndChange[],
+    stageDocuments: StageDocumentChange[],
+  ) => {
+    e.preventDefault();
+
+    if (!form || !detail) return;
+
+    setError(null);
+
+    const invalid = validateForm(form);
+
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
+
+    const changes = buildChanges(form, detail);
+
+    if (
+      Object.keys(changes).length === 0 &&
+      stageChanges.length === 0 &&
+      stageDocuments.length === 0
+    ) {
+      setError('Belum ada perubahan untuk disimpan.');
+      return;
+    }
+
+    saveMutation.mutate({
+      changes,
+      stageChanges,
+      stageDocuments,
+    });
+  };
+
+  const setField = <K extends keyof ProgramFormState>(
+    key: K,
+    value: ProgramFormState[K],
+  ) => {
+    setError(null);
+
+    setForm((current) =>
+      current ? { ...current, [key]: value } : current,
+    );
+  };
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm animate-fadeIn"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-program-title"
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 p-5">
+          <h2
+            id="edit-program-title"
+            className="flex items-center gap-2 text-base font-extrabold text-slate-900"
+          >
+            <Pencil className="h-4 w-4 text-blue-600" />
+            Edit Detail Program
+          </h2>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200/70 text-slate-700 transition hover:bg-slate-300"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {detailQuery.isLoading && (
+          <LoadingState label="Memuat detail program..." />
+        )}
+
+        {detailQuery.isError && (
+          <ErrorState
+            error={detailQuery.error}
+            onRetry={() => detailQuery.refetch()}
+          />
+        )}
+
+        {form && detail && (
+          <EditProgramForm
+            form={form}
+            onFieldChange={setField}
+            direktoratOptions={direktoratOptions}
+            operatorDirektorat={lockedDirektorat}
+            canUpdateStages={canUpdateStages}
+            stages={stagesQuery.data ?? []}
+            stagesLoading={stagesQuery.isLoading}
+            stagesError={stagesQuery.error}
+            onRetryStages={() => stagesQuery.refetch()}
+            totalDanaProposal={detail.total_dana_proposal}
+            error={error}
+            saving={saveMutation.isPending}
+            onSubmit={handleSubmit}
+            onCancel={onClose}
+          />
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+};

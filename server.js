@@ -8,6 +8,9 @@ const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const { assertAuthConfiguration } = require('./backend/src/config/auth');
+const { verifyToken } = require('./backend/src/middlewares/auth.middleware');
+const { loadAccess } = require('./backend/src/middlewares/access.middleware');
+const { scopeIncludes } = require('./backend/src/modules/access/access.services');
 const prisma = require('./backend/src/config/prisma');
 
 assertAuthConfiguration();
@@ -48,10 +51,20 @@ app.use('/api/programs', require('./backend/src/modules/program/program.route'))
 app.use('/api/proposals', require('./backend/src/modules/proposal/proposal.route'));
 app.use('/api/knowledge', require('./backend/src/modules/knowledge/knowledge.route'));
 app.use('/api/ai', require('./backend/src/modules/ai/ai.route'));
+// --- Risbang Workspace (Tahap 0; ARSITEKTUR.md bagian 5) ---------------------------
+app.use('/api/me', require('./backend/src/modules/access/access.route')); // GET /api/me/access
+app.use('/api/me', require('./backend/src/modules/profile/profile.route')); // Jalur C: /profile, /password
+app.use('/api/workspace', require('./backend/src/modules/workspace/workspace.route')); // Jalur A
+app.use('/api/program-queue', require('./backend/src/modules/program-queue/program-queue.route')); // Jalur B
+app.use('/api/org', require('./backend/src/modules/org/org.route')); // Jalur C
+app.use('/api/home', require('./backend/src/modules/home/home.route')); // Jalur E
+app.use('/api/monitoring', require('./backend/src/modules/monitoring/monitoring.route')); // Jalur F
 app.use('/api', (req, res) => res.status(404).json({ message: 'Endpoint tidak ditemukan' }));
 
 // --- Berkas unggahan ----------------------------------------------------------
-app.use('/uploads', async (req, res, next) => {
+// Wajib login; hanya untuk program di dalam cakupan lihat program pengguna
+// (akun lama: OPERATOR hanya direktoratnya, SUPERVISOR/UPDATER semua).
+app.use('/uploads', verifyToken, loadAccess, async (req, res, next) => {
   const fileName = path.basename(req.path);
   if (!fileName || fileName === '.' || fileName === '..') {
     return res.status(404).json({ message: 'Berkas tidak ditemukan' });
@@ -60,10 +73,15 @@ app.use('/uploads', async (req, res, next) => {
   try {
     const document = await prisma.stageDocument.findFirst({
       where: { fileUrl: `/uploads/${fileName}` },
-      select: { stageSchedule: { select: { actualEnd: true } } },
+      select: {
+        stageSchedule: { select: { actualEnd: true, program: { select: { direktorat: true } } } },
+      },
     });
     if (!document?.stageSchedule?.actualEnd) {
       return res.status(404).json({ message: 'Berkas tidak tersedia sebelum tahapan selesai.' });
+    }
+    if (!scopeIncludes(req.access.programViewScope, document.stageSchedule.program?.direktorat)) {
+      return res.status(404).json({ message: 'Berkas tidak ditemukan' });
     }
     return next();
   } catch (error) {

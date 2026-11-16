@@ -74,15 +74,22 @@ class LLMQueryPlanner:
         )
 
     @classmethod
-    def plan(cls, query: str, history: Optional[List[ChatTurn]] = None) -> IntentClassification:
+    def plan(
+        cls,
+        query: str,
+        history: Optional[List[ChatTurn]] = None,
+        scope_direktorat: Optional[str] = None,
+    ) -> IntentClassification:
         """
         Kirim kueri ke remote Gemma 4 vLLM server untuk mengekstrak PlannerOutput (generated_sql / sql_filters + rag_keywords).
         Jika remote server belum aktif / timeout, gunakan Local Fast Heuristic Router sebagai fail-safe.
+        `scope_direktorat` diisi untuk akun OPERATOR: rencana kueri dibatasi ke direktorat tersebut.
         """
         # 1. Coba panggil remote Gemma via OpenAI-compatible endpoint
         remote_output = cls._call_remote_gemma_planner(query, history)
         if remote_output:
             print(f"[AI PLANNER: GEMMA 4] (SUCCESS) Query dipetakan oleh Gemma Planner (Colab vLLM: {settings.VLLM_BASE_URL})")
+            remote_output = cls._apply_direktorat_scope(remote_output, scope_direktorat)
             return cls._build_classification_from_planner_output(remote_output, query, planner_source="gemma")
 
         # Jika user mengaktifkan STRICT_LLM_ONLY, cegah fallback diam-diam
@@ -95,8 +102,27 @@ class LLMQueryPlanner:
 
         # 2. Local Fallback Heuristic Router (Fail-Safe jika Colab/Ngrok offline)
         print(f"[AI PLANNER: FALLBACK] (OFFLINE) Colab vLLM tidak terjangkau ({settings.VLLM_BASE_URL}). Menggunakan Local Fast Heuristic Planner.")
-        local_output = cls._local_fast_planner_fallback(query, history)
+        local_output = cls._local_fast_planner_fallback(query, history, scope_direktorat)
+        local_output = cls._apply_direktorat_scope(local_output, scope_direktorat)
         return cls._build_classification_from_planner_output(local_output, query, planner_source="heuristic_fallback")
+
+    @classmethod
+    def _apply_direktorat_scope(cls, output: PlannerOutput, scope_direktorat: Optional[str]) -> PlannerOutput:
+        """Paksa rencana kueri operator ke direktorat akunnya dan buang rujukan ke program di luar scope."""
+        if not scope_direktorat:
+            return output
+        from services.metadata_catalog import DynamicMetadataCatalog
+
+        filters = dict(output.sql_filters or {})
+        filters["direktorat"] = scope_direktorat
+        program_name = filters.get("program_name")
+        if program_name:
+            scoped_names = {p.get("name", "").lower() for p in DynamicMetadataCatalog.get_programs(scope_direktorat)}
+            if str(program_name).lower() not in scoped_names:
+                filters.pop("program_name", None)
+
+        # SQL bebas tidak dapat dipagari per direktorat secara andal, jadi tidak dipakai untuk operator
+        return output.model_copy(update={"sql_filters": filters, "generated_sql": None})
 
     @classmethod
     def _call_remote_gemma_planner(cls, query: str, history: Optional[List[ChatTurn]] = None) -> Optional[PlannerOutput]:
@@ -143,7 +169,12 @@ class LLMQueryPlanner:
             return None
 
     @classmethod
-    def _local_fast_planner_fallback(cls, query: str, history: Optional[List[ChatTurn]] = None) -> PlannerOutput:
+    def _local_fast_planner_fallback(
+        cls,
+        query: str,
+        history: Optional[List[ChatTurn]] = None,
+        scope_direktorat: Optional[str] = None,
+    ) -> PlannerOutput:
         """Pencocokan aturan dinamis berbasis katalog database sebagai fail-safe bila remote Colab vLLM belum terhubung."""
         from services.metadata_catalog import DynamicMetadataCatalog
 
@@ -165,13 +196,13 @@ class LLMQueryPlanner:
             target_table = "schedules"
 
         # 3. Deteksi Proposal Dinamis dari Database (Judul Riset atau Peneliti)
-        matched_prop_kw = DynamicMetadataCatalog.find_matching_proposal_keyword(query)
+        matched_prop_kw = DynamicMetadataCatalog.find_matching_proposal_keyword(query, scope_direktorat)
         if matched_prop_kw:
             sql_filters["proposal_keyword"] = matched_prop_kw
             target_table = "proposals"
 
         # 4. Deteksi Program Dinamis dari Database
-        matched_prog = DynamicMetadataCatalog.match_program(query)
+        matched_prog = DynamicMetadataCatalog.match_program(query, scope_direktorat)
         if matched_prog and not matched_prop_kw:
             sql_filters["program_name"] = matched_prog.get("name")
             if not matched_dir and matched_prog.get("direktorat"):

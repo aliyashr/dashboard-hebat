@@ -183,7 +183,8 @@ class LLMReasoningService:
         # Kasus 0: Salam Kasual
         if any(w in q_lower for w in ["halo", "hai", "selamat pagi", "selamat siang", "selamat sore", "tes", "siapa kamu", "bisa apa"]):
             from services.metadata_catalog import DynamicMetadataCatalog
-            dirs = DynamicMetadataCatalog.get_directorates()
+            is_operator = req.user_role is not None and req.user_role.value == "OPERATOR"
+            dirs = DynamicMetadataCatalog.get_directorates(req.operator_direktorat if is_operator else None)
             dirs_str = f" ({', '.join(dirs)})" if dirs else ""
             conversational_answer = (
                 "Halo! Saya **ASRI (Asisten Riset Indonesia)**, AI Copilot Program Strategis Ditjen Risbang (Kemdiktisaintek).\n\n"

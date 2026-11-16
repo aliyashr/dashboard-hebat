@@ -1,4 +1,5 @@
 import React from 'react';
+import { ProtectedFileLink } from '../../../../components/ui/ProtectedFileLink';
 import {
   AlertCircle,
   Calendar,
@@ -221,10 +222,9 @@ const DocumentColumn: React.FC<{
           </div>
 
           {/* BUTTON */}
-          <a
-            href={availableDoc.url}
-            target="_blank"
-            rel="noreferrer"
+          <ProtectedFileLink
+            url={availableDoc.url}
+            fileName={availableDoc.file_name}
             aria-label={`Unduh ${availableDoc.file_name}`}
             className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-700 transition hover:bg-slate-100"
           >
@@ -233,7 +233,7 @@ const DocumentColumn: React.FC<{
             <span className="hidden xl:inline">
               Unduh
             </span>
-          </a>
+          </ProtectedFileLink>
         </div>
       ) : (
         <div className="flex h-full w-full items-center gap-2">

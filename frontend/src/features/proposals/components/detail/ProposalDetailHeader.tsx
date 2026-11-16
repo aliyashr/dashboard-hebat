@@ -4,7 +4,7 @@ import { OUTPUT_LABELS } from '../../../../lib/format';
 import { OUTPUT_BADGE } from '../../../../lib/outputBadge';
 import { RESEARCH_CATEGORY_BADGE } from '../../../../lib/categoryBadge';
 import type { ProposalListItem } from '../../../../types/api';
-import { useAuth } from '../../../../context/AuthContext';
+import { useAccess } from '../../../../hooks/useAccess';
 
 const Chip: React.FC<{ className: string; children: React.ReactNode }> = ({ className, children }) => (
   <span className={`px-2.5 py-0.5 rounded-lg ${className} text-xs font-bold`}>{children}</span>
@@ -19,7 +19,7 @@ export const ProposalDetailHeader: React.FC<{
   onClose,
   onDelete,
 }) => {
-  const { user } = useAuth();
+  const { can } = useAccess();
 
   return (
     <div className="flex items-start justify-between border-b border-slate-100 bg-slate-50/70 p-6 pb-3">
@@ -40,7 +40,7 @@ export const ProposalDetailHeader: React.FC<{
       <h2 className="mt-3 text-base font-extrabold leading-snug text-slate-900 sm:text-lg">{proposal.judul_proposal}</h2>
     </div>
       <div className="ml-3 flex shrink-0 items-center gap-2">
-        {user?.role === 'UPDATER' && (
+        {can('proposal_upload', proposal.direktorat) && (
           <button
             type="button"
             onClick={onDelete}

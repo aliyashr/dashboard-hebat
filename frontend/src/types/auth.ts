@@ -3,7 +3,7 @@ export type OperatorDirektorat = 'DPPM' | 'DHK' | 'DBTPP';
 
 export interface User {
   email: string;
-  role: UserRole;
+  role: UserRole | null;
   operatorDirektorat?: OperatorDirektorat | null;
   name?: string;
 }

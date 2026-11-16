@@ -1,5 +1,6 @@
 // File: proposal.services.js
 const prisma = require('../../config/prisma');
+const { direktoratFilter } = require('../../utils/direktoratScope');
 
 const OUTPUT_TYPES = ['PATEN', 'PUBLIKASI_JURNAL', 'PROTOTIPE', 'LAINNYA'];
 const CAIR_STATUSES = ['CAIR_KE_PT', 'CAIR_KE_PENELITI'];
@@ -57,7 +58,7 @@ function buildProposalWhere(filters = {}) {
     andConditions.push({
       program: {
         archivedAt: null,
-        direktorat: { equals: operatorDirektorat, mode: 'insensitive' },
+        direktorat: direktoratFilter(operatorDirektorat, { insensitive: true }),
       },
     });
   }
@@ -356,7 +357,7 @@ async function getProposalDetail(proposalId, operatorDirektorat) {
       id: proposalId,
       archivedAt: null,
       ...(operatorDirektorat && {
-        program: { direktorat: { equals: operatorDirektorat, mode: 'insensitive' } },
+        program: { direktorat: direktoratFilter(operatorDirektorat, { insensitive: true }) },
       }),
     },
     include: {
@@ -451,7 +452,7 @@ async function getProposalFilterOptions(operatorDirektorat) {
   const programWhere = {
     archivedAt: null,
     ...(operatorDirektorat && {
-      direktorat: { equals: operatorDirektorat, mode: 'insensitive' },
+      direktorat: direktoratFilter(operatorDirektorat, { insensitive: true }),
     }),
   };
   const institutionWhere = {
@@ -461,7 +462,7 @@ async function getProposalFilterOptions(operatorDirektorat) {
         program: {
           archivedAt: null,
           ...(operatorDirektorat && {
-            direktorat: { equals: operatorDirektorat, mode: 'insensitive' },
+            direktorat: direktoratFilter(operatorDirektorat, { insensitive: true }),
           }),
         },
       },

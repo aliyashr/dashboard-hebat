@@ -11,6 +11,15 @@ const {
   getUserChatHistory,
   clearUserChatHistory,
 } = require('./ai.services');
+const { getAccessContext, toAiRole, scopeToFilter } = require('../access/access.services');
+const { direktoratFilter } = require('../../utils/direktoratScope');
+
+/** Peran & direktorat untuk FastAPI (ARSITEKTUR.md 4.6). Akun lama: identik dengan role lamanya. */
+async function resolveAiScope(req) {
+  const access = req.access || (await getAccessContext(req.user?.id || req.user?.userId));
+  if (!access) return { user_role: 'OPERATOR', operator_direktorat: '__TANPA_DIREKTORAT__', access: null };
+  return { ...toAiRole(access), access };
+}
 
 
 const AI_SERVICE_HOST = process.env.AI_SERVICE_HOST || '127.0.0.1';
@@ -68,8 +77,9 @@ async function handleAIChat(req, res) {
     }
 
     const userId = req.user?.id || req.user?.userId;
-    const userRole = req.user?.role || 'SUPERVISOR';
-    const operatorDirektorat = req.user?.operatorDirektorat || null;
+    const aiScope = await resolveAiScope(req);
+    const userRole = aiScope.user_role;
+    const operatorDirektorat = aiScope.operator_direktorat;
 
     let activeSessionId = sessionId || null;
 
@@ -284,11 +294,14 @@ async function handleAIHealth(req, res) {
 
 async function handleProactiveSummary(req, res) {
   try {
-    const userRole = req.user?.role || 'SUPERVISOR';
-    const operatorDirektorat = req.user?.operatorDirektorat || null;
+    const aiScope = await resolveAiScope(req);
+    const userRole = aiScope.user_role;
+    const operatorDirektorat = aiScope.operator_direktorat;
 
+    const userId = req.user?.id || req.user?.userId;
     const payload = {
       query: 'Tolong berikan ringkasan proaktif evaluasi hari ini dan status program strategis',
+      user_id: userId ? String(userId) : 'default_user',
       user_role: userRole,
       operator_direktorat: operatorDirektorat,
       include_proposals: false,
@@ -304,28 +317,43 @@ async function handleProactiveSummary(req, res) {
     let totalProposals = 0;
     let overdueStages = 0;
     let overdueList = [];
+    let aggregationFailed = false;
     try {
-      totalPrograms = await prisma.program.count({ where: { archivedAt: null } });
-      totalProposals = await prisma.proposal.count({ where: { archivedAt: null } });
+      // Operator hanya melihat program direktoratnya sendiri; program arsip tidak dihitung.
+      const programWhere = { archivedAt: null };
+      // Akun lama OPERATOR: identik dengan sebelumnya. Akun baru: sesuai cakupan lihat program.
+      const access = req.access || (await getAccessContext(req.user?.id || req.user?.userId));
+      const scope = access ? scopeToFilter(access.programViewScope) : [];
+      if (scope) programWhere.direktorat = direktoratFilter(scope);
 
-      const now = new Date();
+      totalPrograms = await prisma.program.count({ where: programWhere });
+      totalProposals = await prisma.proposal.count({ where: { archivedAt: null, program: programWhere } });
+
+      const overdueWhere = {
+        actualEnd: null,
+        plannedEnd: { lt: new Date() },
+        program: programWhere,
+      };
+      overdueStages = await prisma.programStageSchedule.count({ where: overdueWhere });
       const overdueSchedules = await prisma.programStageSchedule.findMany({
-        where: {
-          isCompleted: false,
-          plannedEnd: { lt: now },
-        },
+        where: overdueWhere,
         include: {
           program: { select: { name: true } },
           stageMaster: { select: { name: true } },
         },
+        orderBy: { plannedEnd: 'asc' },
         take: 3,
       });
-      overdueStages = overdueSchedules.length;
       overdueList = overdueSchedules.map(
-        (s) => `Tahap '${s.stageMaster?.name || '-'}' pada program '${s.program?.name || '-'}' melewati batas target SLA.`
+        (s) => `Tahap '${s.stageMaster?.name || s.customName || '-'}' pada program '${s.program?.name || '-'}' melewati batas target SLA.`
       );
     } catch (dbErr) {
+      aggregationFailed = true;
       console.warn('[AI] Fallback DB aggregation error:', dbErr.message);
+    }
+
+    if (aggregationFailed) {
+      return res.status(503).json({ message: 'Ringkasan proaktif sedang tidak tersedia.' });
     }
 
     const problems = overdueList.length > 0
@@ -358,12 +386,14 @@ async function handleProactiveSummary(req, res) {
 }
 
 /**
- * GET /api/ai/chat/history/:userId?
+ * GET /api/ai/chat/history
  * Mengambil riwayat percakapan dari sistem Long-term agent-memory di FastAPI.
+ * Selalu memakai akun yang sedang login agar riwayat pengguna lain tidak bisa dibaca.
  */
 async function handleGetMemoryChatHistory(req, res) {
   try {
-    const targetUserId = req.params.userId || req.user?.id || req.user?.userId || 'default_user';
+    const targetUserId = req.user?.id || req.user?.userId;
+    if (!targetUserId) return res.status(401).json({ message: 'User tidak teridentifikasi.' });
 
     const options = {
       hostname: AI_SERVICE_HOST,

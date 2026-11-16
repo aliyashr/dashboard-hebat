@@ -1,5 +1,15 @@
 # Struktur Frontend (React + Vite)
 
+> **Pembaruan Tahap 0 Risbang Workspace (16 Nov 2026).** Aturan kerja terbaru ada di `/CLAUDE.md`. Perubahan utama:
+> - Route dipindah ke `src/app/routes.tsx`, menu ke `src/app/navigation.ts`. Navigasi kini **sidebar** (`components/layout/AppShell.tsx`, `AppSidebar.tsx`). `DashboardHeader`, `sidebar/SidebarNav*`, `DashboardNavigationContext`, dan `ProtectedRoute` dihapus, diganti `components/auth/RequireAccess.tsx` + `hooks/useAccess.ts`.
+> - `features/admin/` dipindah menjadi **`features/program-forms/`** (form bersama, impor dari `features/program-forms/index.ts`). Halaman `/admin` dihapus, aksinya ada di `/program` (`features/programs/ProgramProposalPage.tsx`).
+> - Form edit beserta `programForm` dan `DirektoratField` berada di `features/program-forms/components/edit/`; hook arsip di `features/program-forms/hooks/useArchiveProgram.ts`. Folder form bersama tidak mengimpor fitur programs milik Jalur D.
+> - `HOME_ENABLED = false`: `/` sementara menuju `/program`; PM menuju `/pengaturan`, akun tanpa akses program menuju `/ruang-kerja`.
+> - Route: `/` Beranda, `/ruang-kerja`, `/ruang-kerja/tim/:unitId`, `/ruang-kerja/program/:direktorat`, `/program?tab=program|proposal`, `/program/:id`, `/monitoring`, `/knowledge`, `/pengaturan`, `/profil`. `/programs`, `/proposals`, `/admin` dialihkan.
+> - Hook query domain baru ada di `src/hooks/queries/<domain>.ts` (jangan menambah ke `hooks/queries.ts`).
+>
+> Peta di bawah ini adalah struktur sebelum Tahap 0 untuk fitur programs/proposals/knowledge yang masih berlaku.
+
 Frontend disusun per fitur (feature-based). Setiap halaman hanya berisi state dan susunan komponen, sedangkan setiap card, tabel, modal, dan formulir berada di file komponen sendiri. Tampilan tidak berubah dari desain sebelumnya; className Tailwind dipindahkan apa adanya.
 
 ## Peta Folder

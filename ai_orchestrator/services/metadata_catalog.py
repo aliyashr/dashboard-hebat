@@ -71,13 +71,22 @@ class DynamicMetadataCatalog:
             return cls.refresh_catalog()
         return cls._cache
 
-    @classmethod
-    def get_directorates(cls) -> List[str]:
-        return cls.get_catalog().get("directorates", [])
+    # Parameter `direktorat` = scope akun operator. Bila diisi, hanya data direktorat tersebut
+    # yang dipakai agar nama program/proposal direktorat lain tidak bocor ke planner & jawaban.
 
     @classmethod
-    def get_programs(cls) -> List[Dict[str, Any]]:
-        return cls.get_catalog().get("programs", [])
+    def get_directorates(cls, direktorat: Optional[str] = None) -> List[str]:
+        directorates = cls.get_catalog().get("directorates", [])
+        if direktorat:
+            return [d for d in directorates if d == direktorat.upper()]
+        return directorates
+
+    @classmethod
+    def get_programs(cls, direktorat: Optional[str] = None) -> List[Dict[str, Any]]:
+        programs = cls.get_catalog().get("programs", [])
+        if direktorat:
+            return [p for p in programs if p.get("direktorat") == direktorat.upper()]
+        return programs
 
     @classmethod
     def match_fase(cls, query: str) -> Optional[str]:
@@ -114,13 +123,13 @@ class DynamicMetadataCatalog:
         return None
 
     @classmethod
-    def match_program(cls, query: str) -> Optional[Dict[str, Any]]:
+    def match_program(cls, query: str, direktorat: Optional[str] = None) -> Optional[Dict[str, Any]]:
         """
         Mencocokkan program secara fleksibel berdasarkan nama program di database.
         Mendukung kecocokan nama penuh atau kata kunci unik di judul program.
         """
         q_lower = query.lower().strip()
-        programs = cls.get_programs()
+        programs = cls.get_programs(direktorat)
 
         # 1. Coba kecocokan nama program penuh
         for p in programs:
@@ -156,7 +165,7 @@ class DynamicMetadataCatalog:
         return None
 
     @classmethod
-    def find_matching_proposal_keyword(cls, query: str) -> Optional[str]:
+    def find_matching_proposal_keyword(cls, query: str, direktorat: Optional[str] = None) -> Optional[str]:
         """
         Pencarian dinamis ke tabel proposals:
         Jika query pengguna mengandung nama peneliti atau topik riset spesifik yang tersimpan di DB,
@@ -194,12 +203,18 @@ class DynamicMetadataCatalog:
                 sql_check = """
                     SELECT prop.id, prop."judulRiset", prop."namaPeneliti"
                     FROM proposals prop
-                    WHERE prop."archivedAt" IS NULL 
+                    JOIN programs p ON prop."programId" = p.id
+                    WHERE prop."archivedAt" IS NULL
+                      AND p."archivedAt" IS NULL
                       AND (prop."judulRiset" ILIKE %s OR prop."namaPeneliti" ILIKE %s)
-                    LIMIT 1
                 """
                 kw = f"%{candidate}%"
-                rows = execute_readonly_query(sql_check, (kw, kw))
+                params = [kw, kw]
+                if direktorat:
+                    sql_check += " AND UPPER(p.direktorat) = %s"
+                    params.append(direktorat.upper())
+                sql_check += " LIMIT 1"
+                rows = execute_readonly_query(sql_check, tuple(params))
                 if rows:
                     return candidate
             except Exception:

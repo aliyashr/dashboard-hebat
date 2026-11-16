@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { ErrorState } from '../../components/ui/QueryState';
-import { useAuth } from '../../context/AuthContext';
+import { useAccess } from '../../hooks/useAccess';
 import { usePrograms, useProgramSummary } from '../../hooks/queries';
 import { useDebounce } from '../../hooks/useDebounce';
 import { toMiliar } from '../../lib/format';
@@ -33,13 +33,11 @@ const INITIAL_FILTERS: ProgramFilterState = {
 };
 
 export const ProgramsPage: React.FC = () => {
-  const { user } = useAuth();
+  const { scope } = useAccess();
   const navigate = useNavigate();
 
-  const operatorDirektorat =
-    user?.role === 'OPERATOR'
-      ? user.operatorDirektorat
-      : null;
+  const viewScope = scope('view');
+  const operatorDirektorat = viewScope !== 'ALL' && viewScope?.length === 1 ? viewScope[0] : null;
 
   const [filters, setFilters] =
     useState<ProgramFilterState>(
@@ -131,7 +129,7 @@ export const ProgramsPage: React.FC = () => {
     program: ProgramListItem,
   ) => {
     navigate(
-      `/programs/${program.id}`,
+      `/program/${program.id}`,
     );
   };
 

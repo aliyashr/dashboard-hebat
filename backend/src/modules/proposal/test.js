@@ -34,6 +34,7 @@ describe('Modul Proposal - Unit Testing', () => {
 
       expect(where).toEqual({
         archivedAt: null,
+        program: { archivedAt: null },
         AND: [
           {
             OR: [
@@ -73,7 +74,7 @@ describe('Modul Proposal - Unit Testing', () => {
       });
 
       expect(where.AND).toEqual(expect.arrayContaining([
-        { program: { direktorat: { equals: 'DPPM', mode: 'insensitive' } } },
+        { program: { archivedAt: null, direktorat: { equals: 'DPPM', mode: 'insensitive' } } },
         { program: { direktorat: { equals: 'DHK', mode: 'insensitive' } } },
       ]));
     });

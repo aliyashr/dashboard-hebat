@@ -16,7 +16,7 @@ export function useLoginMutation() {
     onSuccess: (data) => {
       login(data.token, data.user);
       // Arahkan ke dashboard ringkasan program
-      navigate('/programs');
+      navigate('/');
     },
   });
 }

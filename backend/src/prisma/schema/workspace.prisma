@@ -1,0 +1,141 @@
+// =============================================================================
+// KERJA TIM: tugas, milestone, tautan kerja
+// Kontrak: docs/risbang-workspace/ARSITEKTUR.md bagian 3 dan 5.3.
+// Tugas TIDAK ditautkan ke program/tahapan/proposal (keputusan 6).
+// "Hapus" = soft delete (archivedAt). Tanggal tenggat/target bertipe DATE (zona Asia/Jakarta di server).
+// =============================================================================
+
+enum WorkTaskStatus {
+  BELUM_MULAI
+  BERJALAN
+  SELESAI
+}
+
+enum EditPolicy {
+  KOORDINATOR
+  SEMUA_ANGGOTA
+}
+
+enum LinkPlatform {
+  GOOGLE_DOCS
+  GOOGLE_SHEETS
+  GOOGLE_SLIDES
+  GOOGLE_DRIVE
+  GOOGLE_FORMS
+  CANVA
+  LAINNYA
+}
+
+model Milestone {
+  id           String     @id @default(uuid())
+  unitId       String
+  title        String
+  description  String?    @db.Text
+  targetDate   DateTime   @db.Date
+  sortOrder    Int        @default(0)
+  createdById  String
+  archivedAt   DateTime?
+  archivedById String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  unit         OrgUnit    @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  createdBy    User       @relation("MilestoneCreatedBy", fields: [createdById], references: [id])
+  archivedBy   User?      @relation("MilestoneArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
+  tasks        WorkTask[]
+
+  @@index([unitId, archivedAt, targetDate])
+  @@map("milestones")
+}
+
+model WorkTask {
+  id           String              @id @default(uuid())
+  unitId       String
+  /// Opsional (keputusan 8).
+  milestoneId  String?
+  title        String
+  description  String?             @db.Text
+  /// PIC utama wajib dan harus anggota unit.
+  picUserId    String
+  /// Tanpa tenggat = hanya muncul di filter "Semua".
+  dueDate      DateTime?           @db.Date
+  status       WorkTaskStatus      @default(BELUM_MULAI)
+  sortOrder    Int                 @default(0)
+  /// Diisi saat status menjadi SELESAI, dikosongkan saat dibuka kembali.
+  completedAt  DateTime?
+  createdById  String
+  updatedById  String?
+  archivedAt   DateTime?
+  archivedById String?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  unit         OrgUnit             @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  milestone    Milestone?          @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  pic          User                @relation("TaskPic", fields: [picUserId], references: [id])
+  createdBy    User                @relation("TaskCreatedBy", fields: [createdById], references: [id])
+  updatedBy    User?               @relation("TaskUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  archivedBy   User?               @relation("TaskArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
+  supporters   WorkTaskSupporter[]
+
+  @@index([unitId, archivedAt, sortOrder])
+  @@index([picUserId, archivedAt, dueDate])
+  @@index([milestoneId])
+  @@map("work_tasks")
+}
+
+model WorkTaskSupporter {
+  taskId    String
+  userId    String
+  createdAt DateTime @default(now())
+  task      WorkTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+  @@index([userId])
+  @@map("work_task_supporters")
+}
+
+model WorkLinkGroup {
+  id           String     @id @default(uuid())
+  unitId       String
+  name         String
+  sortOrder    Int        @default(0)
+  editPolicy   EditPolicy @default(KOORDINATOR)
+  archivedAt   DateTime?
+  archivedById String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  unit         OrgUnit    @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  archivedBy   User?      @relation("LinkGroupArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
+  links        WorkLink[]
+
+  @@index([unitId, archivedAt, sortOrder])
+  @@map("work_link_groups")
+}
+
+model WorkLink {
+  id           String         @id @default(uuid())
+  unitId       String
+  groupId      String?
+  title        String
+  /// Wajib http(s).
+  url          String
+  description  String?
+  /// Dideteksi dari domain URL.
+  platform     LinkPlatform   @default(LAINNYA)
+  isPinned     Boolean        @default(false)
+  sortOrder    Int            @default(0)
+  /// null = ikut grup; tanpa grup = KOORDINATOR.
+  editPolicy   EditPolicy?
+  createdById  String
+  archivedAt   DateTime?
+  archivedById String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  unit         OrgUnit        @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  group        WorkLinkGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  createdBy    User           @relation("LinkCreatedBy", fields: [createdById], references: [id])
+  archivedBy   User?          @relation("LinkArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
+
+  @@index([unitId, archivedAt, isPinned, sortOrder])
+  @@map("work_links")
+}

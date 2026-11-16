@@ -33,6 +33,8 @@ describe('Modul Knowledge Base & Peta Riset - Unit Testing', () => {
       const where = knowledgeService.buildKnowledgeWhere({ topik: 'Pertanian' });
 
       expect(where).toEqual({
+        archivedAt: null,
+        program: { archivedAt: null },
         AND: [
           {
             tags: {
@@ -57,6 +59,7 @@ describe('Modul Knowledge Base & Peta Riset - Unit Testing', () => {
         wilayah: 'Jawa Barat',
       });
 
+      expect(where).toMatchObject({ archivedAt: null, program: { archivedAt: null } });
       expect(where.AND).toHaveLength(3);
       expect(where.AND).toEqual(
         expect.arrayContaining([

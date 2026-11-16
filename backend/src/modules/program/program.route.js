@@ -2,9 +2,12 @@
 const express = require('express');
 const router = express.Router();
 const programController = require('./program.controller');
-const { verifyToken } = require('../../middlewares/auth.middleware');
+const { verifyToken, MESSAGES } = require('../../middlewares/auth.middleware');
+const { loadAccess, requirePermission } = require('../../middlewares/access.middleware');
 
-router.use(verifyToken);
+// Semua pengguna dengan cakupan lihat program (permission program apa pun atau PIMPINAN).
+// Data difilter ke cakupan direktorat pengguna di controller (programViewFilter).
+router.use(verifyToken, loadAccess, requirePermission('PROGRAM_VIEW_ANY', { deniedMessage: MESSAGES.denied }));
 
 // ROUTES: PROGRAM DASHBOARD (MODUL 1)
 
