@@ -13,6 +13,7 @@ import { MonitoringPage } from '../features/monitoring/MonitoringPage';
 import { KnowledgePage } from '../features/knowledge/KnowledgePage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { ProfilePage } from '../features/profile/ProfilePage';
+import { MyTasksPage } from '../features/program-plan/MyTasksPage';
 import type { MyAccess } from '../types/access';
 import { useAccess } from '../hooks/useAccess';
 
@@ -63,6 +64,7 @@ export const AppRoutes: React.FC = () => (
     <Route element={<RequireAccess />}>
       <Route path="/" element={<HomeRoute />} />
       <Route path="/ruang-kerja" element={<WorkspaceHomePage />} />
+      <Route path="/ruang-kerja/tugas-saya" element={<MyTasksPage />} />
       <Route path="/ruang-kerja/tim/:unitId" element={<TeamWorkspacePage />} />
       <Route path="/ruang-kerja/program/:direktorat" element={<ProgramQueueRoute />} />
       <Route path="/profil" element={<ProfilePage />} />

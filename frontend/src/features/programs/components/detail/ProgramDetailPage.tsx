@@ -53,11 +53,12 @@ import { ProgramTimelineTab } from './ProgramTimelineTab';
 import { ProgramStatusBadge } from '../ProgramStatusBadge';
 import { ProgramDocumentsTab } from './ProgramDocumentsTab';
 import { ProgramHistoryTab } from './ProgramHistoryTab';
+import { ProgramPlanTab } from '../../../program-plan/components/ProgramPlanTab';
 import { ProgramProposalSummary } from './ProgramProposalSummary';
 import { ProgramScopedActions } from './ProgramScopedActions';
 import { useRefreshProgramIndicators } from '../../hooks/useProgramRead';
 
-type ProgramDetailTab = 'timeline' | 'proposal' | 'dokumen' | 'riwayat';
+type ProgramDetailTab = 'timeline' | 'rencana' | 'proposal' | 'dokumen' | 'riwayat';
 
 /* =========================================================
    UI HELPERS & BADGES
@@ -168,7 +169,7 @@ export const ProgramDetailPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const activeTab: ProgramDetailTab = requestedTab === 'proposal' || requestedTab === 'proposals' ? 'proposal'
-    : requestedTab === 'dokumen' || requestedTab === 'riwayat' ? requestedTab : 'timeline';
+    : requestedTab === 'rencana' || requestedTab === 'dokumen' || requestedTab === 'riwayat' ? requestedTab : 'timeline';
   const setActiveTab = (tab: ProgramDetailTab) => {
     const next = new URLSearchParams(searchParams);
     next.set('tab', tab);
@@ -493,7 +494,7 @@ export const ProgramDetailPage: React.FC = () => {
           <div className="relative mt-6 border-t border-white/15">
             <nav className="flex gap-6 overflow-x-auto text-sm" aria-label="Program tabs">
               {([
-                ['timeline', 'Timeline'], ['proposal', `Proposal (${program.total_proposal_count})`],
+                ['timeline', 'Timeline'], ['rencana', 'Rencana Kerja'], ['proposal', `Proposal (${program.total_proposal_count})`],
                 ['dokumen', 'Dokumen'], ['riwayat', 'Riwayat'],
               ] as const).map(([key, label]) => <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined}
                 onClick={() => setActiveTab(key)} className={`whitespace-nowrap border-b-2 py-3.5 text-sm font-bold transition ${activeTab === key ? 'border-amber-400 text-white' : 'border-transparent text-white/70 hover:text-white'}`}>{label}</button>)}
@@ -773,6 +774,7 @@ export const ProgramDetailPage: React.FC = () => {
           </section>
         )}
 
+        {activeTab === 'rencana' && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><ProgramPlanTab programId={program.id} /></section>}
         {activeTab === 'dokumen' && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><ProgramDocumentsTab programId={program.id} /></section>}
         {activeTab === 'riwayat' && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><ProgramHistoryTab programId={program.id} /></section>}
 

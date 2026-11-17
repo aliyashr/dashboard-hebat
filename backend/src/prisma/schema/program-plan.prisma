@@ -1,0 +1,109 @@
+// =============================================================================
+// RENCANA KERJA PROGRAM: Program -> Milestone -> Sub-milestone -> Tugas
+// Hierarki program-sentris (terpisah dari Kerja Tim di workspace.prisma, yang tetap berbasis unit).
+// Setiap tugas wajib berada di tepat satu sub-milestone. Progres TIDAK disimpan: dihitung dari tugas.
+// Direktorat pemilik diturunkan dari Program.direktorat (tidak diduplikasi di tabel ini).
+// "Hapus" = soft delete (archivedAt). Tanggal bertipe DATE (zona Asia/Jakarta di server).
+// =============================================================================
+
+enum ProgramTaskPriority {
+  RENDAH
+  SEDANG
+  TINGGI
+}
+
+model ProgramMilestone {
+  id            String                @id @default(uuid())
+  programId     String
+  title         String
+  description   String?               @db.Text
+  targetDate    DateTime?             @db.Date
+  sortOrder     Int                   @default(0)
+  createdById   String
+  archivedAt    DateTime?
+  archivedById  String?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  program       Program               @relation(fields: [programId], references: [id], onDelete: Cascade)
+  createdBy     User                  @relation("ProgramMilestoneCreatedBy", fields: [createdById], references: [id])
+  archivedBy    User?                 @relation("ProgramMilestoneArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
+  subMilestones ProgramSubMilestone[]
+
+  @@index([programId, archivedAt, sortOrder])
+  @@map("program_milestones")
+}
+
+model ProgramSubMilestone {
+  id           String           @id @default(uuid())
+  milestoneId  String
+  title        String
+  description  String?          @db.Text
+  targetDate   DateTime?        @db.Date
+  sortOrder    Int              @default(0)
+  createdById  String
+  archivedAt   DateTime?
+  archivedById String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  milestone    ProgramMilestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  createdBy    User             @relation("ProgramSubMilestoneCreatedBy", fields: [createdById], references: [id])
+  archivedBy   User?            @relation("ProgramSubMilestoneArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
+  tasks        ProgramTask[]
+
+  @@index([milestoneId, archivedAt, sortOrder])
+  @@map("program_sub_milestones")
+}
+
+model ProgramTask {
+  id             String                @id @default(uuid())
+  subMilestoneId String
+  title          String
+  description    String?               @db.Text
+  status         WorkTaskStatus        @default(BELUM_MULAI)
+  priority       ProgramTaskPriority   @default(SEDANG)
+  startDate      DateTime?             @db.Date
+  dueDate        DateTime?             @db.Date
+  /// Unit turunan aktif dari direktorat pemilik program (sub-direktorat, tim, bagian, subbagian).
+  assignedUnitId String?
+  /// PIC opsional; bila unit diisi, PIC harus anggota unit itu.
+  picUserId      String?
+  sortOrder      Int                   @default(0)
+  /// Diisi saat status menjadi SELESAI, dikosongkan saat dibuka kembali.
+  completedAt    DateTime?
+  createdById    String
+  updatedById    String?
+  archivedAt     DateTime?
+  archivedById   String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  subMilestone   ProgramSubMilestone   @relation(fields: [subMilestoneId], references: [id], onDelete: Cascade)
+  assignedUnit   OrgUnit?              @relation("ProgramTaskUnit", fields: [assignedUnitId], references: [id], onDelete: SetNull)
+  pic            User?                 @relation("ProgramTaskPic", fields: [picUserId], references: [id], onDelete: SetNull)
+  createdBy      User                  @relation("ProgramTaskCreatedBy", fields: [createdById], references: [id])
+  updatedBy      User?                 @relation("ProgramTaskUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  archivedBy     User?                 @relation("ProgramTaskArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
+  documents      ProgramTaskDocument[]
+
+  @@index([subMilestoneId, archivedAt, sortOrder])
+  @@index([picUserId, archivedAt])
+  @@index([assignedUnitId])
+  @@map("program_tasks")
+}
+
+/// Dokumen pendukung tugas. Berkas disimpan di /uploads (nama acak) dan dilindungi cakupan lihat program.
+model ProgramTaskDocument {
+  id           String      @id @default(uuid())
+  taskId       String
+  fileName     String
+  fileUrl      String      @unique
+  uploadedById String?
+  archivedAt   DateTime?
+  archivedById String?
+  createdAt    DateTime    @default(now())
+  task         ProgramTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploadedBy   User?       @relation("ProgramTaskDocumentUploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
+  archivedBy   User?       @relation("ProgramTaskDocumentArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
+
+  @@index([taskId, archivedAt])
+  @@map("program_task_documents")
+}

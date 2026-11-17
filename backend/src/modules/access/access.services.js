@@ -149,6 +149,17 @@ function buildAccessContext({ user, permissions = [], memberships = [], units = 
     });
   const programViewScope = mergeScopes(...PROGRAM_PERMISSIONS.map((p) => perm[p]), ...pimpinanScopes);
 
+  // 3b. Kontributor rencana kerja program (ARSITEKTUR.md 5.9): KOORDINATOR/ANGGOTA di unit direktorat pemilik
+  //     program atau turunannya boleh melihat rencana kerja program direktorat itu dan menambah tugasnya sendiri.
+  //     Tidak memberi akses ke data program lain (anggaran, proposal) dan tidak mengubah programViewScope.
+  const ownerDirektorat = (m) => [{ id: m.unitId }, ...m.path].map((p) => unitById.get(p.id)).find((u) => u?.direktoratCode)?.direktoratCode;
+  const programContributeScope = isSystemAdmin
+    ? ALL
+    : normalizeScope(activeMemberships
+      .filter((m) => m.role === 'KOORDINATOR' || m.role === 'ANGGOTA')
+      .map(ownerDirektorat)
+      .filter(Boolean));
+
   // 4. Visibilitas unit
   const visibleUnitIds = new Set();
   const editableUnitIds = new Set();
@@ -204,6 +215,7 @@ function buildAccessContext({ user, permissions = [], memberships = [], units = 
     permissionRows: permissions.map((row) => ({ permission: row.permission, scope: row.scopeDirektorat ?? null })),
     perm,
     programViewScope,
+    programContributeScope,
     memberships: activeMemberships,
     visibleUnitIds,
     editableUnitIds,

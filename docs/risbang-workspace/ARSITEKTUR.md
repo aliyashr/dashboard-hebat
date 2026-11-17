@@ -3,6 +3,8 @@
 Status: **disetujui; fondasi Tahap 0 diimplementasikan**. Hasil verifikasi dan batas cakupan dicatat di `selesai/tahap-0.md`.
 Tanggal audit: 16 November 2026. Basis kode: branch `workspace-dev` (commit `7cd9ba7`) **ditambah perubahan lokal yang belum di-commit** (lihat 1.1).
 
+> **Perubahan 17 November 2026 (rencana kerja program, disetujui pemilik Tahap 0):** keputusan 6 direvisi. Tugas Kerja Tim tetap tidak ditautkan ke program, tetapi kini ada hierarki terpisah **Program -> Milestone -> Sub-milestone -> Tugas** (bagian 5.9, migration `20261117090000_program_plan_hierarchy`, murni aditif). Ringkasan: `selesai/rencana-kerja-program.md`.
+
 Dokumen ini adalah kontrak kerja untuk semua jalur (Tahap 0, A sampai F). Bagian yang bertanda **[KONTRAK]** tidak boleh diubah sepihak oleh satu jalur.
 
 Daftar isi:
@@ -931,6 +933,36 @@ Endpoint tambahan dan field tambahan ini **bersifat aditif**: field lama tidak d
 
 ---
 
+### 5.9 Rencana kerja program, `/api/program-plan` (17 November 2026)
+
+Hierarki: **Risbang -> Direktorat (DPPM, DHK, DBTPP) -> Program -> Milestone -> Sub-milestone -> Tugas**. Sub-direktorat = unit aktif turunan dari unit `DIREKTORAT` pemilik program (`OrgUnit.direktoratCode`): Subdirektorat, Tim, Bagian, Subbagian. Terpisah dari Kerja Tim (5.3), yang tetap berbasis unit dan tidak berubah.
+
+Schema (`program-plan.prisma`): `ProgramMilestone(programId)`, `ProgramSubMilestone(milestoneId)`, `ProgramTask(subMilestoneId, status WorkTaskStatus, priority RENDAH|SEDANG|TINGGI, startDate, dueDate, assignedUnitId?, picUserId?, completedAt)`, `ProgramTaskDocument(taskId, fileUrl unik)`. Tugas **wajib** berada di tepat satu sub-milestone (FK non-null). Direktorat tidak diduplikasi; selalu diturunkan dari `Program.direktorat`. **Progres tidak disimpan**: dihitung dari tugas tidak terarsip di setiap respons. Soft delete `archivedAt` di semua level; baca selalu menyaring rantai induk yang terarsip.
+
+Akses (dibaca dari `req.access`; satu-satunya tambahan di `buildAccessContext` adalah `programContributeScope`):
+- **Lihat**: direktorat program ∈ `programViewScope`, atau pengguna kontributor direktorat itu. Di luar cakupan -> 404.
+- **Kontributor** (`programContributeScope`): KOORDINATOR/ANGGOTA di unit direktorat pemilik atau turunannya (bukan PIMPINAN; admin = ALL). Melihat rencana kerja program direktoratnya (bukan data program lain: anggaran, proposal tetap butuh `programViewScope`), **menambah sub-milestone**, dan **menambah tugas untuk dirinya sendiri** (PIC dipaksa dirinya; menugaskan orang lain -> 403). Sub-milestone dan tugas buatannya boleh ia ubah/hapus (semua field tugas kecuali PIC). Milestone tetap hanya pengelola.
+- **Kelola** (milestone, sub-milestone, tugas, hapus, penugasan): `PROGRAM_STAGE_UPDATE` atau `PROGRAM_MANAGE` dengan cakupan direktorat program.
+- **PIC tugas**: boleh mengubah `status` dan `description` serta menambah dokumen tugasnya, walaupun tanpa cakupan lihat program (tugas tampil di Tugas saya, pohon rencana tetap tertutup). Field lain dijawab 403 dengan daftar field.
+- Dokumen: unduh `/uploads/...` bila cakupan lihat program atau PIC tugas; hapus oleh pengelola atau pengunggah.
+
+| Method & path | Request | Respons `data` | Pengecekan |
+|---|---|---|---|
+| GET `/program-plan/my-tasks?include_done=` | – | `{ program_tasks: [Task + program{can_open}, milestone, sub_milestone], team_tasks: [...] }` | login; tugas program dengan saya sebagai PIC; tugas Kerja Tim lewat `listTasksForUser` (unit terlihat) |
+| GET `/program-plan/contributable-programs` | – | `[{ id, name, direktorat, tahun_anggaran, can_manage }]` | login; program tempat pengguna pengelola atau kontributor |
+| GET `/program-plan/programs/:programId` | – | `{ program, progress, capabilities: { can_manage, can_contribute }, milestones: [Milestone{ progress, sub_milestones: [Sub{ permissions: { can_edit, can_delete }, progress, tasks: [Task] }] }] }` | lihat |
+| GET `/program-plan/programs/:programId/assignees` | – | `{ direktorat_unit, units: [{ id, name, type, members }] }` | lihat |
+| POST `/program-plan/programs/:programId/milestones` · PATCH / DELETE `/program-plan/milestones/:id` | `{ title, description?, targetDate?, sortOrder? }` | `Milestone` | kelola; DELETE **409** bila ada tugas belum SELESAI |
+| POST `/program-plan/milestones/:id/sub-milestones` · PATCH / DELETE `/program-plan/sub-milestones/:id` | sama | `SubMilestone` | POST: kelola atau kontributor; PATCH/DELETE: kelola atau pembuatnya; DELETE **409** bila ada tugas belum SELESAI |
+| POST `/program-plan/sub-milestones/:id/tasks` | `{ title, description?, status?, priority?, startDate?, dueDate?, assignedUnitId?, picUserId? }` | `Task` | kelola; kontributor untuk dirinya sendiri |
+| PATCH `/program-plan/tasks/:id` | sebagian dari body di atas + `subMilestoneId` (pindah, hanya dalam program yang sama) | `Task` | kelola, atau PIC (status/deskripsi) |
+| DELETE `/program-plan/tasks/:id` | – | `{ id, archived_at }` | kelola, atau pembuat tugas (kontributor) |
+| POST `/program-plan/tasks/:id/documents` (multipart `file`, maks. 10 MB) · DELETE `/program-plan/task-documents/:id` | – | `Document` | kelola atau PIC; hak diperiksa **sebelum** berkas ditulis |
+
+Validasi: unit penugasan harus turunan aktif direktorat pemilik program; bila unit diisi, PIC harus anggota aktif unit itu, bila tidak, anggota direktorat atau sub-unitnya; `startDate <= dueDate`; `completedAt` hanya berubah saat status benar-benar berubah. `is_late` = belum SELESAI dan `due_date` < hari ini (Jakarta). Setiap mutasi mencatat `logActivity` dengan `direktorat` + `programId` (tampil di Riwayat program). ASRI tidak membaca tabel ini (di luar allowlist).
+
+Data lama: 2 milestone dan 7 tugas Kerja Tim **tidak dipindahkan** (milik unit, tanpa tautan program yang bisa diturunkan). Keduanya tetap di Kerja Tim dan muncul di Tugas saya.
+
 ## 6. Peta route frontend
 
 | Route | Halaman | Jalur | Guard (dari `/api/me/access`) |
@@ -941,7 +973,8 @@ Endpoint tambahan dan field tambahan ini **bersifat aditif**: field lama tidak d
 | `/ruang-kerja/tim/:unitId?tab=todo\|milestone\|kalender\|tautan&task=:id` | Kerja Tim (2b) | A | unit terlihat (404 dari API berarti halaman "tidak ditemukan") |
 | `/ruang-kerja/program/:direktorat?period=&program=` | Update Program (2c) | B | direktorat ∈ `program_queue_direktorats` |
 | `/program?tab=program\|proposal` | Program & Proposal (3) | D | `menu.program` |
-| `/program/:id?tab=timeline\|proposal\|dokumen\|riwayat` | Detail program | D | `menu.program` |
+| `/program/:id?tab=timeline\|rencana\|proposal\|dokumen\|riwayat` | Detail program (tab `rencana` = rencana kerja, 5.9) | D | `menu.program` |
+| `/ruang-kerja/tugas-saya` | Tugas saya (tugas program sebagai PIC + tugas Kerja Tim) | Rencana kerja | login |
 | `/monitoring?unit=&month=` | Monitoring (4) | F (Tahap 0: placeholder) | `menu.monitoring` |
 | `/knowledge` | Research Knowledge (tidak diubah) | – | `menu.knowledge` |
 | `/pengaturan?tab=pengguna\|struktur\|izin\|audit\|aplikasi` | Pengaturan (5) | C | `menu.pengaturan` |

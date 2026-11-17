@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Users } from 'lucide-react';
+import { ListChecks, Search, Users } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { ErrorState, LoadingState } from '../../components/ui/QueryState';
 import { ProgramQueueCards } from '../program-queue/components/ProgramQueueCards';
@@ -62,6 +62,17 @@ export const WorkspaceHomePage: React.FC = () => {
       }}
     >
       <div className="space-y-8">
+        <Link
+          to="/ruang-kerja/tugas-saya"
+          className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 p-4 text-sm transition hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        >
+          <ListChecks className="h-5 w-5 shrink-0 text-blue-700" />
+          <span>
+            <span className="block font-bold text-slate-900">Tugas saya</span>
+            <span className="block text-slate-600">Tugas program yang Anda pegang sebagai PIC dan tugas tim Anda.</span>
+          </span>
+        </Link>
+
         {hasQueue && (
           <section aria-labelledby="program-queue-heading">
             <h2 id="program-queue-heading" className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">

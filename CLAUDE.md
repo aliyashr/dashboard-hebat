@@ -32,6 +32,8 @@ npm run test:access:record  # rekam perilaku otorisasi endpoint lama -> tmp/acce
 npm run test:access         # bandingkan dengan server acuan Git 7cd9ba7 + prasyarat keamanan (wajib SAMA)
 npm run test:regression     # skenario MUTASI aturan bisnis lama vs acuan Git 7cd9ba7 (wajib SAMA)
 npm run test:leak           # audit kebocoran akses semua endpoint baru dengan akun tidak berhak
+npm run test:plan           # rencana kerja program: relasi, progres, validasi, akses, dokumen (DB nyata)
+node tests/program-plan.browser.js  # UI Rencana Kerja + Tugas saya (setelah build)
 npm run test:ai             # pengaman Text-to-SQL ASRI (python)
 npm run test:browser        # Chrome/Edge headless lokal; sesudah build, BROWSER_PATH opsional
 
@@ -46,6 +48,7 @@ Akun demo (seed): `updater@gmail.com/updater123`, `supervisor@gmail.com/supervis
 - **Semua aturan akses dihitung di satu tempat: `buildAccessContext()`** (`modules/access/access.services.js`). Jangan menulis pengecekan "if admin" atau "if pimpinan" di controller/service; baca cakupan dari `req.access`.
 - PIMPINAN hanya sah di unit DITJEN, DIREKTORAT, SEKRETARIAT, BAGIAN (`PIMPINAN_UNIT_TYPES`). Pimpinan hanya melihat; mengubah butuh izin program atau peran Koordinator.
 - To-do, Milestone, dan Update Program adalah modul terpisah dengan guard sendiri (milestone: hanya Koordinator dan admin).
+- Rencana kerja program (`/api/program-plan`, ARSITEKTUR.md 5.9): lihat = `programViewScope` atau `programContributeScope`; kelola = `PROGRAM_STAGE_UPDATE`/`PROGRAM_MANAGE` direktorat program; kontributor (KOORDINATOR/ANGGOTA di bawah direktorat) menambah sub-milestone dan tugas untuk dirinya sendiri; PIC tugas boleh ubah status/deskripsi dan menambah dokumen.
 - Backend: pakai `backend/src/middlewares/access.middleware.js`:
   - `loadAccess` setelah `verifyToken`; hasil di `req.access` (lihat `buildAccessContext`).
   - `requirePermission(permission | permission[], { direktoratFrom: 'program' | 'proposal' | 'proposals' | fn, deniedMessage, notFoundMessage })`.
@@ -64,6 +67,7 @@ Akun demo (seed): `updater@gmail.com/updater123`, `supervisor@gmail.com/supervis
 | **C Pengaturan + Profil** | `backend/src/modules/org/**`, `backend/src/modules/profile/**`, `tests/org.*` | `src/features/settings/**`, `src/features/profile/**`, `src/services/{org,profile}.ts`, `src/types/org.ts`, `src/hooks/queries/{org,profile}.ts` |
 | **D Program & Proposal** | Hanya **tambahan** di `modules/program/**`, `modules/proposal/**` (endpoint `documents`, `history`, field realisasi). Aturan bisnis tidak diubah. | `src/features/programs/**`, `src/features/proposals/**`, `src/services/{programs,proposals}.ts`, `src/types/api.ts` (aditif) |
 | **E Beranda** (Tahap 2) | `backend/src/modules/home/**` | `src/features/home/**`, `src/services/home.ts`, `src/types/home.ts`, `src/hooks/queries/home.ts` |
+| **Rencana kerja program** (17 Nov 2026) | `backend/src/modules/program-plan/**`, `tests/program-plan.*` | `src/features/program-plan/**` (tab `ProgramPlanTab` dipasang di detail program milik D, halaman Tugas saya), `src/services/programPlan.ts`, `src/types/programPlan.ts`, `src/hooks/queries/programPlan.ts` |
 | **F Monitoring** (Tahap 2) | `backend/src/modules/monitoring/**` | `src/features/monitoring/**`, `src/services/monitoring.ts`, `src/types/monitoring.ts`, `src/hooks/queries/monitoring.ts` |
 
 Ketergantungan baca antar jalur, lewat fungsi bersama (bukan endpoint):
@@ -91,7 +95,7 @@ Tidak boleh diubah oleh jalur A sampai F. Perubahan hanya lewat permintaan (bagi
 
 ### Larangan migration
 
-**Jalur A sampai F DILARANG membuat migration atau mengubah schema Prisma.** Semua tabel sudah dibuat di `20261116090000_workspace_foundation`; Tahap 3 menambah satu kolom (`20261116150000_tahap3_task_subdivision`). Jika butuh kolom atau index baru, ajukan permintaan. Jangan pernah menjalankan `prisma migrate dev`, `prisma db push`, atau `migrate reset`: DB berisi tabel `regulation_embeddings` (milik Python) di luar schema Prisma, dan perintah itu akan menghapus atau me-reset data.
+**Jalur A sampai F DILARANG membuat migration atau mengubah schema Prisma.** Semua tabel sudah dibuat di `20261116090000_workspace_foundation`; Tahap 3 menambah satu kolom (`20261116150000_tahap3_task_subdivision`). Rencana kerja program menambah 4 tabel baru (`20261117090000_program_plan_hierarchy`, `program-plan.prisma`, murni aditif). Jika butuh kolom atau index baru, ajukan permintaan. Jangan pernah menjalankan `prisma migrate dev`, `prisma db push`, atau `migrate reset`: DB berisi tabel `regulation_embeddings` (milik Python) di luar schema Prisma, dan perintah itu akan menghapus atau me-reset data.
 
 ## 6. Permintaan lintas jalur
 

@@ -12,6 +12,7 @@ const { verifyToken } = require('./backend/src/middlewares/auth.middleware');
 const { loadAccess } = require('./backend/src/middlewares/access.middleware');
 const { scopeIncludes } = require('./backend/src/modules/access/access.services');
 const prisma = require('./backend/src/config/prisma');
+const { canDownloadTaskDocument } = require('./backend/src/modules/program-plan/program-plan.services');
 
 assertAuthConfiguration();
 
@@ -59,6 +60,7 @@ app.use('/api/program-queue', require('./backend/src/modules/program-queue/progr
 app.use('/api/org', require('./backend/src/modules/org/org.route')); // Jalur C
 app.use('/api/home', require('./backend/src/modules/home/home.route')); // Jalur E
 app.use('/api/monitoring', require('./backend/src/modules/monitoring/monitoring.route')); // Jalur F
+app.use('/api/program-plan', require('./backend/src/modules/program-plan/program-plan.route')); // Rencana kerja program
 app.use('/api', (req, res) => res.status(404).json({ message: 'Endpoint tidak ditemukan' }));
 
 // --- Berkas unggahan ----------------------------------------------------------
@@ -90,6 +92,10 @@ app.use('/uploads', verifyToken, loadAccess, async (req, res, next) => {
         return next();
       }
       if (programDocuments.length) return res.status(404).json({ message: 'Berkas tidak ditemukan' });
+      // Dokumen pendukung tugas rencana kerja program: cakupan lihat program atau PIC tugas.
+      const taskDocumentAllowed = await canDownloadTaskDocument(fileUrl, req.access);
+      if (taskDocumentAllowed === true) return next();
+      if (taskDocumentAllowed === false) return res.status(404).json({ message: 'Berkas tidak ditemukan' });
     }
     if (!document?.stageSchedule?.actualEnd) {
       return res.status(404).json({ message: 'Berkas tidak tersedia sebelum tahapan selesai.' });

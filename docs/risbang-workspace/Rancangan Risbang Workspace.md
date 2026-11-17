@@ -223,6 +223,7 @@ Header menampilkan koordinator, jumlah anggota, peran pengguna, dan progres tim.
 - Urutan bisa digeser dengan drag-and-drop.
 - Detail tugas tampil di panel samping.
 - **Tugas tim tidak ditautkan ke program, tahapan, atau proposal** di versi ini.
+  - Direvisi 17 November 2026: tugas tim tetap tidak ditautkan, tetapi ada rencana kerja program terpisah (Program -> Milestone -> Sub-milestone -> Tugas). Lihat ARSITEKTUR.md 5.9.
 
 #### Tab Milestone
 - Judul, deskripsi, target tanggal, ditampilkan sebagai garis waktu.

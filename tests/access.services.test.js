@@ -116,6 +116,16 @@ describe('keanggotaan unit', () => {
     expect(a.memberships.find((m) => m.unitId === 'dppm-riset').path.map((p) => p.name)).toEqual(['Ditjen', 'DPPM']);
   });
 
+  it('kontributor rencana kerja: KOORDINATOR/ANGGOTA di bawah direktorat, tanpa memperluas cakupan lihat program', () => {
+    const member = customAccess({ memberships: [{ unitId: 'dppm-riset', role: 'ANGGOTA' }], units: UNITS });
+    expect(member.programContributeScope).toEqual(['DPPM']);
+    expect(member.programViewScope).toEqual([]);
+    expect(member.menu.program).toBe(false);
+    const pimpinan = customAccess({ memberships: [{ unitId: 'dppm', role: 'PIMPINAN' }], units: UNITS });
+    expect(pimpinan.programContributeScope).toEqual([]);
+    expect(customAccess({ memberships: [], units: UNITS }).programContributeScope).toEqual([]);
+  });
+
   it('unit nonaktif (tidak ada di daftar units) diabaikan', () => {
     const a = customAccess({ memberships: [{ unitId: 'hilang', role: 'KOORDINATOR' }], units: UNITS });
     expect(a.memberships).toEqual([]);

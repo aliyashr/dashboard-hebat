@@ -57,6 +57,8 @@ model OrgUnit {
   milestones       Milestone[]
   linkGroups       WorkLinkGroup[]
   links            WorkLink[]
+  /// Tugas rencana kerja program yang ditugaskan ke unit ini (program-plan.prisma).
+  programTasks     ProgramTask[]    @relation("ProgramTaskUnit")
 
   @@index([parentId, sortOrder])
   @@map("org_units")
