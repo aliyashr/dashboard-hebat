@@ -54,9 +54,15 @@ Untuk tim, juga subbagian dan subdirektorat.
 - **Tautan:** mengelola grup tautan dan tautan.
 - Monitoring untuk timnya.
 
+### Melihat tim lain di direktorat yang sama (berlaku untuk Koordinator dan Anggota)
+
+Koordinator dan anggota sebuah tim **bisa melihat** ruang kerja (to-do, milestone, kalender, tautan) **semua tim lain di direktorat atau sekretariat yang sama**. Contoh: anggota Tim Produk melihat Tim Hilirisasi dan Industri, Sub Direktorat Kemitraan, Sub Bagian Tata Usaha DHK, dan unit DHK lainnya. Mereka tidak melihat tim di direktorat lain.
+
+Ini hanya **melihat**. Membuat, mengubah, dan menghapus tetap hanya di timnya sendiri. Tim lain tampil di Ruang Kerja pada bagian "Tim lain yang bisa Anda pantau".
+
 ### Anggota
 
-- Melihat ruang kerja timnya.
+- Melihat ruang kerja timnya (dan, baca saja, tim lain di direktorat yang sama).
 - Mengubah deskripsi dan status tugas tempat ia menjadi PIC atau pendukung.
 - Membuat tugas bila kebijakan tim mengizinkan semua anggota membuat tugas.
 - Tidak bisa mengelola milestone.

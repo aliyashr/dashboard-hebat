@@ -7,7 +7,7 @@ import type { KnowledgeActivity } from '../../../types/api';
 
 const InfoField: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div>
-    <span className="text-slate-400 font-bold block text-[10px]">{label}</span>
+    <span className="text-slate-400 font-bold block text-xs">{label}</span>
     <span className="font-extrabold text-slate-800">{children}</span>
   </div>
 );
@@ -18,9 +18,9 @@ export const ResearchDetailModal: React.FC<{ research: KnowledgeActivity; onClos
       <div className="p-6 border-b border-slate-100 flex items-start justify-between bg-slate-50/70">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className={`rounded px-2.5 py-0.5 text-[10px] font-bold ${RESEARCH_CATEGORY_BADGE}`}>{r.topik}</span>
+            <span className={`rounded px-2.5 py-0.5 text-xs font-bold ${RESEARCH_CATEGORY_BADGE}`}>{r.topik}</span>
             {r.luaran.map((o) => (
-              <span key={o} className={`rounded border px-2.5 py-0.5 text-[10px] font-bold ${OUTPUT_BADGE[o] ?? OUTPUT_BADGE.LAINNYA}`}>
+              <span key={o} className={`rounded border px-2.5 py-0.5 text-xs font-bold ${OUTPUT_BADGE[o] ?? OUTPUT_BADGE.LAINNYA}`}>
                 {OUTPUT_LABELS[o] ?? o}
               </span>
             ))}

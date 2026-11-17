@@ -83,7 +83,7 @@ export const UploadProposalsTab: React.FC<{ notify: Notify; programId?: string }
   if (programsQuery.isError) return <ErrorState error={programsQuery.error} onRetry={() => programsQuery.refetch()} />;
 
   return (
-    <div className="admin-program-form w-full max-w-none space-y-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+    <div className="admin-program-form w-full max-w-none space-y-6 panel p-5 sm:p-6">
       <AdminBlueHeader
         title={<span className="flex items-center gap-2"><FileSpreadsheet className="h-5 w-5 text-white" />Upload Berkas Proposal Massal (Excel .xlsx)</span>}
         description="Unduh template, isi daftar proposal, periksa pratinjau, lalu simpan ke server."

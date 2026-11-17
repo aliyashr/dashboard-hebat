@@ -11,6 +11,7 @@ import { AttentionCard } from './components/AttentionCard';
 import { MyWorkCard } from './components/MyWorkCard';
 import { QuickActions } from './components/QuickActions';
 import { TaskStatCards } from './components/TaskStatCards';
+import { HomeTimeline } from './components/HomeTimeline';
 import { greetingWord, longDate } from './lib/homeFormat';
 
 type HomePeriod = 'week' | 'month';
@@ -22,15 +23,15 @@ const PERIODS: { key: HomePeriod; label: string }[] = [
 const jakartaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
 
 const PeriodToggle: React.FC<{ value: HomePeriod; onChange: (value: HomePeriod) => void }> = ({ value, onChange }) => (
-  <div role="group" aria-label="Periode" className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+  <div role="group" aria-label="Periode" className="inline-flex rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200/80">
     {PERIODS.map((p) => (
       <button
         key={p.key}
         type="button"
         aria-pressed={value === p.key}
         onClick={() => onChange(p.key)}
-        className={`rounded-lg px-4 py-1.5 text-xs font-bold transition ${
-          value === p.key ? 'bg-blue-700 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'
+        className={`rounded-xl px-5 py-2 text-[15px] transition ${
+          value === p.key ? 'bg-[#0b2447] font-semibold text-white shadow' : 'font-medium text-slate-600 hover:bg-slate-100'
         }`}
       >
         {p.label}
@@ -64,7 +65,7 @@ export const HomePage: React.FC = () => {
     <AppShell
       header={{
         breadcrumb: [longDate(today)],
-        title: `${greetingWord()}${name ? `, ${name}` : ''}`,
+        title: <>{greetingWord()}{name ? <>, <span className="text-[#2f80ed]">{name}</span></> : ''}</>,
         description: membershipsLabel || (summary.isSuccess ? 'Belum tergabung di unit kerja.' : undefined),
         actions: <PeriodToggle value={period} onChange={setPeriod} />,
       }}
@@ -96,6 +97,8 @@ export const HomePage: React.FC = () => {
             />
           )}
         </div>
+
+        <HomeTimeline data={myWork.data} today={today} />
 
         <QuickActions />
 

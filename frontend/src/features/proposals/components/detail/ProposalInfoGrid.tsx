@@ -4,7 +4,7 @@ import type { ProposalDetail } from '../../../../types/api';
 
 type Info = ProposalDetail['informasi'];
 
-const labelClass = 'text-slate-400 font-bold block text-[10px] uppercase';
+const labelClass = 'text-slate-400 font-bold block text-xs uppercase';
 
 /** Kolom-kolom tambahan hasil impor Excel (hanya nilai primitif yang terisi). */
 const ExtraData: React.FC<{ data: Record<string, unknown> }> = ({ data }) => (

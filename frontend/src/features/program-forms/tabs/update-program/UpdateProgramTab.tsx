@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Clock, Search } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { ConfirmModal } from '../../../../components/ui/ConfirmModal';
 import { EmptyState, ErrorState, LoadingState } from '../../../../components/ui/QueryState';
 import { usePrograms, useProgramStages } from '../../../../hooks/queries';
-import { formatIndoDate, todayISO } from '../../../../lib/format';
+import { todayISO } from '../../../../lib/format';
+import { getStageStatus } from '../../../../lib/stageStatus';
+import { ProgramPicker } from './ProgramPicker';
 import { EditProgramModal } from '../../components/edit/EditProgramModal';
 import { useArchiveProgram } from '../../hooks/useArchiveProgram';
 import { CustomStageModal, type CustomStageDraft, type Notify } from '../../shared';
@@ -11,7 +13,6 @@ import { SelectedProgramCard } from './SelectedProgramCard';
 import { StageEditorCard } from './StageEditorCard';
 import { useProgramStageActions } from './useProgramStageActions';
 import { getErrorMessage } from '../../../../lib/api';
-import { AdminBlueHeader } from '../../components/AdminBlueHeader';
 import { filterByScope, scopeHas, useAccess } from '../../../../hooks/useAccess';
 
 /**
@@ -26,7 +27,7 @@ export const UpdateProgramTab: React.FC<{ notify: Notify; programId?: string }> 
   const programs = filterByScope(programsQuery.data ?? [], scope('stage_update'));
 
   const [selectedProgramId, setSelectedProgramId] = useState(lockedProgramId ?? '');
-  const [programSearch, setProgramSearch] = useState('');
+  const [stageFilter, setStageFilter] = useState<'ALL' | 'TODO' | 'DONE'>('ALL');
   const [customModal, setCustomModal] = useState<CustomStageDraft | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -34,11 +35,6 @@ export const UpdateProgramTab: React.FC<{ notify: Notify; programId?: string }> 
   const archiveMutation = useArchiveProgram();
 
   const program = programs.find((p) => p.id === selectedProgramId);
-  const normalizedSearch = programSearch.trim().toLocaleLowerCase('id');
-  const matchingPrograms = programs.filter((item) =>
-    [item.nama_program, item.direktorat, item.sumber_dana, String(item.tahun_pelaksanaan)]
-      .some((value) => value.toLocaleLowerCase('id').includes(normalizedSearch)),
-  );
 
   const stagesQuery = useProgramStages(program?.id);
   const stages = stagesQuery.data ?? [];
@@ -127,84 +123,30 @@ export const UpdateProgramTab: React.FC<{ notify: Notify; programId?: string }> 
     (item) => !mockDeletedIds.includes(item.id),
   );
 
+  const statuses = stages.map((stage) => ({ stage, status: getStageStatus(stage, today) }));
+  const doneCount = statuses.filter(({ status }) => status.isCompleted).length;
+  const overdueCount = statuses.filter(({ status }) => status.isOverdue).length;
+  const shownStages = statuses.filter(({ status }) => stageFilter === 'ALL' || (stageFilter === 'DONE' ? status.isCompleted : !status.isCompleted));
+
   return (
-    <div className="admin-program-form w-full max-w-none space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-      {program ? (
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
-          <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-            <Clock className="h-5 w-5 shrink-0 text-blue-600" />
-            Update Timeline &amp; Progres Program
-          </h3>
-          {!lockedProgramId && (
-          <button
-            type="button"
-            onClick={() => setSelectedProgramId('')}
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Pilih Program Lain
-          </button>
-          )}
-        </div>
-      ) : (
-        <AdminBlueHeader
-          title={<span className="flex items-center gap-2"><Clock className="h-5 w-5 shrink-0 text-white" />Pilih Program untuk Diupdate</span>}
-          description="Cari program berdasarkan nama, direktorat, sumber dana, atau tahun anggaran."
-        />
+    <div className="admin-program-form w-full max-w-none space-y-5 soft-panel p-5 sm:p-7">
+      {program && !lockedProgramId && (
+        <button
+          type="button"
+          onClick={() => setSelectedProgramId('')}
+          className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Pilih program lain
+        </button>
       )}
 
       {!program && programs.length === 0 && (
         <EmptyState label="Belum ada program aktif. Buat program baru di tab pertama." />
       )}
 
-      {!program && programs.length > 0 && (
-        <section aria-label="Pilih program untuk diupdate" className="space-y-4">
-          <label className="relative block">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <span className="sr-only">Cari program</span>
-            <input
-              type="search"
-              value={programSearch}
-              onChange={(event) => setProgramSearch(event.target.value)}
-              placeholder="Cari nama program, direktorat, atau tahun..."
-              className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
-            />
-          </label>
-
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="font-semibold">Program aktif</span>
-            <span>{matchingPrograms.length} dari {programs.length}</span>
-          </div>
-
-          {matchingPrograms.length === 0 ? (
-            <EmptyState label="Tidak ada program yang cocok dengan pencarian." />
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {matchingPrograms.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setSelectedProgramId(item.id)}
-                  className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-blue-200 bg-[#f8fafc] bg-gradient-to-r px-4 py-3 text-left text-blue-950 shadow-sm transition hover:from-blue-900/95 hover:via-blue-800/90 hover:to-blue-700/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-base font-bold text-blue-950 transition-colors group-hover:text-white">
-                      {item.nama_program}
-                    </span>
-
-                    <span className="mt-1 block text-xs text-slate-600 transition-colors group-hover:text-blue-100">
-                      {item.direktorat}{' '}
-                      <span aria-hidden="true">·</span>{' '}
-                      {item.sumber_dana}{' '}
-                    </span>
-                  </span>
-
-                  <ArrowRight className="h-4 w-4 shrink-0 text-blue-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
+      {!program && visiblePrograms.length > 0 && (
+        <ProgramPicker programs={visiblePrograms} onSelect={setSelectedProgramId} />
       )}
 
       {program && (
@@ -221,7 +163,25 @@ export const UpdateProgramTab: React.FC<{ notify: Notify; programId?: string }> 
       )}
 
       {program && (
-        <div className="space-y-3">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-xl font-semibold tracking-tight text-[#0b2447]">Tahapan program</h3>
+              <p className="mt-0.5 text-sm text-slate-500">
+                {doneCount} dari {stages.length} tahap selesai{overdueCount ? ` · ` : ''}{overdueCount ? <span className="font-semibold text-rose-600">{overdueCount} overdue</span> : null}.
+                {' '}Ubah tanggal langsung pada kolomnya; perubahan tersimpan otomatis.
+              </p>
+            </div>
+            <div className="inline-flex rounded-2xl bg-white p-1.5 shadow-sm" role="group" aria-label="Saring tahapan">
+              {([['ALL', 'Semua'], ['TODO', 'Belum selesai'], ['DONE', 'Selesai']] as const).map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={stageFilter === value} onClick={() => setStageFilter(value)}
+                  className={`rounded-xl px-4 py-2 text-sm transition ${stageFilter === value ? 'bg-[#0b2447] font-semibold text-white' : 'font-medium text-slate-600 hover:bg-slate-100'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {stagesQuery.isLoading && (
             <LoadingState label="Memuat tahapan..." />
           )}
@@ -233,22 +193,16 @@ export const UpdateProgramTab: React.FC<{ notify: Notify; programId?: string }> 
             />
           )}
 
-          <div
-            className={`max-h-[560px] space-y-3 overflow-y-auto pr-1 ${
-              actions.busy
-                ? 'pointer-events-none opacity-70'
-                : ''
-            }`}
-          >
-            {stages.map((stg) => (
-              <StageEditorCard
-                key={stg.schedule_id}
-                stage={stg}
-                today={today}
-                actions={actions}
-              />
+          <ol className={`space-y-3 ${actions.busy ? 'pointer-events-none opacity-70' : ''}`}>
+            {shownStages.map(({ stage: stg }) => (
+              <li key={stg.schedule_id}>
+                <StageEditorCard stage={stg} today={today} actions={actions} />
+              </li>
             ))}
-          </div>
+          </ol>
+          {!stagesQuery.isLoading && shownStages.length === 0 && (
+            <EmptyState label="Tidak ada tahapan pada filter ini." className="rounded-3xl bg-white/70" />
+          )}
         </div>
       )}
 

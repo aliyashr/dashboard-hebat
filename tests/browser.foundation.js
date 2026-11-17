@@ -116,7 +116,7 @@ async function main() {
     const buttons = 'Array.from(document.querySelectorAll("button"))';
     const select = (css) => `document.querySelector(${JSON.stringify(css)})`;
     const button = (text) => `${buttons}.find(el => el.textContent.trim().endsWith(${JSON.stringify(text)}))`;
-    const hasLink = (href) => `!!document.querySelector('aside a[href="${href}"]')`;
+    const hasLink = (href) => `!!document.querySelector('[data-app-nav] a[href="${href}"]')`;
     const goto = async (route) => {
       await cdp.send('Page.navigate', { url: `${base}${route}` });
       await cdp.waitFor('document.readyState === "complete"');
@@ -135,7 +135,7 @@ async function main() {
         }
       })()`);
       await cdp.click('document.querySelector("button[type=submit]")');
-      await cdp.waitFor(`location.pathname === ${JSON.stringify(destination)} && !!document.querySelector('aside a[href="/profil"]')`, `login ${email}`);
+      await cdp.waitFor(`location.pathname === ${JSON.stringify(destination)} && !!document.querySelector('[data-app-nav]')`, `login ${email}`);
     };
     const programs = await prisma.program.findMany({ where: { archivedAt: null }, select: { id: true, direktorat: true } });
     const dppm = programs.find((program) => program.direktorat === 'DPPM');
@@ -152,7 +152,8 @@ async function main() {
     await goto('/admin');
     await cdp.waitFor(`location.pathname === '/' && document.body.textContent.includes('Pekerjaan saya')`);
     await goto('/program?tab=program&aksi=create-program');
-    await cdp.waitFor(`location.pathname === '/program' && !!(${button('Buat Program Baru')})`);
+    // Tambah program dibuka sebagai pop-up (dialog), bukan tab panel.
+    await cdp.waitFor(`location.pathname === '/program' && !!document.querySelector('[role=dialog][aria-labelledby=create-program-title]')`);
     await cdp.screenshot('updater-program-actions');
     await goto('/program?aksi=upload-proposals');
     await cdp.waitFor(`!!(${select('input[type="file"][accept=".xlsx,.xls"]')})`);
@@ -181,7 +182,7 @@ async function main() {
     await cdp.click(select('button[title="Tutup ASRI"]'));
     await goto('/knowledge');
     await cdp.waitFor('!!document.querySelector("main") && document.body.textContent.includes("Research Knowledge")');
-    checks.push('UPDATER: login UI, sidebar, redirect lama, modal edit, knowledge, panel ASRI');
+    checks.push('UPDATER: login UI, navigasi header, redirect lama, modal edit, knowledge, panel ASRI');
 
     await login('supervisor@gmail.com', 'supervisor123');
     await goto(`/program/${dppm.id}`);
@@ -210,8 +211,8 @@ async function main() {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await cdp.click(select('button[aria-label="Buka menu"]'));
     await cdp.waitFor(hasLink('/profil'));
-    await cdp.screenshot('pm-mobile-sidebar');
-    checks.push('PM (admin penuh): semua menu, Program & Proposal dengan aksi, sidebar mobile');
+    await cdp.screenshot('pm-mobile-menu');
+    checks.push('PM (admin penuh): semua menu, Program & Proposal dengan aksi, menu mobile');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
 
     for (const [key, permission] of [['manager', 'PROGRAM_MANAGE'], ['reader', 'PROGRAM_VIEW']]) {

@@ -14,7 +14,7 @@ export interface PageHeaderProps {
 export const PageHeader: React.FC<PageHeaderProps> = ({ breadcrumb, title, description, extra, actions }) => (
   <header className="mt-1 mb-8 px-1 pt-1 sm:mb-10 sm:px-2">
     {breadcrumb && breadcrumb.length > 0 && (
-      <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500 sm:text-sm">
+      <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-sm font-medium text-slate-500">
         {breadcrumb.map((label, index) => (
           <React.Fragment key={`${label}-${index}`}>
             {index > 0 && <span className="text-slate-400">/</span>}
@@ -30,8 +30,8 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ breadcrumb, title, descr
     )}
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-950 sm:text-4xl lg:text-[2.75rem]">{title}</h1>
-        {description && <p className="mt-2 text-sm text-slate-600 sm:text-base">{description}</p>}
+        <h1 className="text-3xl font-bold leading-[1.1] tracking-tight text-[#0b2447] sm:text-5xl lg:text-[3.5rem]">{title}</h1>
+        {description && <p className="mt-3 text-base text-slate-500 sm:text-lg">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>

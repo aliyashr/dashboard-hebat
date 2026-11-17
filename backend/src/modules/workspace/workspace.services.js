@@ -75,7 +75,8 @@ async function listUnits(a, search='') {
 }
 async function getUnitHeader(id,a){
   const u=await getUnit(id,a);
-  const [progress,members,subdivisions]=await Promise.all([
+  // Urutan hasil harus sama dengan urutan kueri: [progres, subdivisi (unit anak), keanggotaan].
+  const [progress,subdivisions,members]=await Promise.all([
     unitProgress([id]),
     prisma.orgUnit.findMany({where:{parentId:id,isActive:true},select:{id:true,name:true},orderBy:[{sortOrder:'asc'},{name:'asc'}]}),
     prisma.unitMembership.findMany({where:{unitId:id,user:{isActive:true}},include:{user:{select:{id:true,name:true}}},orderBy:{user:{name:'asc'}}}),

@@ -6,8 +6,9 @@ import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Clock, FileSpreadsheet, FolderPlus, Layers, X } from 'lucide-react';
 import { PageChromeProvider } from '../../components/layout/PageChrome';
+import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { useAccess } from '../../hooks/useAccess';
-import { ProgramActionsPanel, type ProgramActionTabId } from '../program-forms';
+import { AdminNotification, ProgramActionsPanel, ProgramCreateDialog, useNotification, type ProgramActionTabId } from '../program-forms';
 import { ProgramsPage } from './ProgramsPage';
 import { ProposalsPage } from '../proposals/ProposalsPage';
 import type { ProgramScopeKey } from '../../types/access';
@@ -37,6 +38,10 @@ export const ProgramProposalPage: React.FC = () => {
     ? (availableActions.find((a) => a.id === aksiParam)?.id ?? availableActions[0]?.id)
     : undefined;
 
+  const { notification, notify, dismiss } = useNotification();
+  // "Tambah program" dibuka sebagai pop-up; aksi lain tetap di panel bawah judul.
+  const creating = openAction === 'create-program';
+  const panelAction = creating ? undefined : openAction;
   const setAction = (id: ProgramActionTabId | null) => {
     const next = new URLSearchParams(searchParams);
     if (id) next.set('aksi', id);
@@ -47,8 +52,9 @@ export const ProgramProposalPage: React.FC = () => {
   const tabLink = (value: 'program' | 'proposal', label: string) => (
     <Link
       to={`/program?tab=${value}`}
-      className={`rounded-t-lg px-5 py-2.5 text-sm font-bold transition ${
-        tab === value ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:bg-white/60'
+      aria-current={tab === value ? 'page' : undefined}
+      className={`rounded-xl px-6 py-2.5 text-[15px] transition ${
+        tab === value ? 'bg-[#0b2447] font-semibold text-white shadow' : 'font-medium text-slate-600 hover:bg-slate-100'
       }`}
     >
       {label}
@@ -67,40 +73,43 @@ export const ProgramProposalPage: React.FC = () => {
                 key={action.id}
                 type="button"
                 onClick={() => setAction(active ? null : action.id)}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition ${
-                  active || action.primary
-                    ? 'bg-blue-700 text-white hover:bg-blue-800'
-                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                aria-pressed={active}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-sm transition hover:-translate-y-0.5 ${
+                  active
+                    ? 'bg-blue-600 text-white ring-4 ring-blue-100'
+                    : action.primary
+                      ? 'bg-[#0b2447] text-white hover:bg-blue-800'
+                      : 'bg-white text-[#0b2447] hover:shadow-md hover:shadow-blue-200/60'
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-[18px] w-[18px]" />
                 {action.label}
               </button>
             );
           })}
         </div>
       )}
-      <div className="flex gap-2 border-b border-slate-200">
+      {!panelAction && <nav aria-label="Tampilan Program & Proposal" className="inline-flex w-fit rounded-2xl bg-white p-1.5 ring-1 ring-slate-200/80">
         {tabLink('program', 'Program')}
         {tabLink('proposal', 'Proposal')}
-      </div>
+      </nav>}
     </div>
   );
 
-  const beforeContent = openAction ? (
-    <section className="mb-8 rounded-3xl border border-blue-200 bg-white p-4 shadow-sm sm:p-6">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-base font-extrabold text-slate-900">Aksi program & proposal</h2>
+  const beforeContent = panelAction ? (
+    <section className="mb-8 soft-panel p-4 sm:p-7">
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <h2 className="text-2xl font-semibold tracking-tight text-[#0b2447]">Aksi program &amp; proposal</h2>
         <button
           type="button"
           onClick={() => setAction(null)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
         >
           <X className="h-4 w-4" />
           Tutup
         </button>
       </div>
-      <ProgramActionsPanel key={openAction} initialTab={openAction} />
+      <ProgramActionsPanel key={panelAction} initialTab={panelAction} tabs={['update-program', 'upload-proposals', 'update-proposals']} />
     </section>
   ) : null;
 
@@ -117,7 +126,10 @@ export const ProgramProposalPage: React.FC = () => {
         beforeContent,
       }}
     >
-      {tab === 'proposal' ? <ProposalsPage /> : <ProgramsPage />}
+      {notification && <div className="fixed right-6 top-6 z-[90] w-full max-w-md"><AdminNotification notification={notification} onDismiss={dismiss} /></div>}
+      {/* Saat aksi (update tahapan, upload, pencairan) terbuka, halaman hanya berisi panel aksi itu. */}
+      {panelAction ? <DashboardLayout>{null}</DashboardLayout> : tab === 'proposal' ? <ProposalsPage /> : <ProgramsPage />}
+      {creating && <ProgramCreateDialog notify={notify} onClose={() => setAction(null)} />}
     </PageChromeProvider>
   );
 };

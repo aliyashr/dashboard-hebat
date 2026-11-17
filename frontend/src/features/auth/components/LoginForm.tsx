@@ -42,7 +42,7 @@ export const LoginForm: React.FC = () => {
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="relative">
-          <label htmlFor="email" className="absolute -top-2 left-3 z-10 bg-white px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+          <label htmlFor="email" className="absolute -top-2 left-3 z-10 bg-white px-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
             E-mail
           </label>
           <Input
@@ -58,7 +58,7 @@ export const LoginForm: React.FC = () => {
           />
         </div>
         <div className="relative">
-          <label htmlFor="password" className="absolute -top-2 left-3 z-10 bg-white px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+          <label htmlFor="password" className="absolute -top-2 left-3 z-10 bg-white px-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
             Password
           </label>
           <PasswordInput

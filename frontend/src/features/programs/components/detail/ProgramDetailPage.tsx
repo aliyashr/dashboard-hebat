@@ -510,7 +510,7 @@ export const ProgramDetailPage: React.FC = () => {
           <summary className="cursor-pointer text-sm font-bold text-slate-700">Informasi program, ringkasan dana, dan status pencairan</summary>
           <div className="space-y-5">
             {/* Card: Informasi Program */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <section className="panel p-6 sm:p-6">
               <div className="flex items-center gap-3">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
                   <Info aria-hidden="true" className="h-4 w-4" />
@@ -598,7 +598,7 @@ export const ProgramDetailPage: React.FC = () => {
             {/* 2 Side-by-Side Cards: Ringkasan Dana & Status Pencairan */}
             <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-2">
               {/* Card 1: Ringkasan Dana */}
-              <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+              <section className="flex flex-col justify-between panel p-6 sm:p-6">
                 <div>
                   <div className="flex items-center gap-3">
                     <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
@@ -613,7 +613,7 @@ export const ProgramDetailPage: React.FC = () => {
                   <div className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
                     {/* Total Anggaran */}
                     <div className="min-w-0 rounded-xl bg-[#2563eb] p-3.5 text-white shadow-sm sm:p-4">
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-100">
+                      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-100">
                         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white" />
                         <span className="truncate">TOTAL ANGGARAN</span>
                       </div>
@@ -630,7 +630,7 @@ export const ProgramDetailPage: React.FC = () => {
 
                     {/* Dana Proposal */}
                     <div className="min-w-0 rounded-xl border border-amber-200/70 bg-[#fef9c3]/50 p-3.5 sm:p-4">
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-800">
+                      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
                         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
                         <span className="truncate">DANA PROPOSAL</span>
                       </div>
@@ -647,7 +647,7 @@ export const ProgramDetailPage: React.FC = () => {
 
                     {/* Total Dana Cair */}
                     <div className="min-w-0 rounded-xl border border-blue-100 bg-[#eff6ff] p-3.5 sm:p-4">
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-600">
+                      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-600">
                         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
                         <span className="truncate">TOTAL DANA CAIR</span>
                       </div>
@@ -684,7 +684,7 @@ export const ProgramDetailPage: React.FC = () => {
               </section>
 
               {/* Card 2: Status Pencairan */}
-              <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+              <section className="flex flex-col justify-between panel p-6 sm:p-6">
                 <div>
                   <div className="flex items-center gap-3">
                     <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
@@ -757,7 +757,7 @@ export const ProgramDetailPage: React.FC = () => {
             TAB CONTENT: TAHAPAN
         ================================================== */}
         {activeTab === 'timeline' && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <section className="panel p-6 sm:p-6">
             <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
               <ProgramTimelineTab program={programListItem} />
               <ProgramProposalSummary programId={program.id} direktorat={program.direktorat} />
@@ -769,14 +769,14 @@ export const ProgramDetailPage: React.FC = () => {
             TAB CONTENT: PROPOSAL
         ================================================== */}
         {activeTab === 'proposal' && canViewProposals && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <section className="panel p-6 sm:p-6">
             <ProgramProposalsTab program={programListItem} />
           </section>
         )}
 
-        {activeTab === 'rencana' && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><ProgramPlanTab programId={program.id} /></section>}
-        {activeTab === 'dokumen' && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><ProgramDocumentsTab programId={program.id} /></section>}
-        {activeTab === 'riwayat' && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><ProgramHistoryTab programId={program.id} /></section>}
+        {activeTab === 'rencana' && <section className="panel p-6 sm:p-6"><ProgramPlanTab programId={program.id} /></section>}
+        {activeTab === 'dokumen' && <section className="panel p-6"><ProgramDocumentsTab programId={program.id} /></section>}
+        {activeTab === 'riwayat' && <section className="panel p-6"><ProgramHistoryTab programId={program.id} /></section>}
 
         {/* =================================================
             MODALS

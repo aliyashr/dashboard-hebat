@@ -3,7 +3,7 @@ import { CheckCircle2 } from 'lucide-react';
 import type { UploadProposalResult } from '../../../../types/api';
 
 const MessageList: React.FC<{ items: string[] }> = ({ items }) => (
-  <ul className="list-disc pl-4 space-y-0.5 text-[11px]">
+  <ul className="list-disc pl-4 space-y-0.5 text-xs">
     {items.map((msg, i) => (
       <li key={i}>{msg}</li>
     ))}

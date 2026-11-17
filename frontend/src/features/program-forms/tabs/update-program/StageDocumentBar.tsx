@@ -24,23 +24,23 @@ export const StageDocumentBar: React.FC<{
 
   return (
     <>
-      <div className="mt-3 flex flex-col justify-between gap-3 rounded-xl border-t border-slate-100 bg-slate-50/70 p-3 pt-3 text-xs sm:flex-row sm:items-center">
+      <div className="mt-4 flex flex-col justify-between gap-3 rounded-2xl bg-[#f4f7fc] p-3 text-sm sm:flex-row sm:items-center">
         <div className="flex min-w-0 items-center gap-2">
           {doc ? (
             <ProtectedFileLink
               url={doc.url}
               fileName={doc.file_name}
-              className="flex min-w-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200"
+              className="flex min-w-0 items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
             >
               <FileText className="h-3.5 w-3.5 shrink-0 text-slate-500" />
               <span className="max-w-[220px] truncate">{doc.file_name}</span>
-              <span className="shrink-0 text-[10px] font-normal text-slate-500">({formatIndoDate(doc.uploaded_at)})</span>
+              <span className="shrink-0 text-xs font-normal text-slate-500">({formatIndoDate(doc.uploaded_at)})</span>
               <Download className="h-3 w-3 shrink-0" />
             </ProtectedFileLink>
           ) : (
-            <span className="flex items-center gap-1 text-[11px] text-slate-400">
-              <AlertCircle className="h-3.5 w-3.5 text-amber-500" />
-              Belum ada berkas dokumen pendukung
+            <span className="flex items-center gap-1.5 text-sm text-slate-500">
+              <AlertCircle className="h-4 w-4 text-amber-500" />
+              Belum ada berkas bukti
             </span>
           )}
         </div>
@@ -49,15 +49,15 @@ export const StageDocumentBar: React.FC<{
           <button
             type="button"
             onClick={() => setEditOpen(true)}
-            className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 shadow-sm transition hover:bg-slate-100 hover:text-slate-800"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
           >
             <FileUp className="h-3.5 w-3.5" />
-            Edit Berkas
+            Ganti berkas
           </button>
         ) : (
-          <label className="inline-flex min-h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-blue-600 bg-blue-600 px-3 py-1.5 text-center text-[11px] font-bold text-white shadow-sm transition hover:bg-blue-700 sm:flex-none">
+          <label className="inline-flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#0b2447] px-4 py-2 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 sm:flex-none">
             <FileUp className="h-3.5 w-3.5" />
-            <span>Upload Berkas Bukti</span>
+            <span>Unggah berkas bukti</span>
             <input type="file" className="hidden" accept={ACCEPTED_FILES} onChange={selectReplacement} />
           </label>
         )}

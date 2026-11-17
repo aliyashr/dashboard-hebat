@@ -21,8 +21,8 @@ export interface ProposalFilterOptions {
 
 const DEFAULT_LUARAN: OutputType[] = ['PATEN', 'PROTOTIPE', 'PUBLIKASI_JURNAL', 'LAINNYA'];
 const selectClass = (active: boolean) =>
-  `border text-sm rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm ${
-    active ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-700'
+  `border text-[15px] rounded-2xl px-4 py-3 font-medium focus:outline-none focus:ring-4 focus:ring-blue-100 ${
+    active ? 'border-blue-300 bg-blue-50 text-blue-800' : 'border-transparent bg-white text-slate-700'
   }`;
 
 const FilterSelect: React.FC<{

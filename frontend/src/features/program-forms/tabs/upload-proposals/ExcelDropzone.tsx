@@ -16,7 +16,7 @@ export const ExcelDropzone: React.FC<{ fileName?: string; onSelect: (file: File 
         <p className="text-xs font-bold text-slate-800">
           {fileName ? `File terpilih: ${fileName}` : 'Pilih berkas Excel (.xlsx / .xls)'}
         </p>
-        <p className="text-[11px] text-slate-400 mt-0.5">
+        <p className="text-xs text-slate-400 mt-0.5">
           Kolom wajib: nama_perguruan_tinggi, judul_riset, nama_peneliti. Maksimal {MAX_EXCEL_MB} MB.
         </p>
       </div>

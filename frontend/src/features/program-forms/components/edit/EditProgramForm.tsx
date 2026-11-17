@@ -69,24 +69,24 @@ const EditStageProgressRow: React.FC<{
           </p>
 
           {stage.is_custom && (
-            <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-semibold text-violet-700">
+            <span className="rounded bg-violet-100 px-1.5 py-0.5 text-xs font-semibold text-violet-700">
               Kustom
             </span>
           )}
 
           <span
-            className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${statusClass}`}
+            className={`rounded px-1.5 py-0.5 text-xs font-bold ${statusClass}`}
           >
             {statusLabel}
           </span>
         </div>
 
-        <p className="mt-0.5 text-[10px] text-slate-500">
+        <p className="mt-0.5 text-xs text-slate-500">
           Target: {formatIndoDate(stage.planned_end)}
         </p>
 
         {selectedFile && (
-          <p className="mt-1 truncate text-[10px] font-semibold text-blue-600">
+          <p className="mt-1 truncate text-xs font-semibold text-blue-600">
             Dokumen dipilih: {selectedFile.name}
           </p>
         )}
@@ -94,7 +94,7 @@ const EditStageProgressRow: React.FC<{
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:shrink-0">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-semibold text-slate-500">
+          <span className="text-xs font-semibold text-slate-500">
             Realisasi
           </span>
 
@@ -311,7 +311,7 @@ export const EditProgramForm: React.FC<{
               APBN (Anggaran Pendapatan dan Belanja Negara)
             </option>
           </select>
-          <span className="text-[11px] text-slate-500">
+          <span className="text-xs text-slate-500">
             Sumber dana menentukan template tahapan dan tidak dapat diubah setelah program dibuat.
           </span>
         </FormField>
@@ -353,7 +353,7 @@ export const EditProgramForm: React.FC<{
             }
           />
 
-          <p className="text-[11px] text-slate-500">
+          <p className="text-xs text-slate-500">
             {paguHint}
           </p>
         </FormField>
@@ -383,7 +383,7 @@ export const EditProgramForm: React.FC<{
               Update Progres Setiap Tahapan
             </h3>
 
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500">
               Catat tanggal realisasi penyelesaian. Target tahap hanya ditampilkan sebagai referensi.
             </p>
           </div>

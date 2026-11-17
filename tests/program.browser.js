@@ -134,9 +134,9 @@ async function main() {
     await browser.click(button('Detail', q(`tr[data-program-id="${created.program.id}"]`)));
     await browser.waitFor(`location.pathname===${JSON.stringify(detailPath)} && !!(${q('nav[aria-label="Program tabs"]')})`);
     assert.ok(await browser.evaluate('document.querySelector("header dl").textContent.includes("700.000")'));
-    assert.equal(await browser.evaluate(`${q('nav[aria-label="Program tabs"]')}.querySelectorAll('button').length`), 4);
+    assert.equal(await browser.evaluate(`${q('nav[aria-label="Program tabs"]')}.querySelectorAll('button').length`), 5);
     await browser.screenshot('program-timeline');
-    checks.push('Filter tahun, fase/serapan/antrean, modal ringkasan, empat tab, dan header keuangan');
+    checks.push('Filter tahun, fase/serapan/antrean, modal ringkasan, lima tab (termasuk Rencana Kerja), dan header keuangan');
     await browser.click(button('Dokumen'));
     await browser.waitFor('document.body.textContent.includes("Bukti Jalur D.pdf")');
     assert.equal(await browser.evaluate(`!!(${q('a[href^="https://example.test"]')})`), false);
@@ -164,7 +164,7 @@ async function main() {
     assert.ok(dirs.includes('DPPM') && dirs.includes('DHK') && dirs.includes('DBTPP'));
     await browser.click(q('[role=dialog] button[aria-label="Tutup"]'));
     await browser.click(button('Update tahapan'));
-    await browser.waitFor('document.body.textContent.includes("Target Timeline Rancangan:")');
+    await browser.waitFor('document.body.textContent.includes("Target rancangan")');
     await browser.click(button('Tutup aksi'));
     checks.push('Edit dan update tahap memakai form bersama dan pilihan direktorat final');
     await browser.evaluate(`(async()=>{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(${JSON.stringify({ email: created.viewer.email, password: 'Browser-D-password' })})});const d=await r.json();localStorage.setItem('token',d.token);localStorage.setItem('user',JSON.stringify(d.user));})()`);

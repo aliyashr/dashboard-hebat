@@ -18,7 +18,7 @@ export const ProposalAbstractCard: React.FC<{ info: Info }> = ({ info }) => {
         <div className="mt-2 pt-2 border-t border-blue-200/70 flex flex-wrap items-center gap-2">
           <span className="font-bold text-blue-900 shrink-0">Target Luaran:</span>
           {info.luaran.map((item) => (
-            <span key={item.type} className={`rounded border px-2 py-0.5 text-[10px] font-bold ${OUTPUT_BADGE[item.type] ?? OUTPUT_BADGE.LAINNYA}`}>
+            <span key={item.type} className={`rounded border px-2 py-0.5 text-xs font-bold ${OUTPUT_BADGE[item.type] ?? OUTPUT_BADGE.LAINNYA}`}>
               {item.description || OUTPUT_LABELS[item.type]}
             </span>
           ))}

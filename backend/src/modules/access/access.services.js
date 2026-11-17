@@ -161,6 +161,16 @@ function buildAccessContext({ user, permissions = [], memberships = [], units = 
       .filter(Boolean));
 
   // 4. Visibilitas unit
+  // Direktorat/Sekretariat terdekat (unit itu sendiri atau leluhurnya) = kelompok kerja satu direktorat.
+  const DIREKTORAT_GROUP_TYPES = ['DIREKTORAT', 'SEKRETARIAT'];
+  const directorateRootOf = (unitId) => {
+    let unit = unitById.get(unitId);
+    while (unit) {
+      if (DIREKTORAT_GROUP_TYPES.includes(unit.type)) return unit.id;
+      unit = unitById.get(unit.parentId);
+    }
+    return null;
+  };
   const visibleUnitIds = new Set();
   const editableUnitIds = new Set();
   const memberUnitIds = new Set();
@@ -171,6 +181,13 @@ function buildAccessContext({ user, permissions = [], memberships = [], units = 
     } else if (m.role !== 'PIMPINAN') {
       memberUnitIds.add(m.unitId);
       if (m.role === 'KOORDINATOR') editableUnitIds.add(m.unitId);
+      // Anggota/koordinator melihat (baca saja) semua tim di direktorat/sekretariat yang sama.
+      // Mengubah tetap hanya di unitnya sendiri (memberUnitIds/editableUnitIds tidak berubah).
+      const root = directorateRootOf(m.unitId);
+      if (root) {
+        visibleUnitIds.add(root);
+        for (const id of descendantsOf(root)) visibleUnitIds.add(id);
+      }
     }
   }
 

@@ -20,14 +20,14 @@ export const OperatorProgramStatusCard: React.FC<{
   const total = counts?.total ?? 0;
 
   return (
-    <section className="lg:col-span-7 flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="lg:col-span-7 flex min-w-0 flex-col panel p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">{directorate}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-blue-700">{directorate}</p>
           <h3 className="mt-1 text-lg font-extrabold text-slate-900 sm:text-xl">Komposisi Status Program</h3>
         </div>
         <div className="rounded-lg bg-slate-50 px-3 py-2 text-right">
-          <p className="text-[9px] font-bold uppercase tracking-wide text-slate-500">Total program</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Total program</p>
           <p className="text-xl font-black leading-tight tabular-nums text-slate-900">{isLoading ? '…' : total}</p>
         </div>
       </div>
@@ -71,7 +71,7 @@ export const OperatorProgramStatusCard: React.FC<{
                     <span className="truncate">{item.label}</span>
                   </span>
                   <span className="mt-1 block text-lg font-extrabold tabular-nums text-slate-900 sm:text-xl">{count}</span>
-                  <span className="block text-[10px] font-medium tabular-nums text-slate-500 sm:text-xs">{percentage.toFixed(1)}%</span>
+                  <span className="block text-xs font-medium tabular-nums text-slate-500 sm:text-xs">{percentage.toFixed(1)}%</span>
                 </button>
               );
             })}

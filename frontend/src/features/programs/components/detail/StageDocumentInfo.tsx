@@ -22,11 +22,11 @@ export const StageDocumentInfo: React.FC<{ doc: ProgramStage['attached_document'
             <div className="min-w-0">
               <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-bold text-slate-800">
                 <span className="min-w-0 break-all">{availableDoc.file_name}</span>
-                <span className="shrink-0 rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                <span className="shrink-0 rounded bg-emerald-100 px-2 py-0.5 text-xs font-extrabold text-emerald-800">
                   ✓ Berkas Tersedia
                 </span>
               </div>
-              <div className="mt-0.5 text-[10px] text-slate-500">Diunggah {formatIndoDate(availableDoc.uploaded_at)}</div>
+              <div className="mt-0.5 text-xs text-slate-500">Diunggah {formatIndoDate(availableDoc.uploaded_at)}</div>
             </div>
           </div>
         ) : (
@@ -44,7 +44,7 @@ export const StageDocumentInfo: React.FC<{ doc: ProgramStage['attached_document'
           <ProtectedFileLink
             url={availableDoc.url}
             fileName={availableDoc.file_name}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-200"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-200"
           >
             <Download className="h-3.5 w-3.5" />
             Unduh

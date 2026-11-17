@@ -92,7 +92,8 @@ describe('getSummary', () => {
     expect(result.task_stats).toEqual({ active: 1, done: 0, late: 1, due_3_days: 0 });
     const { where } = prisma.workTask.findMany.mock.calls[0][0];
     expect(where.archivedAt).toBeNull();
-    expect(where.unitId.in).toEqual(['tim-riset']);
+    // Unit terlihat = semua tim satu direktorat (baca); tugas tetap hanya yang PIC/pendukungnya pengguna.
+    expect(where.unitId.in.sort()).toEqual(['dppm', 'tim-lain', 'tim-riset']);
     expect(where.OR).toEqual([{ picUserId: 'u1' }, { supporters: { some: { userId: 'u1' } } }]);
   });
 
@@ -239,8 +240,9 @@ describe('getActivity', () => {
     const { where, take } = prisma.activityLog.findMany.mock.calls[0][0];
     expect(take).toBe(20);
     expect(where.OR).toEqual([
-      { unitId: { in: ['tim-riset'] }, entityType: { in: ['WorkTask', 'Milestone', 'WorkLink', 'WorkLinkGroup'] } },
-      { unitId: { in: ['tim-riset'] }, entityType: 'OrgUnit', action: { startsWith: 'task.' } },
+      // Aktivitas ruang kerja: semua tim di direktorat yang sama (aturan baca satu direktorat).
+      { unitId: { in: ['tim-riset', 'dppm', 'tim-lain'] }, entityType: { in: ['WorkTask', 'Milestone', 'WorkLink', 'WorkLinkGroup'] } },
+      { unitId: { in: ['tim-riset', 'dppm', 'tim-lain'] }, entityType: 'OrgUnit', action: { startsWith: 'task.' } },
       { direktorat: { in: ['DHK'] }, entityType: { in: ['Program', 'ProgramStageSchedule', 'Proposal', 'Pencairan'] } },
     ]);
     expect(prisma.programStageHistory.findMany.mock.calls[0][0].where).toEqual({

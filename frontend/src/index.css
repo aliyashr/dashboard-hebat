@@ -17,9 +17,31 @@
     height 350ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Bentuk biru lembut di latar (referensi KSTI) */
+.app-bg-shape {
+  clip-path: polygon(28% 0, 100% 0, 100% 100%, 62% 82%, 0 42%);
+}
+
+/* Tombol/panel ASRI mengambang digeser sejauh rail navigasi kanan (--app-rail di AppShell). */
+.asri-offset {
+  right: calc(var(--app-rail, 0px) + 1.5rem) !important;
+}
+
 @media (max-width: 767px) {
   .dashboard-root {
     margin-right: 0 !important;
+  }
+}
+
+@layer components {
+  /* Panel konten (referensi KSTI): putih ke biru sangat muda, sudut besar, bayangan biru lembut. */
+  .panel {
+    @apply rounded-[32px] bg-white;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 40px -24px rgba(30, 90, 230, 0.35);
+  }
+  /* Panel berwarna biru lembut untuk kelompok konten (daftar, direktori). */
+  .soft-panel {
+    @apply rounded-[32px] bg-[#eef3fb];
   }
 }
 

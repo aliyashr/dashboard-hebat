@@ -22,7 +22,7 @@ const PencairanRow: React.FC<{
     </div>
 
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-2">
-      <div className="min-w-0 flex-1 text-[11px] leading-relaxed text-slate-500">
+      <div className="min-w-0 flex-1 text-xs leading-relaxed text-slate-500">
         {info ? formatRupiah(info.jumlah) : 'Belum diajukan'}
         {info?.tanggal_cair
           ? ` • cair ${formatIndoDate(info.tanggal_cair)}`
@@ -30,7 +30,7 @@ const PencairanRow: React.FC<{
       </div>
 
       <span
-        className={`w-fit shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-bold ${
+        className={`w-fit shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-xs font-bold ${
           info && isCair(info.status)
             ? 'bg-emerald-100 text-emerald-800'
             : 'bg-slate-100 text-slate-600'

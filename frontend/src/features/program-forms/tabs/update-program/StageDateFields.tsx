@@ -6,7 +6,9 @@ import type { ProgramStage } from '../../../../types/api';
 import { DateCommitInput } from '../../shared';
 
 const dateInputBase =
-  'min-w-0 flex-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500';
+  'min-w-0 flex-1 rounded-xl px-3 py-2 text-[15px] font-medium text-slate-800 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100';
+const fieldBox = 'space-y-1.5 rounded-2xl bg-[#f4f7fc] p-3';
+const fieldLabel = 'flex items-center gap-1.5 text-sm font-medium text-slate-600';
 
 /** Target rancangan (revisi), mulai aktual (opsional), dan tanggal realisasi selesai. */
 export const StageDateFields: React.FC<{
@@ -23,11 +25,11 @@ export const StageDateFields: React.FC<{
   const { isCompleted } = status;
 
   return (
-    <div className={`grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 ${onSetActualStart ? 'xl:grid-cols-3' : ''}`}>
-      <div className="space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-        <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
-          <Calendar className="w-3.5 h-3.5 text-blue-600" />
-          Target Timeline Rancangan:
+    <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${onSetActualStart ? 'xl:grid-cols-3' : ''}`}>
+      <div className={fieldBox}>
+        <label className={fieldLabel}>
+          <Calendar className="h-4 w-4 text-blue-600" />
+          Target rancangan
         </label>
         <div className="flex min-w-0 items-center gap-2">
           <DateCommitInput
@@ -38,15 +40,15 @@ export const StageDateFields: React.FC<{
           />
         </div>
         {stg.is_revised && stg.revision_reason && (
-          <p className="text-[10px] text-amber-700">Alasan revisi: {stg.revision_reason}</p>
+          <p className="text-sm text-amber-700">Alasan revisi: {stg.revision_reason}</p>
         )}
       </div>
 
       {onSetActualStart && (
-        <div className="space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-          <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
-            <CalendarClock className="w-3.5 h-3.5 text-indigo-600" />
-            Mulai Aktual (opsional):
+        <div className={fieldBox}>
+          <label className={fieldLabel}>
+            <CalendarClock className="h-4 w-4 text-indigo-600" />
+            Mulai aktual (opsional)
           </label>
           <div className="flex min-w-0 items-center gap-2">
             <DateCommitInput
@@ -59,12 +61,10 @@ export const StageDateFields: React.FC<{
         </div>
       )}
 
-      <div className="space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-bold text-slate-600">
-          <span className="flex items-center gap-1.5">
-            <CalendarCheck className="w-3.5 h-3.5 text-emerald-600" />
-            Tanggal Realisasi Penyelesaian:
-          </span>
+      <div className={fieldBox}>
+        <div className={fieldLabel}>
+          <CalendarCheck className="h-4 w-4 text-emerald-600" />
+          Selesai pada
         </div>
         <div className="flex min-w-0 items-center gap-2">
           <DateCommitInput
@@ -80,7 +80,7 @@ export const StageDateFields: React.FC<{
               type="button"
               onClick={() => onSetActual(today)}
               title={`Tandai selesai hari ini (${formatIndoDate(today)})`}
-              className="min-h-9 shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-emerald-700 cursor-pointer"
+              className="min-h-10 shrink-0 cursor-pointer rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
             >
               Selesai Hari Ini
             </button>

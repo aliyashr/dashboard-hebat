@@ -9,6 +9,7 @@ interface SummaryCardConfig {
   onDetail: () => void;
   Icon: LucideIcon;
   iconStyle: string;
+  tile: string;
 }
 
 const SummaryCard: React.FC<SummaryCardConfig & { isLoading: boolean }> = ({
@@ -18,20 +19,21 @@ const SummaryCard: React.FC<SummaryCardConfig & { isLoading: boolean }> = ({
   onDetail,
   Icon,
   iconStyle,
+  tile,
   isLoading,
 }) => (
-  <div className="flex min-h-36 items-center gap-4 rounded-[20px] border border-[#D6E1FB] bg-[#FFFFFF] p-5 shadow-sm">
-    <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${iconStyle}`}>
-      <Icon aria-hidden="true" size={25} strokeWidth={2.2} />
+  <div className={`flex min-h-36 items-center gap-4 rounded-[28px] p-5 ${tile}`}>
+    <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl shadow-sm ${iconStyle}`}>
+      <Icon aria-hidden="true" size={25} strokeWidth={2} />
     </div>
     <div className="min-w-0 flex-1">
-      <span className="block truncate text-sm font-bold uppercase tracking-wide text-slate-600" title={label}>{label}</span>
-      <span className="mt-0.5 block text-4xl font-extrabold leading-tight tabular-nums text-slate-900">{isLoading ? '…' : count}</span>
+      <span className="block truncate text-[15px] font-medium text-slate-600" title={label}>{label}</span>
+      <span className="mt-0.5 block text-4xl font-semibold leading-tight tabular-nums text-[#0b2447]">{isLoading ? '…' : count}</span>
       <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
-        <span className="truncate text-base text-slate-600">{description}</span>
-        <button type="button" onClick={onDetail} className="inline-flex shrink-0 items-center gap-1 text-base font-semibold text-blue-700 hover:text-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
-          Detail <ArrowRight aria-hidden="true" size={16} />
-      </button>
+        <span className="truncate text-sm text-slate-500">{description}</span>
+        <button type="button" onClick={onDetail} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/80 px-3 py-1 text-sm font-semibold text-blue-700 shadow-sm hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+          Detail <ArrowRight aria-hidden="true" size={15} />
+        </button>
       </div>
     </div>
   </div>
@@ -47,36 +49,40 @@ export const ProgramSummaryCards: React.FC<{
 }> = ({ summary, isLoading, operatorDirektorat, onShowAll, onFilterStatus }) => {
   const cards: SummaryCardConfig[] = [
     {
-      label: operatorDirektorat ? `PROGRAM ${operatorDirektorat}` : 'TOTAL PROGRAM',
+      label: operatorDirektorat ? `Program ${operatorDirektorat}` : 'Total program',
       count: summary?.status_count.total ?? 0,
       description: operatorDirektorat ? 'direktorat Anda' : 'seluruh direktorat',
       onDetail: onShowAll,
       Icon: Layers3,
-      iconStyle: 'bg-[#417fca] text-white shadow-2xs',
+      iconStyle: 'bg-blue-400 text-white',
+      tile: 'bg-[#e3eefd]',
     },
     {
-      label: 'PERUMUSAN',
+      label: 'Perumusan',
       count: summary?.status_count.perumusan ?? 0,
       description: 'program',
       onDetail: () => onFilterStatus('PERUMUSAN'),
       Icon: FileText,
-      iconStyle: 'bg-blue-700 text-blue-50/90 shadow-2xs',
+      iconStyle: 'bg-indigo-500 text-white',
+      tile: 'bg-indigo-50',
     },
     {
-      label: 'PELAKSANAAN',
+      label: 'Pelaksanaan',
       count: summary?.status_count.ongoing ?? 0,
       description: 'program',
       onDetail: () => onFilterStatus('PELAKSANAAN'),
       Icon: Clock3,
-      iconStyle: 'bg-[#fabf24] text-amber-50/90 shadow-2xs',
+      iconStyle: 'bg-amber-400 text-white',
+      tile: 'bg-amber-50',
     },
     {
-      label: 'SELESAI',
+      label: 'Selesai',
       count: summary?.status_count.finished ?? 0,
       description: 'program',
       onDetail: () => onFilterStatus('SELESAI'),
       Icon: CheckCircle2,
-      iconStyle: 'bg-emerald-700 text-emerald-50/90 shadow-2xs',
+      iconStyle: 'bg-emerald-500 text-white',
+      tile: 'bg-emerald-50',
     },
   ];
 

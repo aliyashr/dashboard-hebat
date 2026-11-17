@@ -3,7 +3,6 @@ import { Clock, FileSpreadsheet, FolderPlus, Layers } from 'lucide-react';
 import { LoadingState } from '../../components/ui/QueryState';
 import { useAccess } from '../../hooks/useAccess';
 import type { ProgramScopeKey } from '../../types/access';
-import { AdminHeader } from './components/AdminHeader';
 import { AdminNotification } from './components/AdminNotification';
 import { type AdminTab, AdminTabNav } from './components/AdminTabNav';
 import { useNotification } from './hooks/useNotification';
@@ -61,7 +60,6 @@ export const ProgramActionsPanel: React.FC<{
 
   return (
     <div className="font-scale-up">
-      <AdminHeader />
       {notification && <AdminNotification notification={notification} onDismiss={dismiss} />}
       {availableTabs.length > 1 && <AdminTabNav tabs={availableTabs} active={activeConfig.id} onChange={setActiveTab} />}
       <ActiveTab key={`${activeConfig.id}-${programId ?? ''}`} notify={notify} programId={programId} />

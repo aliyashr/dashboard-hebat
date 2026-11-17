@@ -23,9 +23,9 @@ export const OperatorBudgetCard: React.FC<{
   const chartStat = { ...budgetStat, anggaran: totalAnggaran, realisasi: totalRealisasi };
 
   return (
-    <section className="lg:col-span-5 flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="lg:col-span-5 flex min-w-0 flex-col panel p-6">
       <div>
-        <p className="text-[10px] font-bold uppercase tracking-wider text-teal-700">{directorate}</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-teal-700">{directorate}</p>
         <h3 className="mt-1 text-lg font-extrabold text-slate-900 sm:text-xl">Realisasi Anggaran</h3>
         <p className="mt-1 text-sm text-slate-500">Perbandingan realisasi terhadap total pagu direktorat.</p>
       </div>
@@ -35,13 +35,13 @@ export const OperatorBudgetCard: React.FC<{
           {totalAnggaran > 0 ? (
             <BudgetDonutChart stats={[chartStat]} />
           ) : (
-            <div className="flex h-full w-full items-center justify-center rounded-full border-[14px] border-slate-100 text-center text-[10px] font-semibold text-slate-400">
+            <div className="flex h-full w-full items-center justify-center rounded-full border-[14px] border-slate-100 text-center text-xs font-semibold text-slate-400">
               Belum ada pagu
             </div>
           )}
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-xl font-black leading-none tabular-nums text-slate-900">{realizationRate.toFixed(0)}%</span>
-            <span className="mt-1 text-[10px] font-semibold uppercase text-slate-500">Realisasi</span>
+            <span className="mt-1 text-xs font-semibold uppercase text-slate-500">Realisasi</span>
           </div>
         </div>
 

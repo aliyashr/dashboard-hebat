@@ -100,7 +100,7 @@ describe('keanggotaan unit', () => {
     expect(toAiRole(a)).toEqual({ user_role: 'OPERATOR', operator_direktorat: '__TANPA_DIREKTORAT__' });
   });
 
-  it('KOORDINATOR + ANGGOTA: hanya unitnya sendiri, edit di unit koordinator, monitoring TIM', () => {
+  it('KOORDINATOR + ANGGOTA: melihat semua tim satu direktorat, edit hanya di unit koordinator, monitoring TIM', () => {
     const a = customAccess({
       memberships: [
         { unitId: 'dppm-riset', role: 'KOORDINATOR' },
@@ -108,7 +108,8 @@ describe('keanggotaan unit', () => {
       ],
       units: UNITS,
     });
-    expect([...a.visibleUnitIds].sort()).toEqual(['dppm-konsorsium', 'dppm-riset']);
+    // Baca: seluruh pohon DPPM (direktorat + semua timnya), bukan direktorat lain.
+    expect([...a.visibleUnitIds].sort()).toEqual(['dppm', 'dppm-konsorsium', 'dppm-riset']);
     expect([...a.editableUnitIds]).toEqual(['dppm-riset']);
     expect([...a.memberUnitIds].sort()).toEqual(['dppm-konsorsium', 'dppm-riset']);
     expect(a.monitoring).toEqual({ level: 'TIM', rootUnitIds: ['dppm-riset'] });
@@ -124,6 +125,18 @@ describe('keanggotaan unit', () => {
     const pimpinan = customAccess({ memberships: [{ unitId: 'dppm', role: 'PIMPINAN' }], units: UNITS });
     expect(pimpinan.programContributeScope).toEqual([]);
     expect(customAccess({ memberships: [], units: UNITS }).programContributeScope).toEqual([]);
+  });
+
+  it('anggota satu tim melihat tim lain di direktorat yang sama (baca saja), tidak di direktorat lain', () => {
+    const a = customAccess({ memberships: [{ unitId: 'dhk-produk', role: 'ANGGOTA' }], units: UNITS });
+    expect(a.visibleUnitIds.has('dhk-produk')).toBe(true);
+    expect(a.visibleUnitIds.has('dhk')).toBe(true);
+    expect(a.visibleUnitIds.has('dppm-riset')).toBe(false);
+    expect([...a.memberUnitIds]).toEqual(['dhk-produk']);
+    expect([...a.editableUnitIds]).toEqual([]);
+    const set = customAccess({ memberships: [{ unitId: 'set-keu', role: 'KOORDINATOR' }], units: UNITS });
+    expect([...set.visibleUnitIds].sort()).toEqual(['set', 'set-keu']);
+    expect([...set.editableUnitIds]).toEqual(['set-keu']);
   });
 
   it('unit nonaktif (tidak ada di daftar units) diabaikan', () => {

@@ -6,13 +6,13 @@ import { ProposalTableRow } from './ProposalTableRow';
 
 const COLUMNS: { label: string; className?: string }[] = [
   { label: 'No', className: 'w-[4%] text-center' },
-  { label: 'Judul Proposal & Informasi', className: 'w-[28%]' },
-  { label: 'Perguruan Tinggi', className: 'w-[11%]' },
-  { label: 'Program', className: 'w-[12%]' },
-  { label: 'Dana Disetujui', className: 'w-[16%]' },
-  { label: 'Luaran', className: 'w-[9%]' },
+  { label: 'Judul Proposal & Informasi', className: 'w-[25%]' },
+  { label: 'Perguruan Tinggi', className: 'w-[12%]' },
+  { label: 'Program', className: 'w-[15%]' },
+  { label: 'Dana Disetujui', className: 'w-[12%]' },
+  { label: 'Luaran', className: 'w-[10%]' },
   { label: 'Status', className: 'w-[13%]' },
-  { label: 'Aksi', className: 'w-[7%] text-center' },
+  { label: 'Aksi', className: 'w-[9%] text-center' },
 ];
 
 export const ProposalTable: React.FC<{
@@ -46,15 +46,15 @@ export const ProposalTable: React.FC<{
   }, [page]);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="overflow-hidden rounded-[24px] bg-white shadow-sm">
       <div ref={tableScrollRef} className="max-h-[70vh] w-full overflow-auto">
         <table className="w-full min-w-[1100px] table-fixed text-left text-xs">
-          <thead className="sticky top-0 z-10 bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] text-white font-bold uppercase tracking-wider text-xs sm:text-sm">
+          <thead className="sticky top-0 z-10 bg-[#eaf1fc] text-sm font-semibold text-[#0b2447]/70">
             <tr>
               {COLUMNS.map((col) => (
                 <th
                   key={col.label}
-                  className={`break-words px-3 py-3.5 leading-tight text-white font-bold${col.className ? ` ${col.className}` : ''}`}
+                  className={`break-words px-3 py-3.5 leading-tight font-semibold${col.className ? ` ${col.className}` : ''}`}
                 >
                   {col.label}
                 </th>

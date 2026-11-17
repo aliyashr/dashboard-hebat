@@ -4,9 +4,9 @@ import type { ProgramDraft } from './programDraft';
 import type { OperatorDirektorat } from '../../../../types/auth';
 
 const inputClass =
-  'w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-slate-400';
+  'w-full bg-white border border-slate-200 rounded-2xl px-4 py-3 text-[15px] text-slate-800 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100 placeholder:text-slate-400';
 const selectClass =
-  'w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500';
+  'w-full bg-white border border-slate-200 rounded-2xl px-4 py-3 text-[15px] text-slate-800 font-medium focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100';
 
 /** Bagian 1 formulir: nama, direktorat, sumber dana, tahun, pagu, deskripsi. */
 export const ProgramMasterDataSection: React.FC<{
@@ -19,15 +19,15 @@ export const ProgramMasterDataSection: React.FC<{
   <div className="space-y-5">
     {/* Section Header */}
     <div className="flex items-start gap-3">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f59e0b] text-xs font-black text-white">
+<span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0b2447] text-sm font-semibold text-white">
         1
       </span>
       <div>
-        <h4 className="text-sm font-bold text-slate-900 sm:text-base">
-          Data Induk Program
+        <h4 className="text-lg font-semibold text-[#0b2447]">
+          Data program
         </h4>
-        <p className="mt-0.5 text-xs text-slate-400">
-          Informasi dasar program strategis
+        <p className="mt-0.5 text-sm text-slate-500">
+          Nama, direktorat pengampu, sumber dana, dan anggaran.
         </p>
       </div>
     </div>
@@ -35,7 +35,7 @@ export const ProgramMasterDataSection: React.FC<{
     {/* Form Fields */}
     <div className="space-y-4">
       {/* Nama Program Strategis */}
-      <FormField label="Nama Program Strategis" required>
+      <FormField label="Nama program" required>
         <input
           type="text"
           placeholder="Contoh: Riset Inovasi Kemandirian Energi Panas Bumi 2026"
@@ -48,7 +48,7 @@ export const ProgramMasterDataSection: React.FC<{
 
       {/* 3-Column Grid: Direktorat, Sumber Pendanaan, Tahun Anggaran */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <FormField label="Direktorat Pengampu">
+        <FormField label="Direktorat pengampu">
           <select
             value={operatorDirektorat || value.direktorat}
             onChange={(e) => onChange({ direktorat: e.target.value })}
@@ -63,7 +63,7 @@ export const ProgramMasterDataSection: React.FC<{
           </select>
         </FormField>
 
-        <FormField label="Sumber Pendanaan">
+        <FormField label="Sumber pendanaan">
           <select
             value={value.sumber_dana}
             onChange={(e) =>
@@ -79,7 +79,7 @@ export const ProgramMasterDataSection: React.FC<{
           </select>
         </FormField>
 
-        <FormField label="Tahun Anggaran">
+        <FormField label="Tahun anggaran">
           <input
             type="number"
             min={2000}
@@ -92,9 +92,9 @@ export const ProgramMasterDataSection: React.FC<{
       </div>
 
       {/* Pagu Anggaran Program */}
-      <FormField label="Pagu Anggaran Program (Rp)">
-        <div className="flex items-center rounded-xl border border-slate-200 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-blue-500">
-          <span className="flex items-center px-4 py-2.5 text-xs font-bold text-blue-600 border-r border-slate-100 bg-slate-50/70 shrink-0">
+      <FormField label="Pagu anggaran (opsional)">
+        <div className="flex items-center overflow-hidden rounded-2xl border border-slate-200 bg-white focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-100">
+          <span className="flex shrink-0 items-center border-r border-slate-100 bg-slate-50 px-4 py-3 text-sm font-semibold text-blue-600">
             Rp
           </span>
           <input
@@ -104,19 +104,19 @@ export const ProgramMasterDataSection: React.FC<{
             placeholder="Kosongkan untuk memakai total dana disetujui proposal"
             value={value.pagu}
             onChange={(e) => onChange({ pagu: e.target.value })}
-            className="w-full bg-transparent px-3 py-2.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none"
+            className="w-full bg-transparent px-4 py-3 text-[15px] text-slate-800 placeholder:text-slate-400 focus:outline-none"
           />
         </div>
       </FormField>
 
       {/* Deskripsi & Ruang Lingkup Program */}
-      <FormField label="Deskripsi & Ruang Lingkup Program">
+      <FormField label="Deskripsi & ruang lingkup">
         <textarea
           rows={3}
           placeholder="Jelaskan fokus riset strategis, luaran target, dan urgensi program..."
           value={value.deskripsi}
           onChange={(e) => onChange({ deskripsi: e.target.value })}
-          className="w-full bg-white border border-slate-200 rounded-xl p-3.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-slate-400"
+          className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-[15px] text-slate-800 focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-100 placeholder:text-slate-400"
         />
       </FormField>
     </div>

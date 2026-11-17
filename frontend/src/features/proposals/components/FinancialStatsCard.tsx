@@ -13,7 +13,7 @@ export const FinancialStatsCard: React.FC<{ keuangan?: ProposalSummary['keuangan
   const sisa = Math.max(0, disetujui - cair);
 
   return (
-    <div className="flex min-w-0 flex-col rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-7">
+    <div className="flex min-w-0 flex-col panel p-7 sm:p-7">
       {/* Card Header: Icon + Title */}
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#fef3c7] text-[#92400e]">

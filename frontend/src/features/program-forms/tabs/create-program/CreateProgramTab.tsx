@@ -13,7 +13,14 @@ import { defaultStages, emptyProgram, sortStages, toCreatePayload, validateDraft
 import { StageTimelineSection } from './StageTimelineSection';
 
 /** Tab 1: formulir pendaftaran program baru beserta timeline tahapannya. */
-export const CreateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
+export const CreateProgramTab: React.FC<{
+  notify: Notify;
+  /** 'dialog' = tanpa kerangka panel & judul (dipakai ProgramCreateDialog). */
+  variant?: 'panel' | 'dialog';
+  /** Dipanggil setelah program berhasil dibuat (mis. menutup dialog). */
+  onCreated?: () => void;
+  onCancel?: () => void;
+}> = ({ notify, variant = 'panel', onCreated, onCancel }) => {
   const currentYear = new Date().getFullYear();
   // Direktorat dikunci bila cakupan PROGRAM_MANAGE hanya satu direktorat (dulu: akun OPERATOR).
   const { options: direktoratOptions, locked: operatorDirektorat } = useManageableDirektorats();
@@ -47,6 +54,7 @@ export const CreateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
       await invalidate();
       notify('success', `Program "${created.name}" berhasil dibuat dengan ${stages.length} tahapan.`);
       resetAll();
+      onCreated?.();
     },
     onError: (err) => notify('error', getErrorMessage(err)),
   });
@@ -85,27 +93,13 @@ export const CreateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
   if (mastersQuery.isError) return <ErrorState error={mastersQuery.error} onRetry={() => mastersQuery.refetch()} />;
 
   return (
-    <div className="w-full max-w-none space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-      {/* Blue Gradient Hero Header */}
-      <div className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] p-6 text-white shadow-md sm:p-7">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 h-64 w-64 rounded-full bg-white/5 blur-xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute right-10 top-1/2 h-48 w-48 -translate-y-1/2 rounded-full border border-white/10 bg-white/5"
-        />
-
-        <div className="relative">
-          <h3 className="text-lg font-extrabold text-white sm:text-xl tracking-tight">
-            Formulir Pendaftaran Program Strategis Baru
-          </h3>
-          <p className="mt-1 text-xs sm:text-sm text-white/80">
-            Masukkan data induk program serta tetapkan tanggal target untuk tahapan standar dan tahapan kustom.
-          </p>
+    <div className={variant === 'dialog' ? 'w-full' : 'w-full max-w-none space-y-4 panel p-5 sm:p-7'}>
+      {variant === 'panel' && (
+        <div className="mb-6">
+          <h3 className="text-2xl font-semibold tracking-tight text-[#0b2447]">Buat program baru</h3>
+          <p className="mt-1 text-[15px] text-slate-500">Isi data program, lalu periksa jadwal tahapannya.</p>
         </div>
-      </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* 1. Data Induk Program */}
@@ -139,26 +133,26 @@ export const CreateProgramTab: React.FC<{ notify: Notify }> = ({ notify }) => {
         />
 
         {/* Footer: Required note + Action buttons */}
-        <div className="flex flex-col items-start justify-between gap-4 border-t border-slate-100 pt-5 sm:flex-row sm:items-center">
-          <p className="text-xs text-slate-400">
-            <span className="font-bold text-red-500">*</span> Wajib diisi
+        <div className={`flex flex-col items-start justify-between gap-4 border-t border-slate-100 pt-5 sm:flex-row sm:items-center ${variant === 'dialog' ? 'sticky bottom-0 -mx-6 -mb-6 bg-white/95 px-6 pb-6 backdrop-blur sm:-mx-8 sm:px-8' : ''}`}>
+          <p className="text-sm text-slate-500">
+            <span className="font-semibold text-red-500">*</span> Wajib diisi
           </p>
 
-          <div className="flex w-full items-center justify-end gap-3 sm:w-auto">
+          <div className="flex w-full flex-wrap items-center justify-end gap-3 sm:w-auto">
             <button
               type="button"
-              onClick={resetAll}
-              className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50 cursor-pointer"
+              onClick={onCancel ?? resetAll}
+              className="cursor-pointer rounded-full bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200"
             >
-              Reset Form
+              {onCancel ? 'Batal' : 'Reset form'}
             </button>
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="flex items-center justify-center gap-2 rounded-xl bg-[#1d4ed8] hover:bg-[#1e40af] px-6 py-2.5 text-xs font-bold text-white shadow-sm transition cursor-pointer disabled:opacity-50"
+              className="flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0b2447] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
             >
-              <Check className="w-4 h-4 stroke-[2.5]" />
-              {mutation.isPending ? 'Menyimpan...' : `Simpan & Daftarkan Program (${stages.length} Tahapan)`}
+              <Check className="h-4 w-4 stroke-[2.5]" />
+              {mutation.isPending ? 'Menyimpan...' : `Simpan program (${stages.length} tahap)`}
             </button>
           </div>
         </div>

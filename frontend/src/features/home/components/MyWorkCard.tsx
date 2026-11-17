@@ -19,30 +19,29 @@ const WorkBlock: React.FC<{
   children: React.ReactNode;
   hasItems: boolean;
 }> = ({ title, count, icon: Icon, empty, more, children, hasItems }) => (
-  <section className="rounded-xl border border-slate-100 bg-slate-50/50 p-3">
-    <h3 className="mb-1 flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-      <span className="flex items-center gap-1.5">
-        <Icon className="h-3.5 w-3.5 text-blue-700" aria-hidden />
+  <section>
+    <h3 className="mb-2.5 flex items-center justify-between gap-2 px-1 text-[16px] font-semibold text-[#0b2447]">
+      <span className="flex items-center gap-2.5">
+        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm"><Icon className="h-4 w-4" aria-hidden /></span>
         {title}
       </span>
-      <span className="rounded-full bg-white px-2 py-0.5 text-xs font-extrabold text-slate-900 ring-1 ring-slate-200" aria-label={`${count} item`}>
+      <span className="rounded-full bg-[#0b2447] px-2.5 py-0.5 text-xs font-semibold text-white" aria-label={`${count} item`}>
         {count}
       </span>
     </h3>
-    {hasItems ? <ul>{children}</ul> : <p className="py-2 text-sm text-slate-500">{empty}</p>}
-    {more && <p className="mt-1 text-xs text-slate-500">{more}</p>}
+    {hasItems ? <ul className="space-y-2">{children}</ul> : <p className="rounded-2xl bg-white/60 px-4 py-3.5 text-[15px] text-slate-500">{empty}</p>}
+    {more && <p className="mt-2 px-1 text-sm text-slate-500">{more}</p>}
   </section>
 );
 
 const TaskRow: React.FC<{ task: HomeTask; today: string }> = ({ task, today }) => (
   <RowLink to={`/ruang-kerja/tim/${task.unit_id}?task=${task.id}`} label={`Buka tugas ${task.title}`}>
+    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${task.is_late ? 'bg-red-500' : task.status === 'BERJALAN' ? 'bg-blue-400' : 'bg-slate-300'}`} aria-hidden />
     <span className="min-w-0 flex-1">
-      <span className="block truncate font-medium text-slate-900">{task.title}</span>
-      <span className="block truncate text-xs text-slate-500 sm:hidden">{task.unit_name}</span>
-    </span>
-    <span className="hidden max-w-[10rem] truncate text-xs text-slate-500 sm:block">{task.unit_name}</span>
-    <span className={`w-20 shrink-0 text-right text-xs ${task.is_late ? 'font-bold text-red-700' : 'text-slate-600'}`}>
-      {dueLabel(task.due_date, today)}
+      <span className="line-clamp-2 font-medium text-slate-900">{task.title}</span>
+      <span className="mt-0.5 block text-sm text-slate-500">
+        {task.unit_name} · <span className={task.is_late ? 'font-semibold text-red-600' : ''}>{dueLabel(task.due_date, today)}</span>
+      </span>
     </span>
     {task.is_late ? <Badge tone="red">Terlambat</Badge> : <Badge tone={task.status === 'BERJALAN' ? 'blue' : 'slate'}>{STATUS_LABEL[task.status]}</Badge>}
   </RowLink>
@@ -51,9 +50,12 @@ const TaskRow: React.FC<{ task: HomeTask; today: string }> = ({ task, today }) =
 const MilestoneRow: React.FC<{ milestone: HomeMilestone }> = ({ milestone }) => (
   <RowLink to={`/ruang-kerja/tim/${milestone.unit_id}?tab=milestone`} label={`Buka milestone ${milestone.title}`}>
     <span className="min-w-0 flex-1">
-      <span className="block truncate font-medium text-slate-900">{milestone.title}</span>
-      <span className="block truncate text-xs text-slate-500">
+      <span className="line-clamp-2 font-medium text-slate-900">{milestone.title}</span>
+      <span className="mt-0.5 block text-sm text-slate-500">
         {milestone.unit_name} · {milestone.progress.done}/{milestone.progress.total} tugas selesai ({milestone.progress.percent}%)
+      </span>
+      <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-slate-100">
+        <span className="block h-full rounded-full bg-[#0b2447]" style={{ width: `${milestone.progress.percent}%` }} />
       </span>
     </span>
     {milestone.is_late
@@ -70,10 +72,10 @@ const UpdateRow: React.FC<{ item: HomeProgramUpdate; period: Period }> = ({ item
       label={`Buka antrean Update Program ${item.direktorat} untuk ${item.program_name}`}
     >
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-slate-900">
+        <span className="line-clamp-2 font-medium text-slate-900">
           {item.program_name} · {item.stage_name}
         </span>
-        <span className="block text-xs text-slate-500">
+        <span className="mt-0.5 block text-sm text-slate-500">
           Update Program {item.direktorat}
           {overdue ? ` · terlambat ${item.days_late} hari` : ''}
         </span>
@@ -102,7 +104,7 @@ export const MyWorkCard: React.FC<{
       ) : error && !data ? (
         <ErrorState error={error} onRetry={onRetry} />
       ) : data ? (
-        <div className="space-y-3">
+        <div className="space-y-6">
           <WorkBlock
             title="Tugas saya"
             icon={CheckSquare}

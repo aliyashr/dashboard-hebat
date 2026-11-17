@@ -17,35 +17,32 @@ const bcrypt = require('bcryptjs');
 // type, name, hasWorkspace default per type (ARSITEKTUR.md 3.4)
 const WORKSPACE_TYPES = new Set(['TIM', 'BAGIAN', 'SUBBAGIAN', 'SUBDIREKTORAT']);
 
+// Struktur resmi (daftar unit per direktorat, 17 November 2026). Urutan = urutan tampil.
+// `code` eksplisit + `previousNames` dipakai untuk unit yang namanya diganti: kode tetap (tidak terbentuk unit
+// duplikat) dan nama hanya diperbarui bila masih memakai nama lama (nama ubahan admin tidak ditimpa).
 const ORG_TREE = {
   code: 'ditjen',
   type: 'DITJEN',
   name: 'Direktorat Jenderal Riset dan Pengembangan',
   children: [
     {
-      code: 'dbtpp',
-      type: 'DIREKTORAT',
-      name: 'Direktorat Bina Talenta Penelitian dan Pengembangan (DBTPP)',
-      direktoratCode: 'DBTPP',
+      code: 'setditjen',
+      type: 'SEKRETARIAT',
+      name: 'Sekretariat Direktorat Jenderal Riset dan Pengembangan',
+      previousNames: ['Sekretariat Direktorat Jenderal'],
       children: [
-        { type: 'TIM', name: 'Tim Artikel Ilmiah' },
-        { type: 'TIM', name: 'Tim Ekosistem Peneliti' },
-        { type: 'TIM', name: 'Tim Kawasan Sains dan Teknologi' },
-        { type: 'TIM', name: 'Tim Kompetensi' },
-        { type: 'SUBBAGIAN', name: 'Subbagian Tata Usaha' },
-      ],
-    },
-    {
-      code: 'dhk',
-      type: 'DIREKTORAT',
-      name: 'Direktorat Hilirisasi dan Kemitraan (DHK)',
-      direktoratCode: 'DHK',
-      children: [
+        { type: 'BAGIAN', name: 'Bagian Program dan Pelaporan' },
         { type: 'BAGIAN', name: 'Bagian Keuangan dan Umum' },
-        { type: 'SUBDIREKTORAT', name: 'Sub Direktorat Kemitraan' },
-        { type: 'TIM', name: 'Tim Hilirisasi dan Industri' },
-        { type: 'TIM', name: 'Tim Produk' },
-        { type: 'SUBBAGIAN', name: 'Subbagian Tata Usaha' },
+        { type: 'TIM', name: 'Tim Keuangan' },
+        { type: 'TIM', name: 'Tim Perbendaharaan' },
+        { type: 'TIM', name: 'Tim Logistik' },
+        { type: 'TIM', name: 'Tim Akuntansi dan Pelaporan' },
+        { type: 'TIM', name: 'Tim Hukum, Tatalaksana, dan Administrasi Kepegawaian' },
+        { type: 'TIM', name: 'Tim Komunikasi' },
+        { type: 'TIM', name: 'Tim Tenaga Ahli Direktur Jenderal' },
+        { type: 'TIM', name: 'Sespim Dirjen' },
+        { type: 'TIM', name: 'Sespim Sesditjen' },
+        { type: 'TIM', name: 'Sespim Dirjen Risbang' },
       ],
     },
     {
@@ -54,26 +51,39 @@ const ORG_TREE = {
       name: 'Direktorat Penelitian dan Pengabdian kepada Masyarakat (DPPM)',
       direktoratCode: 'DPPM',
       children: [
-        { type: 'TIM', name: 'Tim Konsorsium' },
-        { type: 'TIM', name: 'Tim Pengabdian kepada Masyarakat' },
         { type: 'TIM', name: 'Tim Riset' },
-        { type: 'SUBBAGIAN', name: 'Subbagian Tata Usaha' },
+        { type: 'TIM', name: 'Tim Pengabdian kepada Masyarakat' },
+        { type: 'TIM', name: 'Tim Konsorsium' },
+        { code: 'dppm-subbagian-tata-usaha', type: 'SUBBAGIAN', name: 'Sub Bagian Tata Usaha DPPM', previousNames: ['Subbagian Tata Usaha'] },
+        { type: 'TIM', name: 'Sespim Direktur PPM' },
       ],
     },
     {
-      code: 'setditjen',
-      type: 'SEKRETARIAT',
-      name: 'Sekretariat Direktorat Jenderal',
+      code: 'dhk',
+      type: 'DIREKTORAT',
+      name: 'Direktorat Hilirisasi dan Kemitraan (DHK)',
+      direktoratCode: 'DHK',
       children: [
+        { type: 'SUBDIREKTORAT', name: 'Sub Direktorat Kemitraan' },
+        { type: 'TIM', name: 'Tim Produk' },
+        { type: 'TIM', name: 'Tim Hilirisasi dan Industri' },
+        { code: 'dhk-subbagian-tata-usaha', type: 'SUBBAGIAN', name: 'Sub Bagian Tata Usaha DHK', previousNames: ['Subbagian Tata Usaha'] },
         { type: 'BAGIAN', name: 'Bagian Keuangan dan Umum' },
-        { type: 'BAGIAN', name: 'Bagian Program dan Pelaporan' },
-        { type: 'TIM', name: 'Tim Akuntansi dan Pelaporan' },
-        { type: 'TIM', name: 'Tim Hukum, Tatalaksana, dan Administrasi Kepegawaian' },
-        { type: 'TIM', name: 'Tim Keuangan' },
-        { type: 'TIM', name: 'Tim Komunikasi' },
-        { type: 'TIM', name: 'Tim Logistik' },
-        { type: 'TIM', name: 'Tim Perbendaharaan' },
-        { type: 'TIM', name: 'Tim Tenaga Ahli Direktur Jenderal' },
+        { type: 'TIM', name: 'Sespim Direktur HK' },
+      ],
+    },
+    {
+      code: 'dbtpp',
+      type: 'DIREKTORAT',
+      name: 'Direktorat Bina Talenta Penelitian dan Pengembangan (DBTPP)',
+      direktoratCode: 'DBTPP',
+      children: [
+        { type: 'TIM', name: 'Tim Kompetensi' },
+        { type: 'TIM', name: 'Tim Ekosistem Peneliti' },
+        { type: 'TIM', name: 'Tim Artikel Ilmiah' },
+        { type: 'TIM', name: 'Tim Kawasan Sains dan Teknologi' },
+        { code: 'dbtpp-subbagian-tata-usaha', type: 'SUBBAGIAN', name: 'Sub Bagian Tata Usaha DBTPP', previousNames: ['Subbagian Tata Usaha'] },
+        { type: 'TIM', name: 'Sespim Direktur BTPP' },
       ],
     },
   ],
@@ -147,6 +157,10 @@ async function upsertUnit(prisma, node, parentId, parentCode, sortOrder) {
     create: { code, ...data },
     update: { type: data.type, direktoratCode: data.direktoratCode },
   });
+  // Nama resmi baru: hanya menggantikan nama lama yang dikenal (bukan nama yang sudah diubah admin).
+  if (node.previousNames?.includes(unit.name) && unit.name !== node.name) {
+    await prisma.orgUnit.update({ where: { id: unit.id }, data: { name: node.name } });
+  }
   let count = 1;
   for (const [index, child] of (node.children || []).entries()) {
     count += await upsertUnit(prisma, child, unit.id, code, index);

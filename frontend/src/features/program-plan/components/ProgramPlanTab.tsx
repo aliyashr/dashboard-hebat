@@ -134,7 +134,7 @@ export const ProgramPlanTab: React.FC<{ programId: string }> = ({ programId }) =
             const open = expandedMilestones.has(milestone.id);
             const panelId = `milestone-${milestone.id}`;
             return (
-              <li key={milestone.id} className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <li key={milestone.id} className="panel">
                 <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <button
                     type="button"

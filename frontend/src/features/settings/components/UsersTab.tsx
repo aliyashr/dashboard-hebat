@@ -175,7 +175,7 @@ export const UsersTab: React.FC = () => {
       </div>
 
       {/* Users Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden panel">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-700">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -242,14 +242,14 @@ export const UsersTab: React.FC = () => {
                           {u.permissions_summary.slice(0, 2).map((p) => (
                             <span
                               key={`${p.permission}-${p.scope ?? 'all'}`}
-                              className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600"
+                              className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600"
                             >
                               {p.permission}
                               {p.scope ? ` (${p.scope})` : ''}
                             </span>
                           ))}
                           {u.permissions_summary.length > 2 && (
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-500">
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-500">
                               +{u.permissions_summary.length - 2}
                             </span>
                           )}
@@ -516,7 +516,7 @@ const EditUserModal: React.FC<{
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">Email</label>
             <Input type="email" disabled value={user.email} className="bg-slate-50 text-slate-500" />
-            <p className="mt-1 text-[11px] text-slate-400">Email akun tidak dapat diubah.</p>
+            <p className="mt-1 text-xs text-slate-400">Email akun tidak dapat diubah.</p>
           </div>
 
           <div className="space-y-3 pt-2">

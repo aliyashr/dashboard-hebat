@@ -17,7 +17,7 @@ export const StageEditorCard: React.FC<{ stage: ProgramStage; today: string; act
   const styles = stageStyles(status);
 
   return (
-    <div className={`p-4 rounded-2xl border transition-all ${styles.card}`}>
+    <div className={`rounded-[24px] p-5 shadow-sm transition-all ${styles.card}`}>
       <StageEditorHeader
         stage={stage}
         isCompleted={status.isCompleted}
@@ -43,8 +43,8 @@ export const StageEditorCard: React.FC<{ stage: ProgramStage; today: string; act
           onDelete={() => actions.deleteDocument(stage)}
         />
       ) : (
-        <p className="mt-3 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
-          Berkas bukti tersedia setelah tahap selesai.
+        <p className="mt-4 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-500">
+          Berkas bukti bisa diunggah setelah tahap ditandai selesai.
         </p>
       )}
     </div>

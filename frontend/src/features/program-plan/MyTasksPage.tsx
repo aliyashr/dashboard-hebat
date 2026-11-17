@@ -73,7 +73,7 @@ export const MyTasksPage: React.FC = () => {
               {byProgram.length === 0 ? (
                 <EmptyState label={canAdd ? 'Belum ada tugas program. Gunakan "Tambah tugas" untuk menambahkan tugas Anda sendiri.' : 'Tidak ada tugas program yang ditugaskan kepada Anda.'} className="rounded-2xl border border-dashed border-slate-300 bg-white" />
               ) : byProgram.map(({ program, tasks }) => (
-                <div key={program.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div key={program.id} className="panel p-5">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-bold text-slate-900">
                       {program.name} <span className="ml-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-800">{program.direktorat}</span>
@@ -108,7 +108,7 @@ export const MyTasksPage: React.FC = () => {
               {teamTasks.length === 0 ? (
                 <EmptyState label="Tidak ada tugas tim yang belum selesai." className="rounded-2xl border border-dashed border-slate-300 bg-white" />
               ) : (
-                <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <ul className="divide-y divide-slate-100 panel">
                   {teamTasks.map((task) => (
                     <li key={task.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                       <div className="min-w-0 flex-1">

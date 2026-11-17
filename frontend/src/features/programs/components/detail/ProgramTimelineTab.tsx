@@ -1,681 +1,145 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { CalendarCheck, CalendarClock, Download, FileCheck } from 'lucide-react';
 import { ProtectedFileLink } from '../../../../components/ui/ProtectedFileLink';
-import {
-  AlertCircle,
-  Calendar,
-  CalendarCheck,
-  Download,
-  FileCheck,
-  FileText,
-} from 'lucide-react';
-
-import {
-  ErrorState,
-  LoadingState,
-} from '../../../../components/ui/QueryState';
+import { ErrorState, LoadingState } from '../../../../components/ui/QueryState';
 import { useProgramStages } from '../../../../hooks/queries';
-import {
-  formatIndoDate,
-  todayISO,
-} from '../../../../lib/format';
-import {
-  getStageStatus,
-  type StageStatus,
-} from '../../../../lib/stageStatus';
-import type {
-  ProgramListItem,
-  ProgramStage,
-} from '../../../../types/api';
+import { formatIndoDate, todayISO } from '../../../../lib/format';
+import { getStageStatus, type StageStatus } from '../../../../lib/stageStatus';
+import type { ProgramListItem, ProgramStage } from '../../../../types/api';
 
-type TimelineStatus = StageStatus & {
-  isCustom: boolean;
-};
+type Filter = 'ALL' | 'TODO' | 'DONE';
 
-/* =========================================================
-   STATUS VISUAL
-========================================================= */
-
-const getDotClass = (status: TimelineStatus) => {
-  if (status.isCompleted) {
-    return status.isLateCompleted
-      ? 'bg-amber-500 text-white'
-      : 'bg-emerald-500 text-white';
+/** Warna titik, label status, dan catatan singkat (hanya bila perlu perhatian). */
+function describe(stage: ProgramStage, s: StageStatus) {
+  if (s.isCompleted) {
+    return s.isLateCompleted
+      ? { dot: 'bg-amber-500 text-white', badge: 'bg-amber-100 text-amber-800', label: 'Selesai terlambat', note: stage.planned_end ? `Selesai melewati target ${formatIndoDate(stage.planned_end)}.` : null }
+      : { dot: 'bg-emerald-500 text-white', badge: 'bg-emerald-50 text-emerald-700', label: 'Selesai', note: null };
   }
+  if (s.isOverdue) return { dot: 'bg-rose-500 text-white', badge: 'bg-rose-100 text-rose-700', label: 'Overdue', note: 'Sudah melewati target dan belum tercatat selesai.' };
+  if (s.isCurrent) return { dot: 'bg-blue-600 text-white', badge: 'bg-blue-100 text-blue-700', label: 'Sedang berjalan', note: null };
+  return { dot: 'bg-slate-200 text-slate-600', badge: 'bg-slate-100 text-slate-500', label: 'Belum mulai', note: null };
+}
 
-  if (status.isOverdue) {
-    return 'bg-red-500 text-white';
-  }
-
-  if (status.isCurrent) {
-    return 'bg-blue-600 text-white';
-  }
-
-  if (status.isCustom) {
-    return 'bg-purple-500 text-white';
-  }
-
-  return 'bg-slate-300 text-slate-600';
-};
-
-const getCardClass = (status: TimelineStatus) => {
-  if (status.isOverdue) {
-    return 'border-red-200 bg-red-50/40';
-  }
-
-  if (status.isCurrent) {
-    return 'border-blue-200 bg-blue-50/40';
-  }
-
-  if (status.isCustom) {
-    return 'border-purple-200 bg-purple-50/30';
-  }
-
-  if (status.isCompleted) {
-    return 'border-slate-200 bg-white';
-  }
-
-  return 'border-slate-200 bg-slate-50/50';
-};
-
-const getBadge = (
-  status: TimelineStatus,
-): {
-  className: string;
-  label: string;
-} => {
-  if (status.isCompleted) {
-    return status.isLateCompleted
-      ? {
-          className:
-            'bg-amber-100 text-amber-800',
-          label: 'Selesai (Terlambat)',
-        }
-      : {
-          className:
-            'bg-emerald-100 text-emerald-800',
-          label: 'Selesai',
-        };
-  }
-
-  if (status.isOverdue) {
-    return {
-      className:
-        'bg-red-100 text-red-800',
-      label: 'Overdue',
-    };
-  }
-
-  if (status.isCurrent) {
-    return {
-      className:
-        'bg-blue-100 text-blue-800',
-      label: 'Sedang Berjalan',
-    };
-  }
-
-  if (status.isCustom) {
-    return {
-      className:
-        'bg-purple-100 text-purple-800',
-      label: 'Tahap Tambahan',
-    };
-  }
-
-  return {
-    className:
-      'bg-slate-100 text-slate-500',
-    label: 'Belum Mulai',
-  };
-};
-
-/* =========================================================
-   KETERANGAN
-========================================================= */
-
-const getStageNote = (
-  stage: ProgramStage,
-  status: TimelineStatus,
-) => {
-  if (
-    status.isLateCompleted &&
-    stage.planned_end &&
-    stage.actual_end
-  ) {
-    return `Tahap selesai melewati target ${formatIndoDate(
-      stage.planned_end,
-    )}.`;
-  }
-
-  if (
-    stage.is_revised &&
-    stage.revision_reason
-  ) {
-    return `Target direvisi: ${stage.revision_reason}`;
-  }
-
-  if (status.isOverdue) {
-    return 'Tahap telah melewati target waktu dan belum tercatat selesai.';
-  }
-
-  if (status.isCurrent) {
-    return 'Tahap sedang berjalan.';
-  }
-
-  if (status.isCompleted) {
-    return 'Tahap telah selesai.';
-  }
-
-  if (status.isCustom) {
-    return 'Tahap tambahan yang disisipkan pada rangkaian program.';
-  }
-
-  return 'Tahap belum dimulai.';
-};
-
-/* =========================================================
-   DOCUMENT
-========================================================= */
-
-const DocumentColumn: React.FC<{
-  stage: ProgramStage;
-  isCompleted: boolean;
-}> = ({
-  stage,
-  isCompleted,
-}) => {
-  const availableDoc =
-    isCompleted
-      ? stage.attached_document
-      : null;
+const StageRow: React.FC<{ stage: ProgramStage; today: string; isLast: boolean }> = ({ stage, today, isLast }) => {
+  const status = getStageStatus(stage, today);
+  const d = describe(stage, status);
+  const doc = status.isCompleted ? stage.attached_document : null;
+  const revised = stage.is_revised && stage.revision_reason ? `Target direvisi: ${stage.revision_reason}` : null;
 
   return (
-    <div className="h-[72px] w-full min-w-0 rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-      {availableDoc ? (
-        <div className="flex h-full min-w-0 w-full items-center justify-between gap-2.5">
-
-          {/* INFO DOKUMEN */}
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
-              <FileCheck className="h-4 w-4" />
-            </div>
-
-            <div className="min-w-0 flex-1">
-
-              {/* Nama file satu baris */}
-              <div className="flex min-w-0 items-center gap-1.5">
-                <span
-                  title={availableDoc.file_name}
-                  className="min-w-0 flex-1 truncate text-[10px] font-bold text-slate-800"
-                >
-                  {availableDoc.file_name}
-                </span>
-              </div>
-
-              <div className="mt-0.5 truncate text-[9px] text-slate-500">
-                Diunggah{' '}
-                {formatIndoDate(
-                  availableDoc.uploaded_at,
-                )}
-              </div>
-            </div>
+    <li className="relative flex gap-4 pb-4 last:pb-0">
+      {!isLast && <span aria-hidden="true" className="absolute left-[17px] top-10 h-[calc(100%-2.5rem)] w-0.5 rounded bg-slate-200" />}
+      <span className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ring-4 ring-[#eef3fb] ${d.dot}`}>
+        {status.isCompleted ? '✓' : stage.stage_no}
+      </span>
+      <div className={`min-w-0 flex-1 rounded-[22px] bg-white px-5 py-4 shadow-sm ${status.isOverdue ? 'ring-2 ring-rose-200' : status.isCurrent ? 'ring-2 ring-blue-200' : ''}`}>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="text-[16px] font-semibold leading-snug text-[#0b2447]">{stage.stage_name}</h3>
+            <p className="mt-0.5 text-sm text-slate-500">
+              Tahap {stage.stage_no}{stage.category ? ` · ${stage.category}` : ''}
+              {stage.is_custom && <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700">Tahap tambahan</span>}
+            </p>
           </div>
-
-          {/* BUTTON */}
-          <ProtectedFileLink
-            url={availableDoc.url}
-            fileName={availableDoc.file_name}
-            aria-label={`Unduh ${availableDoc.file_name}`}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-700 transition hover:bg-slate-100"
-          >
-            <Download className="h-3.5 w-3.5" />
-
-            <span className="hidden xl:inline">
-              Unduh
-            </span>
-          </ProtectedFileLink>
+          <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${d.badge}`}>{d.label}</span>
         </div>
-      ) : (
-        <div className="flex h-full w-full items-center gap-2">
-          <AlertCircle className="h-4 w-4 shrink-0 text-amber-500" />
 
-          <span className="min-w-0 truncate text-[10px] italic leading-relaxed text-slate-400">
-            {isCompleted
-              ? 'Belum ada dokumen bukti yang dilampirkan oleh Updater'
-              : 'Berkas bukti tersedia setelah tahap selesai.'}
+        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+          <span className="inline-flex items-center gap-1.5 text-slate-600">
+            <CalendarClock className="h-4 w-4 text-blue-600" />
+            Target <strong className="font-semibold text-slate-800">{stage.planned_end ? formatIndoDate(stage.planned_end) : '-'}</strong>
           </span>
+          <span className="inline-flex items-center gap-1.5 text-slate-600">
+            <CalendarCheck className={`h-4 w-4 ${status.isCompleted ? 'text-emerald-600' : 'text-slate-400'}`} />
+            {stage.actual_end
+              ? <>Selesai <strong className="font-semibold text-emerald-700">{formatIndoDate(stage.actual_end)}</strong></>
+              : <span className="text-slate-400">Belum selesai</span>}
+          </span>
+          {doc && (
+            <ProtectedFileLink
+              url={doc.url}
+              fileName={doc.file_name}
+              aria-label={`Unduh ${doc.file_name}`}
+              className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-800 transition hover:bg-emerald-100"
+            >
+              <FileCheck className="h-4 w-4 shrink-0" />
+              <span className="truncate" title={doc.file_name}>{doc.file_name}</span>
+              <Download className="h-4 w-4 shrink-0" />
+            </ProtectedFileLink>
+          )}
+          {status.isCompleted && !doc && <span className="text-sm text-amber-600">Belum ada berkas bukti</span>}
         </div>
-      )}
-    </div>
+
+        {(d.note || revised) && (
+          <p className={`mt-3 rounded-2xl px-4 py-2.5 text-sm ${status.isOverdue ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800'}`}>
+            {[d.note, revised].filter(Boolean).join(' ')}
+          </p>
+        )}
+      </div>
+    </li>
   );
 };
 
-/* =========================================================
-   SINGLE TIMELINE ITEM
-========================================================= */
-
-const TimelineItem: React.FC<{
-  stage: ProgramStage;
-  today: string;
-  isLast: boolean;
-}> = ({
-  stage,
-  today,
-  isLast,
-}) => {
-  const status: TimelineStatus = {
-    ...getStageStatus(stage, today),
-    isCustom: stage.is_custom,
-  };
-
-  const badge = getBadge(status);
-  const note = getStageNote(
-    stage,
-    status,
-  );
-
-  return (
-    <div className="relative flex gap-3">
-
-      {/* Garis vertikal */}
-      {!isLast && (
-        <div
-          aria-hidden="true"
-          className="absolute left-[13px] top-8 bottom-0 w-0.5 bg-slate-200"
-        />
-      )}
-
-      {/* Dot */}
-      <div
-        className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-4 ring-white ${getDotClass(
-          status,
-        )}`}
-      >
-        {status.isCompleted
-          ? '✓'
-          : stage.stage_no}
-      </div>
-
-      {/* Card */}
-      <div
-        className={`min-w-0 flex-1 rounded-2xl border p-4 transition-colors ${getCardClass(
-          status,
-        )}`}
-      >
-
-        {/* =============================================
-            HEADER CARD
-        ============================================== */}
-        <div className="flex items-start justify-between gap-3">
-
-          {/* Nomor + Judul */}
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-start gap-2">
-
-              {/* Nomor tahap */}
-              <span className="mt-0.5 shrink-0 text-[10px] font-bold tabular-nums text-slate-400">
-                #{stage.stage_no}
-              </span>
-
-              {/* Judul + badge kategori */}
-              <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-
-                  <h3 className="min-w-0 break-words text-sm font-extrabold leading-snug text-slate-900 sm:text-base">
-                    {stage.stage_name}
-                  </h3>
-
-                  {stage.category && (
-                    <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[9px] font-semibold text-slate-600">
-                      {stage.category}
-                    </span>
-                  )}
-
-                  {stage.is_custom && (
-                    <span className="shrink-0 rounded-md bg-purple-100 px-2 py-0.5 text-[9px] font-extrabold text-purple-700">
-                      Tahap Tambahan
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* STATUS — UJUNG KANAN */}
-          <span
-            className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-[9px] font-bold sm:text-[10px] ${badge.className}`}
-          >
-            {badge.label}
-          </span>
-        </div>
-
-        {/* =============================================
-            BARIS 1:
-            TARGET + KETERANGAN
-            Keterangan dibuat lebih lebar.
-        ============================================== */}
-        <div className="mt-3 grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-
-          {/* TARGET */}
-          <div className="min-w-0 rounded-xl bg-white/70 p-3">
-            <div className="flex items-start gap-2">
-
-              <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600" />
-
-              <div className="min-w-0">
-                <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">
-                  Target Rancangan
-                </p>
-
-                <p className="mt-1 break-words text-[11px] font-bold text-slate-800">
-                  {stage.planned_end
-                    ? formatIndoDate(
-                        stage.planned_end,
-                      )
-                    : '-'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* KETERANGAN */}
-          <div className="min-w-0 rounded-xl bg-slate-50/80 p-3">
-            <div className="flex items-start gap-2">
-
-              <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-
-              <div className="min-w-0 flex-1">
-                <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">
-                  Keterangan
-                </p>
-
-                <p
-                  className={`mt-1 break-words text-[10px] leading-relaxed ${
-                    status.isOverdue
-                      ? 'font-semibold text-red-700'
-                      : stage.is_revised &&
-                          stage.revision_reason
-                        ? 'font-medium text-amber-700'
-                        : 'text-slate-600'
-                  }`}
-                >
-                  {note}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* =============================================
-            BARIS 2:
-            REALISASI + DOKUMEN
-        ============================================== */}
-        <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-
-          {/* REALISASI */}
-          <div className="min-w-0 rounded-xl bg-white/70 p-3">
-            <div className="flex items-start gap-2">
-
-              <CalendarCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-
-              <div className="min-w-0">
-                <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">
-                  Realisasi Selesai
-                </p>
-
-                <p
-                  className={`mt-1 break-words text-[11px] font-bold ${
-                    status.isCompleted
-                      ? 'text-emerald-700'
-                      : 'text-slate-400'
-                  }`}
-                >
-                  {stage.actual_end
-                    ? formatIndoDate(
-                        stage.actual_end,
-                      )
-                    : 'Belum selesai'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* DOKUMEN */}
-          <DocumentColumn
-            stage={stage}
-            isCompleted={
-              status.isCompleted
-            }
-          />
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/* =========================================================
-   MAIN COMPONENT
-========================================================= */
-
-export const ProgramTimelineTab: React.FC<{
-  program: ProgramListItem;
-}> = ({
-  program,
-}) => {
+/** Timeline tahapan pada detail program: satu kolom, ringkasan status, dan filter. */
+export const ProgramTimelineTab: React.FC<{ program: ProgramListItem }> = ({ program }) => {
   const today = todayISO();
+  const stagesQuery = useProgramStages(program.id);
+  const stages = stagesQuery.data ?? [];
+  const [filter, setFilter] = useState<Filter>('ALL');
 
-  const stagesQuery =
-    useProgramStages(
-      program.id,
-    );
-
-  const stages =
-    stagesQuery.data ?? [];
-
-  const completedCount =
-    stages.filter(
-      (stage) =>
-        Boolean(
-          stage.actual_end,
-        ),
-    ).length;
-
-  const progress =
-    stages.length > 0
-      ? Math.round(
-          (completedCount /
-            stages.length) *
-            100,
-        )
-      : 0;
-
-  /*
-   * 15 tahap:
-   * kiri  = 1 - 8
-   * kanan = 9 - 15
-   *
-   * Mobile:
-   * satu kolom.
-   */
-  const splitIndex =
-    Math.ceil(
-      stages.length / 2,
-    );
-
-  const stageColumns = [
-    stages.slice(
-      0,
-      splitIndex,
-    ),
-    stages.slice(
-      splitIndex,
-    ),
-  ];
+  const withStatus = stages.map((stage) => ({ stage, status: getStageStatus(stage, today) }));
+  const done = withStatus.filter(({ status }) => status.isCompleted).length;
+  const overdue = withStatus.filter(({ status }) => status.isOverdue).length;
+  const current = withStatus.find(({ status }) => status.isCurrent)?.stage;
+  const progress = stages.length ? Math.round((done / stages.length) * 100) : 0;
+  const shown = withStatus.filter(({ status }) => filter === 'ALL' || (filter === 'DONE' ? status.isCompleted : !status.isCompleted));
 
   return (
     <div className="space-y-5">
-
-      {/* ===================================================
-          HEADER TIMELINE
-      ==================================================== */}
-      <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-end sm:justify-between">
-
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-xl font-extrabold text-slate-900 sm:text-xl">
-            Tahapan Program
-          </h2>
-
-          <p className="mt-1 text-xs leading-relaxed text-slate-500">
-            Monitoring rancangan, realisasi,
-            status, dan dokumen bukti setiap
-            tahapan program.
+          <h2 className="text-2xl font-semibold tracking-tight text-[#0b2447]">Tahapan program</h2>
+          <p className="mt-1 text-[15px] text-slate-500">
+            {current ? <>Sedang di tahap <strong className="font-semibold text-slate-700">{current.stage_no}. {current.stage_name}</strong>.</> : 'Rancangan, realisasi, dan berkas bukti setiap tahapan.'}
           </p>
         </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="text-right">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-              Progress
-            </p>
-
-            <p className="text-lg font-extrabold text-blue-600">
-              {progress}%
-            </p>
-          </div>
-
-          <div className="h-8 w-px bg-slate-200" />
-
-          <div>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-              Tahapan
-            </p>
-
-            <p className="text-sm font-extrabold text-slate-900">
-              {completedCount}/
-              {stages.length}
-            </p>
-          </div>
+        <div className="flex flex-wrap gap-2">
+          <span className="rounded-2xl bg-[#e3eefd] px-4 py-2 text-center"><span className="block text-xl font-semibold text-[#0b2447]">{progress}%</span><span className="block text-xs text-slate-500">progres</span></span>
+          <span className="rounded-2xl bg-emerald-50 px-4 py-2 text-center"><span className="block text-xl font-semibold text-emerald-700">{done}/{stages.length}</span><span className="block text-xs text-slate-500">tahap selesai</span></span>
+          {overdue > 0 && <span className="rounded-2xl bg-rose-50 px-4 py-2 text-center"><span className="block text-xl font-semibold text-rose-700">{overdue}</span><span className="block text-xs text-slate-500">overdue</span></span>}
         </div>
       </div>
 
-      {/* ===================================================
-          PROGRESS BAR
-      ==================================================== */}
-      <div>
-        <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-          <div
-            className="h-full rounded-full bg-blue-600 transition-all duration-500"
-            style={{
-              width: `${progress}%`,
-            }}
-          />
-        </div>
-
-        <div className="mt-1.5 flex items-center justify-between gap-3 text-[9px] text-slate-400">
-          <span>
-            {completedCount} tahapan selesai
-          </span>
-
-          <span className="text-right">
-            Dari {stages.length} tahapan
-          </span>
-        </div>
+      <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+        <div className="h-full rounded-full bg-blue-600 transition-all duration-500" style={{ width: `${progress}%` }} />
       </div>
 
-      {/* ===================================================
-          STATE
-      ==================================================== */}
-      {stagesQuery.isLoading && (
-        <LoadingState
-          label="Memuat tahapan program..."
-        />
+      <div className="inline-flex rounded-2xl bg-[#eef3fb] p-1.5" role="group" aria-label="Saring tahapan">
+        {([['ALL', 'Semua'], ['TODO', 'Belum selesai'], ['DONE', 'Selesai']] as const).map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}
+            className={`rounded-xl px-4 py-2 text-sm transition ${filter === value ? 'bg-[#0b2447] font-semibold text-white' : 'font-medium text-slate-600 hover:bg-white'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {stagesQuery.isLoading && <LoadingState label="Memuat tahapan program..." />}
+      {stagesQuery.isError && <ErrorState error={stagesQuery.error} onRetry={() => stagesQuery.refetch()} />}
+
+      {!stagesQuery.isLoading && !stagesQuery.isError && (
+        stages.length === 0 ? (
+          <p className="rounded-3xl bg-[#eef3fb] px-5 py-10 text-center text-[15px] text-slate-500">Belum ada tahapan untuk program ini.</p>
+        ) : shown.length === 0 ? (
+          <p className="rounded-3xl bg-[#eef3fb] px-5 py-8 text-center text-[15px] text-slate-500">Tidak ada tahapan pada filter ini.</p>
+        ) : (
+          <ol className="rounded-[28px] bg-[#eef3fb] p-4 sm:p-5">
+            {shown.map(({ stage }, index) => (
+              <StageRow key={stage.schedule_id} stage={stage} today={today} isLast={index === shown.length - 1} />
+            ))}
+          </ol>
+        )
       )}
-
-      {stagesQuery.isError && (
-        <ErrorState
-          error={stagesQuery.error}
-          onRetry={() =>
-            stagesQuery.refetch()
-          }
-        />
-      )}
-
-      {/* ===================================================
-          TIMELINE 2 KOLOM
-      ==================================================== */}
-      {!stagesQuery.isLoading &&
-        !stagesQuery.isError && (
-          <>
-            {stages.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-5 py-10 text-center">
-                <p className="text-sm font-bold text-slate-700">
-                  Belum ada tahapan program
-                </p>
-
-                <p className="mt-1 text-xs text-slate-400">
-                  Data tahapan belum tersedia
-                  untuk program ini.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
-
-                {/* KOLOM KIRI */}
-                <div className="space-y-4">
-                  {stageColumns[0].map(
-                    (stage, index) => (
-                      <TimelineItem
-                        key={
-                          stage.schedule_id
-                        }
-                        stage={
-                          stage
-                        }
-                        today={
-                          today
-                        }
-                        isLast={
-                          index ===
-                          stageColumns[0]
-                            .length -
-                            1
-                        }
-                      />
-                    ),
-                  )}
-                </div>
-
-                {/* KOLOM KANAN */}
-                <div className="space-y-4">
-                  {stageColumns[1].map(
-                    (stage, index) => (
-                      <TimelineItem
-                        key={
-                          stage.schedule_id
-                        }
-                        stage={
-                          stage
-                        }
-                        today={
-                          today
-                        }
-                        isLast={
-                          index ===
-                          stageColumns[1]
-                            .length -
-                            1
-                        }
-                      />
-                    ),
-                  )}
-                </div>
-
-              </div>
-            )}
-          </>
-        )}
     </div>
   );
 };
-
-export default ProgramTimelineTab;

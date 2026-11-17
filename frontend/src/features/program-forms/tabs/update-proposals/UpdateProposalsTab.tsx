@@ -215,7 +215,7 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify; programId?: string }
 
   return (
     <>
-      <div className="admin-program-form w-full max-w-none space-y-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <div className="admin-program-form w-full max-w-none space-y-6 panel p-5 sm:p-6">
         {/* Header utama — hanya muncul setelah program/proposal dipilih */}
         {hasSelectedTarget && (
           <div className="flex flex-col gap-4 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -470,7 +470,7 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify; programId?: string }
                           {proposal.judul_proposal}
                         </div>
 
-                        <div className="mt-1 text-[11px] text-slate-500">
+                        <div className="mt-1 text-xs text-slate-500">
                           {proposal.direktorat}
                         </div>
                       </div>

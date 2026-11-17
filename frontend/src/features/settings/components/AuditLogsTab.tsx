@@ -63,7 +63,7 @@ export const AuditLogsTab: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Filter Bar */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+      <div className="panel p-5 space-y-3">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
           <Filter className="h-4 w-4 text-brand-600" />
           <span>Filter Audit Log</span>
@@ -71,7 +71,7 @@ export const AuditLogsTab: React.FC = () => {
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Aksi</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Aksi</label>
             <input
               type="text"
               placeholder="Contoh: org.user.create"
@@ -85,7 +85,7 @@ export const AuditLogsTab: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
               Tipe Entitas
             </label>
             <select
@@ -106,7 +106,7 @@ export const AuditLogsTab: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Dari Tanggal</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Dari Tanggal</label>
             <input
               type="date"
               value={fromDate}
@@ -119,7 +119,7 @@ export const AuditLogsTab: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">Sampai Tanggal</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Sampai Tanggal</label>
             <div className="flex items-center gap-2">
               <input
                 type="date"
@@ -146,7 +146,7 @@ export const AuditLogsTab: React.FC = () => {
       </div>
 
       {/* Logs Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden panel">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700">
             <thead className="border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-500">
@@ -180,7 +180,7 @@ export const AuditLogsTab: React.FC = () => {
                   return (
                     <React.Fragment key={log.id}>
                       <tr className="hover:bg-slate-50/60 transition-colors">
-                        <td className="px-4 py-3 font-mono text-[11px] text-slate-600">
+                        <td className="px-4 py-3 font-mono text-xs text-slate-600">
                           {formatDate(log.created_at)}
                         </td>
                         <td className="px-4 py-3">
@@ -194,7 +194,7 @@ export const AuditLogsTab: React.FC = () => {
                           )}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
                             {log.action}
                           </span>
                         </td>
@@ -226,7 +226,7 @@ export const AuditLogsTab: React.FC = () => {
                       {isExpanded && hasMeta && (
                         <tr className="bg-slate-50/80">
                           <td colSpan={6} className="px-6 py-3 border-t border-slate-100">
-                            <div className="rounded-xl border border-slate-200 bg-white p-3 font-mono text-[11px] text-slate-700 overflow-x-auto">
+                            <div className="rounded-xl border border-slate-200 bg-white p-3 font-mono text-xs text-slate-700 overflow-x-auto">
                               <pre>{JSON.stringify(log.metadata, null, 2)}</pre>
                             </div>
                           </td>

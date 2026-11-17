@@ -5,8 +5,16 @@ import type { HomeActivityItem } from '../../../types/home';
 import { relativeTime } from '../lib/homeFormat';
 import { HomeSection } from './HomeSection';
 
+const initials = (name?: string) => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
+
+const avatar = (item: HomeActivityItem) => (
+  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d8e7fd] text-xs font-semibold text-[#0b2447]" aria-hidden>
+    {initials(item.actor?.name)}
+  </span>
+);
+
 const ActivityText: React.FC<{ item: HomeActivityItem }> = ({ item }) => (
-  <span className="min-w-0 flex-1 text-slate-700">
+  <span className="min-w-0 flex-1 pt-1 leading-relaxed text-slate-700">
     {item.actor && <span className="font-semibold text-slate-900">{item.actor.name} </span>}
     {item.summary}
   </span>
@@ -25,27 +33,29 @@ export const ActivityFeed: React.FC<{
     ) : error && !items ? (
       <ErrorState error={error} onRetry={onRetry} />
     ) : !items || items.length === 0 ? (
-      <p className="py-6 text-center text-sm text-slate-500">Belum ada aktivitas di tim dan program Anda.</p>
+      <p className="rounded-2xl bg-white/60 px-4 py-8 text-center text-[15px] text-slate-500">Belum ada aktivitas di tim dan program Anda.</p>
     ) : (
-      <ul>
+      <ul className="space-y-2">
         {items.map((item) => {
           const time = (
-            <time dateTime={item.created_at} title={new Date(item.created_at).toLocaleString('id-ID')} className="shrink-0 text-xs text-slate-500">
+            <time dateTime={item.created_at} title={new Date(item.created_at).toLocaleString('id-ID')} className="shrink-0 pt-1.5 text-sm text-slate-400">
               {relativeTime(item.created_at)}
             </time>
           );
           return (
-            <li key={item.id} className="border-b border-slate-100 last:border-b-0">
+            <li key={item.id}>
               {item.link ? (
                 <Link
                   to={item.link}
-                  className="-mx-2 flex items-start gap-3 rounded-lg px-2 py-2.5 text-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="flex items-start gap-3 rounded-2xl bg-white px-4 py-3 text-[15px] transition hover:shadow-md hover:shadow-blue-200/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
                 >
+                  {avatar(item)}
                   <ActivityText item={item} />
                   {time}
                 </Link>
               ) : (
-                <div className="flex items-start gap-3 py-2.5 text-sm">
+                <div className="flex items-start gap-3 rounded-2xl bg-white px-4 py-3 text-[15px]">
+                  {avatar(item)}
                   <ActivityText item={item} />
                   {time}
                 </div>

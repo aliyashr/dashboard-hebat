@@ -50,7 +50,7 @@ export const TimelineStageItem: React.FC<{ stage: ProgramStage; today: string }>
   return (
     <div className="relative group">
       <div
-        className={`absolute -left-[27px] top-1 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${dotClass(status)}`}
+        className={`absolute -left-[27px] top-1 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${dotClass(status)}`}
       >
         {status.isCompleted ? '✓' : stage.stage_no}
       </div>
@@ -61,12 +61,12 @@ export const TimelineStageItem: React.FC<{ stage: ProgramStage; today: string }>
             <span className="min-w-0 break-words text-xs font-bold text-slate-900">
               Tahap {stage.stage_no}: {stage.stage_name}
             </span>
-            <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{stage.category}</span>
+            <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{stage.category}</span>
             {stage.is_custom && (
-              <span className="shrink-0 rounded bg-purple-100 px-2 py-0.5 text-[10px] font-extrabold text-purple-700">Tahap Tambahan</span>
+              <span className="shrink-0 rounded bg-purple-100 px-2 py-0.5 text-xs font-extrabold text-purple-700">Tahap Tambahan</span>
             )}
           </div>
-          <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${badgeClass}`}>{badgeLabel}</span>
+          <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${badgeClass}`}>{badgeLabel}</span>
         </div>
 
         <div className="mt-2.5 pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">

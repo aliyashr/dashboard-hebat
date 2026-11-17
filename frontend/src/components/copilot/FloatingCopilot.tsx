@@ -124,7 +124,7 @@ export const FloatingCopilot: React.FC = () => {
       </button>
 
       {/* Subheader */}
-      <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-5 mb-2.5 px-1">
+      <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mt-5 mb-2.5 px-1">
         RIWAYAT SESI OBROLAN
       </div>
 
@@ -188,7 +188,7 @@ export const FloatingCopilot: React.FC = () => {
           <button
             type="button"
             onClick={clearChat}
-            className="w-full flex items-center justify-center gap-1.5 rounded-xl py-2 px-3 text-[11px] text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+            className="w-full flex items-center justify-center gap-1.5 rounded-xl py-2 px-3 text-xs text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
           >
             <RotateCcw className="h-3 w-3" />
             <span>Hapus Semua Riwayat</span>
@@ -202,7 +202,7 @@ export const FloatingCopilot: React.FC = () => {
     <>
       {/* 1. Floating Action Button (FAB) dengan Logo ASRI saat ditutup */}
       {!isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 font-sans">
+        <div className="asri-offset fixed bottom-6 right-6 z-50 font-sans">
           <button
             type="button"
             onClick={toggleOpen}
@@ -228,7 +228,7 @@ export const FloatingCopilot: React.FC = () => {
           className={`font-sans transition-all duration-300 ease-in-out ${
             isDocked
               ? 'copilot-docked-panel fixed inset-0 md:inset-auto md:top-0 md:right-0 md:bottom-0 z-50 flex items-stretch h-dvh'
-              : 'copilot-floating-panel fixed bottom-6 right-6 z-50 flex items-end gap-3 pointer-events-auto'
+              : 'copilot-floating-panel asri-offset fixed bottom-6 right-6 z-50 flex items-end gap-3 pointer-events-auto'
           }`}
           style={{
             width: isDesktop
@@ -257,7 +257,7 @@ export const FloatingCopilot: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-xs font-bold text-gray-800 block">Riwayat Sesi</span>
-                    <span className="text-[10px] text-gray-400">Arsip percakapan ASRI</span>
+                    <span className="text-xs text-gray-400">Arsip percakapan ASRI</span>
                   </div>
                 </div>
                 <button
@@ -320,12 +320,12 @@ export const FloatingCopilot: React.FC = () => {
                 <div className="ml-1 min-w-0">
                   <div className="flex items-center gap-1.5">
                     <h3 className="text-xs font-bold tracking-tight text-white sm:text-sm">ASRI</h3>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/15 px-2 py-0.5 text-xs font-semibold text-white">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>
                       Online
                     </span>
                   </div>
-                  <p className="truncate text-[11px] leading-tight text-blue-100">
+                  <p className="truncate text-xs leading-tight text-blue-100">
                     Asisten Riset Indonesia · Ditjen Risbang
                   </p>
                 </div>
@@ -410,7 +410,7 @@ export const FloatingCopilot: React.FC = () => {
                             <div className="rounded-3xl rounded-tr-xs bg-blue-600 text-white px-5 py-3 text-xs sm:text-sm font-medium shadow-xs max-w-[80%] leading-relaxed">
                               <p className="whitespace-pre-line">{msg.text}</p>
                             </div>
-                            <span className="mt-1 mr-1 block text-[11px] text-gray-400 font-normal">
+                            <span className="mt-1 mr-1 block text-xs text-gray-400 font-normal">
                               {msg.timestamp}
                             </span>
                           </div>
@@ -482,7 +482,7 @@ export const FloatingCopilot: React.FC = () => {
                   </button>
                 </div>
 
-                <p className="text-[11px] text-gray-400 text-center mt-2 font-normal">
+                <p className="text-xs text-gray-400 text-center mt-2 font-normal">
                   ASRI dapat keliru. Periksa kembali data yang penting.
                 </p>
               </div>

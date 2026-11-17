@@ -27,7 +27,7 @@ export const ProposalProgressRow: React.FC<{
     <td className="p-3 font-normal text-slate-900 max-w-xs">{prop.judul_proposal}</td>
     <td className="p-3 text-slate-700">
       <div className="font-semibold">{prop.peneliti_ketua}</div>
-      <div className="text-[11px] text-slate-500">{prop.perguruan_tinggi}</div>
+      <div className="text-xs text-slate-500">{prop.perguruan_tinggi}</div>
     </td>
     <td className="p-3 font-bold text-slate-800 whitespace-nowrap">{formatRupiah(prop.dana_disetujui)}</td>
     <td className="p-3">

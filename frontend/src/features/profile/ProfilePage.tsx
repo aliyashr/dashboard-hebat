@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { useAccess } from '../../hooks/useAccess';
-import { accessRoleLabel } from '../../components/layout/AppSidebar';
+import { accessRoleLabel } from '../../components/layout/AppTopNav';
 import { useChangeMyPassword, useUpdateMyProfile } from '../../hooks/queries/profile';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -109,7 +109,7 @@ export const ProfilePage: React.FC = () => {
     >
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Card 1: Data Diri & Ubah Nama */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <section className="panel p-7 space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <User className="h-5 w-5 text-brand-600" />
             <h2 className="text-base font-bold text-slate-900">Informasi Akun & Data Diri</h2>
@@ -148,7 +148,7 @@ export const ProfilePage: React.FC = () => {
                 value={access?.user.email ?? ''}
                 className="bg-slate-50 text-slate-500 font-mono text-xs"
               />
-              <p className="mt-1 text-[11px] text-slate-400">Email akun dikelola oleh administrator.</p>
+              <p className="mt-1 text-xs text-slate-400">Email akun dikelola oleh administrator.</p>
             </div>
 
             <div>
@@ -180,7 +180,7 @@ export const ProfilePage: React.FC = () => {
         </section>
 
         {/* Card 2: Ubah Kata Sandi */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <section className="panel p-7 space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Lock className="h-5 w-5 text-brand-600" />
             <h2 className="text-base font-bold text-slate-900">Ubah Kata Sandi</h2>
@@ -262,7 +262,7 @@ export const ProfilePage: React.FC = () => {
         </section>
 
         {/* Card 3: Tim & Unit Saya (Read-only) */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="panel p-7">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h2 className="text-base font-bold text-slate-900">Tim & Unit Saya</h2>
@@ -298,7 +298,7 @@ export const ProfilePage: React.FC = () => {
         </section>
 
         {/* Card 4: Izin Program Saya (Read-only) */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="panel p-7">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h2 className="text-base font-bold text-slate-900">Izin Program Saya</h2>

@@ -181,7 +181,7 @@ export const OrgStructureTab: React.FC = () => {
       {/* Main Two-Pane Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Pane: Pohon Unit Organisasi */}
-        <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col h-[760px]">
+        <div className="lg:col-span-5 panel p-6 flex flex-col h-[760px]">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-900">Struktur Organisasi</h2>
@@ -212,7 +212,7 @@ export const OrgStructureTab: React.FC = () => {
               />
               <span>Tampilkan unit nonaktif</span>
             </label>
-            <span className="text-slate-400 font-mono text-[11px]">
+            <span className="text-slate-400 font-mono text-xs">
               {flatUnits.length} total unit
             </span>
           </div>
@@ -280,7 +280,7 @@ export const OrgStructureTab: React.FC = () => {
         </div>
 
         {/* Right Pane: Keanggotaan Unit */}
-        <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col h-[760px]">
+        <div className="lg:col-span-7 panel p-6 flex flex-col h-[760px]">
           {selectedUnit ? (
             <>
               {/* Unit Header Detail */}
@@ -402,7 +402,7 @@ export const OrgStructureTab: React.FC = () => {
                                 {m.other_units.map((ou) => (
                                   <span
                                     key={ou.unit_id}
-                                    className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600"
+                                    className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600"
                                     title={`Peran: ${ou.role}`}
                                   >
                                     {ou.name}
@@ -670,18 +670,18 @@ const TreeNodeItem: React.FC<{
 
           <span className="truncate text-xs">{node.name}</span>
 
-          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.2 text-[10px] font-semibold text-slate-500">
+          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.2 text-xs font-semibold text-slate-500">
             {node.type}
           </span>
 
           {node.direktorat_code && (
-            <span className="shrink-0 rounded bg-blue-50 px-1.5 py-0.2 text-[10px] font-bold text-blue-700">
+            <span className="shrink-0 rounded bg-blue-50 px-1.5 py-0.2 text-xs font-bold text-blue-700">
               {node.direktorat_code}
             </span>
           )}
 
           {!node.is_active && (
-            <span className="shrink-0 rounded bg-red-50 px-1 py-0.2 text-[9px] font-bold text-red-600">
+            <span className="shrink-0 rounded bg-red-50 px-1 py-0.2 text-xs font-bold text-red-600">
               Nonaktif
             </span>
           )}
@@ -965,7 +965,7 @@ const EditUnitModal: React.FC<{
               ))}
             </select>
             {unit.direktorat_code && (
-              <p className="mt-1 text-[11px] text-amber-600">
+              <p className="mt-1 text-xs text-amber-600">
                 Tipe unit pemilik program direktorat tidak dapat diubah.
               </p>
             )}
@@ -1179,7 +1179,7 @@ const AddMemberModal: React.FC<{
               ))}
             </select>
             {!rolesForUnit(unit.type).includes('PIMPINAN') && (
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 text-xs text-slate-500">
                 Peran Pimpinan hanya untuk Ditjen, Direktorat, Sekretariat, dan Bagian. Untuk unit ini gunakan Koordinator.
               </p>
             )}

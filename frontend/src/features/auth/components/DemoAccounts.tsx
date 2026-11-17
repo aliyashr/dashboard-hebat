@@ -20,7 +20,7 @@ export const DemoAccounts: React.FC<{ onPick: (email: string, password: string) 
           className="p-2.5 text-left rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 transition-colors group"
         >
           <div className="font-semibold text-slate-800 group-hover:text-blue-700">{acc.label}</div>
-          <div className="text-[11px] text-slate-500 font-sans mt-0.5 truncate">{acc.email}</div>
+          <div className="text-xs text-slate-500 font-sans mt-0.5 truncate">{acc.email}</div>
         </button>
       ))}
     </div>

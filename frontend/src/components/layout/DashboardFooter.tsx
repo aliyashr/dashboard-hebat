@@ -41,7 +41,7 @@ export const DashboardFooter: React.FC<{ compact?: boolean }> = ({ compact = fal
         <p className={`${compact ? 'text-sm sm:text-base' : 'text-xl sm:text-2xl'} font-bold text-white text-balance`}>
           Kementerian Pendidikan Tinggi, <br />
           Sains dan Teknologi</p>
-        <p className={`${compact ? 'mt-1 text-[11px] sm:text-xs' : 'mt-2 text-xs sm:text-sm'} text-slate-400 text-balance`}>
+        <p className={`${compact ? 'mt-1 text-xs sm:text-xs' : 'mt-2 text-xs sm:text-sm'} text-slate-400 text-balance`}>
           Gedung D Lantai 3, Jl. Pintu Satu Senayan, Gelora,<br />
           Kecamatan Tanah Abang, Jakarta Pusat, Gedung D, Lantai 3
         </p>

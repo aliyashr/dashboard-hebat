@@ -88,7 +88,7 @@ export const AppSettingsTab: React.FC = () => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
+      <form onSubmit={handleSubmit} className="panel p-7 space-y-6">
         <div className="border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2">
             <Sliders className="h-5 w-5 text-brand-600" />
@@ -110,7 +110,7 @@ export const AppSettingsTab: React.FC = () => {
             onChange={(e) => setAppName(e.target.value)}
             placeholder="Risbang Workspace"
           />
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs text-slate-400">
             Tampil pada judul navigasi dan laporan sistem monitoring.
           </p>
         </div>
@@ -136,7 +136,7 @@ export const AppSettingsTab: React.FC = () => {
             />
             <span className="text-xs text-slate-500">hari tanpa perubahan status</span>
           </div>
-          <p className="text-[11px] text-slate-400 leading-relaxed">
+          <p className="text-xs text-slate-400 leading-relaxed">
             Proposal yang bertahan di satu tahapan melebihi ambang ini akan ditandai dengan badge "Perlu
             Pindah Tahap" di Ruang Kerja Tim & Update Program.
           </p>
@@ -163,7 +163,7 @@ export const AppSettingsTab: React.FC = () => {
             />
             <span className="text-xs text-slate-500">hari tanpa pembaruan penyaluran</span>
           </div>
-          <p className="text-[11px] text-slate-400 leading-relaxed">
+          <p className="text-xs text-slate-400 leading-relaxed">
             Pencairan yang belum tersalurkan melebihi batas ini akan memicu peringatan antrean tertahan.
           </p>
         </div>

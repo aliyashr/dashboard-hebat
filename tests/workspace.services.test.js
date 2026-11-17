@@ -1,5 +1,5 @@
 jest.mock('../backend/src/config/prisma', () => ({
-  orgUnit: { findFirst: jest.fn(), findUnique: jest.fn() },
+  orgUnit: { findFirst: jest.fn(), findUnique: jest.fn(), findMany: jest.fn() },
   unitMembership: { findMany: jest.fn() },
   workTask: { findFirst: jest.fn(), findMany: jest.fn(), count: jest.fn(), aggregate: jest.fn(), create: jest.fn(), update: jest.fn() },
   workTaskSupporter: { deleteMany: jest.fn() },
@@ -34,6 +34,20 @@ beforeEach(() => {
 });
 
 describe('aturan Kerja Tim', () => {
+  it('header unit: koordinator & jumlah anggota dari keanggotaan, subdivisi dari unit anak', async () => {
+    prisma.orgUnit.findFirst.mockResolvedValue({ ...unit, name: 'Tim', code: 'tim', type: 'TIM', parentId: null, parent: null });
+    prisma.workTask.findMany.mockResolvedValue([]);
+    prisma.orgUnit.findMany.mockResolvedValue([{ id: 'sub-1', name: 'Subbagian A' }]);
+    prisma.unitMembership.findMany.mockResolvedValue([
+      { role: 'KOORDINATOR', user: { id: 'k1', name: 'Koordinator' } },
+      { role: 'ANGGOTA', user: { id: 'a1', name: 'Anggota' } },
+    ]);
+    const header = await service.getUnitHeader('unit-1', memberAccess());
+    expect(header.coordinators).toEqual([{ id: 'k1', name: 'Koordinator' }]);
+    expect(header.member_count).toBe(2);
+    expect(header.subdivisions).toEqual([{ id: 'sub-1', name: 'Subbagian A' }]);
+  });
+
   it('menghitung periode minggu dan bulan sesuai tanggal Jakarta dan mengembalikan meta', async () => {
     prisma.workTask.findMany.mockResolvedValue([]);
     prisma.workTask.count.mockResolvedValue(0);

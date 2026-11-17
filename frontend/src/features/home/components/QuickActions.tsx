@@ -53,22 +53,22 @@ export const QuickActions: React.FC = () => {
   const actions = useQuickActions();
   if (actions.length === 0) return null;
   return (
-    <section aria-labelledby="home-quick" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 id="home-quick" className="mb-3 text-base font-bold text-slate-900">Akses cepat</h2>
-      <div className="flex flex-wrap gap-2">
+    <section aria-labelledby="home-quick" className="rounded-[32px] bg-gradient-to-br from-[#d8e7fd] to-[#eef3fb] p-5 sm:p-7">
+      <h2 id="home-quick" className="mb-4 text-2xl font-semibold tracking-tight text-[#0b2447]">Akses cepat</h2>
+      <div className="flex flex-wrap gap-3">
         {actions.map((action) => {
           const Icon = action.icon;
           return (
             <Link
               key={action.id}
               to={action.to}
-              className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              className={`inline-flex min-h-12 items-center gap-2.5 rounded-full px-5 py-2.5 text-[15px] font-semibold shadow-sm transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${
                 action.primary
-                  ? 'bg-blue-700 text-white hover:bg-blue-800'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  ? 'bg-[#0b2447] text-white hover:bg-blue-800'
+                  : 'bg-white text-[#0b2447] hover:shadow-md hover:shadow-blue-200/60'
               }`}
             >
-              <Icon className="h-4 w-4" aria-hidden />
+              <Icon className="h-[18px] w-[18px]" aria-hidden />
               {action.label}
             </Link>
           );

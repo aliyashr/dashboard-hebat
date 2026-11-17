@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { Chart, LineController, LineElement, PointElement, CategoryScale, LinearScale, Legend, Tooltip } from 'chart.js';
+import { Chart, LineController, LineElement, PointElement, CategoryScale, LinearScale, Legend, Tooltip, Filler } from 'chart.js';
 import type { MonitoringTrendPoint } from '../../../types/monitoring';
 
-Chart.register(LineController, LineElement, PointElement, CategoryScale, LinearScale, Legend, Tooltip);
+Chart.register(LineController, LineElement, PointElement, CategoryScale, LinearScale, Legend, Tooltip, Filler);
 
 export const MonitoringTrend: React.FC<{ points: MonitoringTrendPoint[] }> = ({ points }) => {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -11,10 +11,10 @@ export const MonitoringTrend: React.FC<{ points: MonitoringTrendPoint[] }> = ({ 
     const chart = new Chart(ref.current, {
       type: 'line',
       data: { labels: points.map((p) => new Date(`${p.week_start}T00:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' })), datasets: [
-        { label: 'Selesai', data: points.map((p) => p.done), borderColor: '#2557ce', backgroundColor: '#2557ce', tension: 0.2 },
-        { label: 'Selesai terlambat', data: points.map((p) => p.late), borderColor: '#dc2626', backgroundColor: '#dc2626', tension: 0.2 },
+        { label: 'Selesai', data: points.map((p) => p.done), borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.12)', fill: true, tension: 0.35, pointRadius: 4, pointBackgroundColor: '#3b82f6' },
+        { label: 'Selesai terlambat', data: points.map((p) => p.late), borderColor: '#f43f5e', backgroundColor: '#f43f5e', tension: 0.35, pointRadius: 4 },
       ] },
-      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } }, plugins: { legend: { position: 'bottom' } } },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0, color: '#64748b' }, grid: { color: '#eef2f7' }, border: { display: false } }, x: { grid: { display: false }, ticks: { color: '#64748b' }, border: { display: false } } }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, color: '#334155' } } } },
     });
     return () => chart.destroy();
   }, [points]);

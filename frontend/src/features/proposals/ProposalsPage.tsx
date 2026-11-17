@@ -123,7 +123,7 @@ export const ProposalsPage: React.FC = () => {
         </div>
 
         {/* 2. Direktori proposal */}
-        <section id="proposal-directory" className="mt-4 scroll-mt-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
+        <section id="proposal-directory" className="mt-6 scroll-mt-4 soft-panel p-4 sm:p-7">
 
           <ProposalFilters
             value={filters}

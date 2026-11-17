@@ -1,80 +1,40 @@
 import React from 'react';
 import { Trash2 } from 'lucide-react';
-import { formatIndoDate } from '../../../../lib/format';
 import type { FormStage } from './programDraft';
 
-const getCategoryBadgeClass = (_category: string) => 'bg-slate-100 text-slate-600';
-
-/** Kartu satu tahapan pada formulir buat program: nama, kategori, target tanggal. */
+/** Baris satu tahapan pada formulir buat program: nomor, nama, kategori, dan tanggal target. */
 export const StageTargetCard: React.FC<{
   stage: FormStage;
   number: number;
   onDateChange: (date: string) => void;
   onRemove: () => void;
 }> = ({ stage: stg, number, onDateChange, onRemove }) => (
-  <div
-    className={`p-4 rounded-xl border flex flex-col justify-between gap-3.5 transition shadow-2xs ${
-      stg.isCustom
-        ? 'bg-purple-50/30 border-purple-200'
-        : 'bg-white border-slate-200/80 hover:border-blue-200'
-    }`}
-  >
-    {/* Header row: Number + Title + Category Badge */}
-    <div className="flex items-start justify-between gap-2.5">
-      <div className="flex items-center gap-2.5 min-w-0">
-        <span
-          className={`h-6 w-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
-            stg.isCustom ? 'bg-purple-600 text-white' : 'bg-blue-100 text-blue-700'
-          }`}
-        >
-          {number}
-        </span>
-        <span className="text-xs sm:text-sm font-bold text-slate-800 line-clamp-1" title={stg.name}>
-          {stg.name}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-1.5 shrink-0">
-        {stg.isCustom && (
-          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
-            Kustom
-          </span>
-        )}
-        <span
-          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${getCategoryBadgeClass(
-            stg.category,
-          )}`}
-        >
-          {stg.category}
-        </span>
-        {stg.isCustom && (
-          <button
-            type="button"
-            onClick={onRemove}
-            title="Hapus tahapan kustom ini"
-            className="h-6 w-6 rounded hover:bg-red-50 text-red-600 flex items-center justify-center transition cursor-pointer"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        )}
-      </div>
-    </div>
-
-    {/* Bottom row: Target Date display + Date Input */}
-    <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100/80">
-      <div className="text-xs text-slate-400">
-        Target:{' '}
-        <span className="font-bold text-slate-700 ml-1">
-          {formatIndoDate(stg.targetDate)}
-        </span>
-      </div>
+  <li className={`flex flex-col gap-3 rounded-2xl px-4 py-3 sm:flex-row sm:items-center ${stg.isCustom ? 'bg-violet-50' : 'bg-white'}`}>
+    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${stg.isCustom ? 'bg-violet-500 text-white' : 'bg-[#eef3fb] text-[#0b2447]'}`}>
+      {number}
+    </span>
+    <span className="min-w-0 flex-1">
+      <span className="block text-[15px] font-medium leading-snug text-slate-900">{stg.name}</span>
+      <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+        {stg.category}
+        {stg.isCustom && <span className="rounded-full bg-violet-100 px-2 py-0.5 font-semibold text-violet-700">Kustom</span>}
+      </span>
+    </span>
+    <span className="flex items-center gap-2">
+      <label className="sr-only" htmlFor={`target-${stg.key}`}>Target {stg.name}</label>
       <input
+        id={`target-${stg.key}`}
         type="date"
         required
         value={stg.targetDate}
         onChange={(e) => onDateChange(e.target.value)}
-        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-2xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+        className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-100"
       />
-    </div>
-  </div>
+      {stg.isCustom && (
+        <button type="button" onClick={onRemove} aria-label={`Hapus tahapan kustom ${stg.name}`} className="flex h-9 w-9 items-center justify-center rounded-full text-rose-600 transition hover:bg-rose-50">
+          <Trash2 className="h-4 w-4" />
+        </button>
+      )}
+    </span>
+  </li>
 );

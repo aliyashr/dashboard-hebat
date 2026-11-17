@@ -27,7 +27,7 @@ export const TopicChips: React.FC<{
       >
         <span>Semua Bidang</span>
         <span
-          className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+          className={`ml-2 rounded-full px-2 py-0.5 text-xs font-bold ${
             !selected
               ? 'bg-amber-400 text-slate-900'
               : 'bg-blue-50 text-blue-700'
@@ -53,7 +53,7 @@ export const TopicChips: React.FC<{
           >
             <span>{tag}</span>
             <span
-              className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+              className={`ml-2 rounded-full px-2 py-0.5 text-xs font-bold ${
                 isSelected
                   ? 'bg-amber-400 text-slate-900'
                   : 'bg-blue-50 text-blue-700'

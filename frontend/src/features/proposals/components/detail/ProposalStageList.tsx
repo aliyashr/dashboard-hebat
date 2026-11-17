@@ -20,12 +20,12 @@ const StageRow: React.FC<{ stage: Stage; index: number }> = ({ stage: stg, index
   return (
     <div className={`p-4 rounded-xl border flex items-start justify-between gap-3 ${rowClass}`}>
       <div className="flex items-center gap-2">
-        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${dotClass}`}>
+        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${dotClass}`}>
           {done ? '✓' : index + 1}
         </span>
         <span className="font-semibold leading-relaxed text-xs">{stg.nama_tahap}</span>
       </div>
-      <span title={statusLabel} className="block min-w-0 max-w-[45%] truncate whitespace-nowrap text-right text-[11px] font-bold leading-relaxed sm:max-w-[55%]">
+      <span title={statusLabel} className="block min-w-0 max-w-[45%] truncate whitespace-nowrap text-right text-xs font-bold leading-relaxed sm:max-w-[55%]">
         {statusLabel}
         {stg.actual_end ? ` • ${formatIndoDate(stg.actual_end)}` : ''}
       </span>

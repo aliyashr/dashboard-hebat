@@ -26,7 +26,7 @@ export const ProposalStageForm: React.FC<ProposalStageFormProps> = ({
       value={stageId ?? ''}
       disabled={disabled}
       onChange={(event) => onChange(proposalId, Number(event.target.value))}
-      className="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+      className="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
     >
       {!stageId && <option value="">-</option>}
       <StageOptions stages={stages} />

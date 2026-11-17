@@ -2,7 +2,7 @@
 // PROPS FINAL (Tahap 0): jangan diubah tanpa koordinasi. Isi tampilan boleh diubah Jalur B.
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ClipboardList } from 'lucide-react';
+import { ArrowRight, ClipboardList } from 'lucide-react';
 import { useAccess } from '../../../hooks/useAccess';
 import { useProgramQueueSummary } from '../../../hooks/queries/programQueue';
 import type { Direktorat } from '../../../types/access';
@@ -26,6 +26,15 @@ export interface ProgramQueueCardsProps {
 
 const NAMES: Record<Direktorat, string> = { DPPM: 'DPPM', DHK: 'DHK', DBTPP: 'DBTPP' };
 
+/** Satu angka berlabel. Nilai null = kelompok tanpa izin (tidak ditampilkan, bukan nol). */
+const Metric: React.FC<{ value: number | null; label: string; tone: string }> = ({ value, label, tone }) =>
+  value === null ? null : (
+    <span className={`flex min-w-0 flex-col rounded-2xl px-3 py-2.5 ${value > 0 ? tone : 'bg-slate-50 text-slate-400'}`}>
+      <span className="text-xl font-semibold tabular-nums leading-tight">{value}</span>
+      <span className="text-xs font-medium leading-snug">{label}</span>
+    </span>
+  );
+
 /**
  * Kartu "Update Program <Direktorat>" — hanya untuk direktorat tempat pengguna punya permission program.
  * Kelompok tanpa permission tidak menampilkan hitungan; null tidak dianggap nol.
@@ -40,29 +49,37 @@ export const ProgramQueueCards: React.FC<ProgramQueueCardsProps> = ({ items, per
 
   return (
     <div className={className}>
-      {items === undefined && query.isError && <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">Ringkasan belum dapat dimuat.<button type="button" onClick={() => void query.refetch()} className="shrink-0 font-bold underline">Coba lagi</button></div>}
-      <div className={`grid gap-3 ${variant === 'full' ? 'sm:grid-cols-2 xl:grid-cols-3' : ''}`}>
+      {items === undefined && query.isError && <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-red-50 p-3 text-sm text-red-800">Ringkasan belum dapat dimuat.<button type="button" onClick={() => void query.refetch()} className="shrink-0 font-semibold underline">Coba lagi</button></div>}
+      <div className={`grid gap-4 ${variant === 'full' ? 'sm:grid-cols-2 xl:grid-cols-3' : ''}`}>
       {direktorats.map((direktorat) => {
         const counts = summaries?.find((i) => i.direktorat === direktorat)?.counts;
-        const metrics = counts ? [
-          counts.overdue_stages !== null ? `${counts.overdue_stages} tahap overdue` : null,
-          counts.due_stages !== null ? `${counts.due_stages} jatuh tempo` : null,
-          counts.proposals_need_move !== null ? `${counts.proposals_need_move} proposal perlu pindah tahap` : null,
-          counts.pencairan_need_action !== null ? `${counts.pencairan_need_action} pencairan perlu tindak lanjut` : null,
-        ].filter(Boolean) : [];
+        const total = counts ? [counts.overdue_stages, counts.due_stages, counts.proposals_need_move, counts.pencairan_need_action].reduce<number>((sum, n) => sum + (n ?? 0), 0) : null;
         const body = (
           <>
-            <span className="flex items-center gap-2 text-base font-extrabold">
-              <ClipboardList className="h-5 w-5 shrink-0" />
-              Update Program {NAMES[direktorat]}
+            <span className="flex items-start justify-between gap-3">
+              <span className="flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0b2447] text-white"><ClipboardList className="h-5 w-5" /></span>
+                <span>
+                  <span className="block text-lg font-semibold text-[#0b2447]">Update Program {NAMES[direktorat]}</span>
+                  <span className="block text-sm text-slate-500">
+                    {counts ? (total ? `${total} hal perlu ditindaklanjuti` : 'Semua beres, tidak ada antrean') : query.isError ? 'Buka antrean untuk melihat detail' : 'Memuat ringkasan...'}
+                  </span>
+                </span>
+              </span>
+              <ArrowRight className="mt-1 h-5 w-5 shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-600" />
             </span>
-            <span className="mt-1 block text-xs text-blue-100">
-              {counts ? metrics.join(' · ') : query.isError ? 'Buka antrean untuk melihat detail' : 'Memuat ringkasan...'}
-            </span>
+            {counts && variant === 'full' && (
+              <span className="mt-4 grid grid-cols-2 gap-2">
+                <Metric value={counts.overdue_stages} label="tahap overdue" tone="bg-red-50 text-red-700" />
+                <Metric value={counts.due_stages} label="jatuh tempo" tone="bg-amber-50 text-amber-800" />
+                <Metric value={counts.proposals_need_move} label="proposal perlu pindah tahap" tone="bg-blue-50 text-blue-800" />
+                <Metric value={counts.pencairan_need_action} label="pencairan perlu tindak lanjut" tone="bg-violet-50 text-violet-800" />
+              </span>
+            )}
           </>
         );
         const cls =
-          'block rounded-2xl bg-gradient-to-r from-[#17389a] to-[#2557ce] px-5 py-4 text-left text-white shadow-sm transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400';
+          'group block rounded-[28px] bg-white p-5 text-left shadow-[0_14px_40px_-24px_rgba(30,90,230,0.35)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_44px_-20px_rgba(30,90,230,0.45)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200';
         return onSelect ? (
           <button key={direktorat} type="button" className={cls} onClick={() => onSelect(direktorat)}>
             {body}

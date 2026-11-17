@@ -19,44 +19,44 @@ export const StageTimelineSection: React.FC<{
   return (
     <div className="space-y-5">
       {/* Section Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="flex items-start gap-3">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f59e0b] text-xs font-black text-white">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0b2447] text-sm font-semibold text-white">
             2
           </span>
           <div>
-            <h4 className="text-sm font-bold text-slate-900 sm:text-base">
-              Penetapan Timeline Rancangan ({stages.length} Tahapan)
+            <h4 className="text-lg font-semibold text-[#0b2447]">
+              Jadwal tahapan ({stages.length} tahap)
             </h4>
-            <p className="mt-0.5 text-xs text-slate-400">
-              Tanggal target menjadi acuan deteksi overdue otomatis.
+            <p className="mt-0.5 text-sm text-slate-500">
+              Tanggal target sudah terisi otomatis; ubah bila perlu. Target dipakai untuk mendeteksi keterlambatan.
             </p>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start pl-11 sm:pl-0">
           <button
             type="button"
             onClick={onAddCustom}
-            className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-600 transition hover:bg-blue-100"
+            className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-50"
           >
             <PlusCircle className="h-3.5 w-3.5" />
-            Tahapan Kustom
+            Tahap kustom
           </button>
           <button
             type="button"
             onClick={onResetDefault}
-            className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+            className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            Reset Default
+            Reset jadwal
           </button>
         </div>
       </div>
 
       {/* 2-Column Grid of Stage Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      <ol className="space-y-2 rounded-[24px] bg-[#eef3fb] p-2">
         {visibleStages.map((stg, idx) => (
           <StageTargetCard
             key={stg.key}
@@ -66,14 +66,14 @@ export const StageTimelineSection: React.FC<{
             onRemove={() => onRemove(stg.key)}
           />
         ))}
-      </div>
+      </ol>
 
       {/* Expand/Collapse Button */}
       {remainingCount > 0 && (
         <button
           type="button"
           onClick={() => setShowAll((prev) => !prev)}
-          className="w-full cursor-pointer rounded-xl border border-amber-200/70 bg-[#fef9c3]/70 py-2.5 px-4 text-xs font-semibold text-amber-900 transition hover:bg-[#fef9c3] flex items-center justify-center gap-2 shadow-2xs"
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#eef3fb] px-4 py-3 text-sm font-semibold text-[#0b2447] transition hover:bg-[#e3eefd]"
         >
           <ChevronDown
             className={`h-4 w-4 transition-transform duration-200 ${
@@ -83,7 +83,7 @@ export const StageTimelineSection: React.FC<{
           <span>
             {showAll
               ? 'Tampilkan lebih sedikit'
-              : `Gulir untuk melihat ${remainingCount} tahapan lainnya`}
+              : `Tampilkan ${remainingCount} tahapan lainnya`}
           </span>
         </button>
       )}

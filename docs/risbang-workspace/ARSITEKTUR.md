@@ -590,7 +590,7 @@ Data ini dihitung ulang setiap request dari database. Perubahan izin oleh admin 
 - **Ruang Update Program untuk direktorat X** tampil jika pengguna punya minimal satu dari `PROGRAM_STAGE_UPDATE`, `PROPOSAL_STAGE_UPDATE`, atau `PENCAIRAN_UPDATE` dengan cakupan X atau semua. Setiap kelompok antrean hanya tampil untuk permission yang sesuai (5.3).
 - **Unit yang terlihat (Kerja Tim):**
   - `PIMPINAN` di unit U (hanya bila U bertipe DITJEN, DIREKTORAT, SEKRETARIAT, atau BAGIAN; selain itu ditolak di Pengaturan dan diabaikan di konteks akses): U dan seluruh turunannya, baca saja.
-  - `KOORDINATOR` atau `ANGGOTA` di U: hanya U.
+  - `KOORDINATOR` atau `ANGGOTA` di U: U, ditambah **baca saja** semua unit di bawah DIREKTORAT/SEKRETARIAT terdekat dari U (17 November 2026: anggota tim melihat to-do semua tim satu direktorat). Hak ubah (`memberUnitIds`, `editableUnitIds`) tetap hanya U.
   - Leluhur unit hanya tampil sebagai nama di breadcrumb, tanpa isi.
   - Admin sistem melihat **dan** mengubah semua unit (sebagai koordinator di semua unit). Ini menggantikan Q6.
 - **Monitoring:**
@@ -999,6 +999,7 @@ Redirect (client-side, di router):
 
 Layout:
 - `AppShell` menggantikan `DashboardLayout`. Sidebar sesuai wireframe: 5 menu utama, lalu Pengaturan dan Profil di bawah. ASRI tetap floating.
+- **17 November 2026 (desain ulang, referensi KSTI):** sidebar kiri diganti **rail ikon bulat di kanan** (`AppRail` di `components/layout/AppTopNav.tsx`; label pil biru saat hover, avatar akun di bawah berisi Profil/Keluar) dan bilah atas "Buka menu" di mobile. Logo institusi di atas konten, latar terang dengan bentuk biru lembut, kartu memakai kelas `.panel` (`index.css`). Token Tailwind: font Poppins, `text-xs` 13px dan `text-sm` 15px, sudut lebih bulat, bobot `extrabold`/`black` = 700. Tombol ASRI digeser selebar rail lewat variabel CSS `--app-rail`.
 - `DashboardLayout` dipertahankan sebagai pembungkus tipis yang merender `AppShell`, supaya halaman lama tidak perlu diubah di Tahap 0.
 - Gaya visual mengikuti token Tailwind yang sudah ada (`brand-*`, font). Wireframe bukan acuan gaya.
 

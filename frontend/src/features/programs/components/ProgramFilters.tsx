@@ -11,8 +11,8 @@ export interface ProgramFilterState {
 }
 
 const selectClass = (active: boolean) =>
-  `border text-sm rounded-xl px-3 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm ${
-    active ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-700'
+  `border text-[15px] rounded-2xl px-4 py-3 font-medium focus:outline-none focus:ring-4 focus:ring-blue-100 ${
+    active ? 'border-blue-300 bg-blue-50 text-blue-800' : 'border-transparent bg-white text-slate-700'
   }`;
 const PROGRAM_STATUS_LABELS: Record<string, string> = {
   PERUMUSAN: 'Perumusan',
@@ -57,9 +57,9 @@ export const ProgramFilters: React.FC<{
           placeholder="Cari nama program, deskripsi, direktorat..."
           value={value.search}
           onChange={(e) => onChange({ search: e.target.value })}
-          className={`w-full rounded-xl border py-2.5 pl-9 pr-4 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${value.search.trim() ? 'border-blue-500 bg-blue-50' : 'border-slate-200 bg-white'}`}
+          className={`w-full rounded-2xl border py-3 pl-10 pr-4 text-[15px] focus:outline-none focus:ring-4 focus:ring-blue-100 ${value.search.trim() ? 'border-blue-300 bg-blue-50' : 'border-transparent bg-white'}`}
         />
-        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3.5" />
+        <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
       </div>
 
       <select

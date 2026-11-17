@@ -336,9 +336,9 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
         <div className="flex items-baseline gap-1.5">
           <span className="font-bold text-[13px] text-gray-900 tracking-tight">ASRI</span>
           <span className="text-gray-400 text-xs">·</span>
-          <span className="text-[11px] text-gray-500 font-normal">Ditjen Risbang</span>
+          <span className="text-xs text-gray-500 font-normal">Ditjen Risbang</span>
         </div>
-        {timestamp && <span className="ml-auto text-[11px] text-gray-400">{timestamp}</span>}
+        {timestamp && <span className="ml-auto text-xs text-gray-400">{timestamp}</span>}
       </div>
 
       {/* ==================================================================== */}
@@ -351,7 +351,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
         {!isLoadingState && !isWelcome && (badgeLabel || data?.engine_source) && (
           <div className="flex flex-wrap items-center gap-1.5">
             {badgeLabel && (
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${badgeStyle}`}>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold border ${badgeStyle}`}>
                 <Sparkles className="h-3 w-3" />
                 {badgeLabel}
               </span>
@@ -404,7 +404,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
                 </div>
                 <div className="min-w-0 break-words">
                   <h4 className="text-xs font-bold text-gray-900 sm:text-sm">Pemantauan Program</h4>
-                  <p className="mt-1 text-[11px] leading-relaxed text-gray-500 sm:text-xs">
+                  <p className="mt-1 text-xs leading-relaxed text-gray-500 sm:text-xs">
                     Tracking progres, capaian SLA, dan realisasi anggaran 6 Program Strategis.
                   </p>
                 </div>
@@ -417,7 +417,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
                 </div>
                 <div className="min-w-0 break-words">
                   <h4 className="text-xs font-bold text-gray-900 sm:text-sm">Analisis Kendala</h4>
-                  <p className="mt-1 text-[11px] leading-relaxed text-gray-500 sm:text-xs">
+                  <p className="mt-1 text-xs leading-relaxed text-gray-500 sm:text-xs">
                     Mengidentifikasi bottleneck dan tahapan program yang mengalami keterlambatan (overdue).
                   </p>
                 </div>
@@ -430,7 +430,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
                 </div>
                 <div className="min-w-0 break-words">
                   <h4 className="text-xs font-bold text-gray-900 sm:text-sm">Konsultasi Regulasi</h4>
-                  <p className="mt-1 text-[11px] leading-relaxed text-gray-500 sm:text-xs">
+                  <p className="mt-1 text-xs leading-relaxed text-gray-500 sm:text-xs">
                     Menelaah dasar hukum, perizinan riset asing, tata kelola dana abadi, hingga pembagian royalti paten.
                   </p>
                 </div>
@@ -475,8 +475,8 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
                 ))}
                 {data.regulatory_citations.map((cite, idx) => (
                   <div key={idx} className="rounded-xl border border-white/80 bg-gradient-to-br from-[#fbbf24]/45 to-[#ffe7a9]/75 p-3 text-amber-950 shadow-sm backdrop-blur-md">
-                    <div className="font-bold text-[11px]">{cite.regulation_name} - {cite.article}</div>
-                    <p className="text-[11px] text-gray-950">{cite.relevance_summary}</p>
+                    <div className="font-bold text-xs">{cite.regulation_name} - {cite.article}</div>
+                    <p className="text-xs text-gray-950">{cite.relevance_summary}</p>
                   </div>
                 ))}
               </div>
@@ -506,7 +506,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
         {/* ================================================================== */}
         <div className="flex items-center justify-between border-t border-gray-100 pt-3 text-[12px] text-[#5F6B7A]">
           {/* Sumber Data di Kiri */}
-          <div className="flex items-center gap-1 truncate max-w-[65%] text-[11px]">
+          <div className="flex items-center gap-1 truncate max-w-[65%] text-xs">
             <span className="font-medium text-[#5F6B7A]">Sumber:</span>
             <span className="truncate text-gray-500">Database Ditjen Risbang</span>
           </div>
@@ -517,7 +517,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
               type="button"
               onClick={handleCopy}
               title={copied ? 'Tersalin!' : 'Salin jawaban'}
-              className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[#5F6B7A] hover:bg-gray-100 hover:text-[#1F2937] transition-colors"
+              className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[#5F6B7A] hover:bg-gray-100 hover:text-[#1F2937] transition-colors"
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
               <span>{copied ? 'Disalin' : 'Salin'}</span>
@@ -556,7 +556,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
       {!isError && followUpChips.length > 0 && onFollowUpClick && (
         <div className="mt-3.5 pl-0.5">
           {isWelcome && (
-            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2.5">
+            <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2.5">
               TOPIK CEPAT
             </div>
           )}

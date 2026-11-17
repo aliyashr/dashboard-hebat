@@ -11,30 +11,32 @@ export const StageEditorHeader: React.FC<{
   onResetActual: () => void;
   onDeleteCustom: () => void;
 }> = ({ stage: stg, isCompleted, dotClass, badgeClass, badgeLabel, onResetActual, onDeleteCustom }) => (
-    <div className="flex flex-col gap-2 border-b border-slate-100 pb-2.5 mb-3 sm:flex-row sm:items-start sm:justify-between">
-    <div className="flex min-w-0 items-start gap-2.5">
-      <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${dotClass}`}>
+    <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+    <div className="flex min-w-0 items-start gap-3">
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${dotClass}`}>
         {isCompleted ? '✓' : stg.stage_no}
       </span>
-      <div className="min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-        <span className="break-words text-xs font-extrabold text-slate-900">
-          Tahap {stg.stage_no}: {stg.stage_name}
+      <div className="min-w-0">
+        <span className="block break-words text-[16px] font-semibold leading-snug text-[#0b2447]">
+          {stg.stage_name}
         </span>
-        <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{stg.category}</span>
-        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeClass}`}>{badgeLabel}</span>
+        <span className="mt-1 flex flex-wrap items-center gap-1.5">
+        <span className="text-sm text-slate-500">Tahap {stg.stage_no} · {stg.category}</span>
+        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeClass}`}>{badgeLabel}</span>
         {stg.is_custom && (
-          <span className="shrink-0 rounded bg-purple-100 px-2 py-0.5 text-[10px] font-extrabold text-purple-700">
+          <span className="shrink-0 rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-700">
             Tahap Tambahan
           </span>
         )}
         {stg.is_revised && (
           <span
-            className="shrink-0 rounded bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800"
+            className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
             title={stg.revision_reason ?? undefined}
           >
-            Target Direvisi
+            Target direvisi
           </span>
         )}
+        </span>
       </div>
     </div>
 
@@ -44,10 +46,10 @@ export const StageEditorHeader: React.FC<{
           type="button"
           onClick={onResetActual}
           title="Kembalikan ke belum selesai"
-          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-[11px] font-bold text-red-700 transition hover:bg-red-50 cursor-pointer"
+          className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-slate-100 px-4 py-1.5 text-sm font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-700"
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          Reset
+          Batalkan selesai
         </button>
       )}
       {stg.is_custom && (

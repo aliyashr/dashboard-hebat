@@ -18,7 +18,7 @@ export const InstitutionMapCard: React.FC<{
       }`;
 
   return (
-    <div className="lg:col-span-2 flex min-w-0 flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="lg:col-span-2 flex min-w-0 flex-col panel p-6">
       <div className="flex items-center justify-between mb-3">
         <h3 className="flex items-center gap-2 font-extrabold text-slate-900 text-xl">
           <MapPin className="w-4 h-4 text-blue-600" />
@@ -34,7 +34,7 @@ export const InstitutionMapCard: React.FC<{
         )}
       </div>
       <InstitutionMap points={points} selected={selected} onSelect={onSelect} />
-      <div className="text-[11px] text-slate-400 mt-2 text-center">{caption}</div>
+      <div className="text-xs text-slate-400 mt-2 text-center">{caption}</div>
     </div>
   );
 };

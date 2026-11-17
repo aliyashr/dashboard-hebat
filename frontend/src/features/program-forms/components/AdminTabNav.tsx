@@ -16,7 +16,7 @@ export function AdminTabNav<T extends string>({
   onChange: (id: T) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2.5 border-b border-slate-200 pb-4 mb-6">
+    <div className="mb-6 flex flex-wrap gap-2">
       {tabs.map(({ id, label }, index) => {
         const isActive = active === id;
         const cleanLabel = label.replace(/^\d+[\.\)]\s*/, '');
@@ -25,17 +25,18 @@ export function AdminTabNav<T extends string>({
             key={id}
             type="button"
             onClick={() => onChange(id)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2.5 cursor-pointer shadow-xs ${
+            aria-pressed={isActive}
+            className={`flex cursor-pointer items-center gap-2.5 rounded-full px-4 py-2.5 text-sm transition ${
               isActive
-                ? 'bg-[#1d4ed8] text-white shadow-sm'
-                : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200'
+                ? 'bg-[#0b2447] font-semibold text-white shadow'
+                : 'bg-white font-medium text-slate-700 shadow-sm hover:bg-slate-50'
             }`}
           >
             <span
-              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                 isActive
-                  ? 'bg-amber-400 text-slate-950'
-                  : 'bg-blue-50 text-blue-700'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-[#eef3fb] text-[#0b2447]'
               }`}
             >
               {index + 1}

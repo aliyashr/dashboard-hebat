@@ -10,7 +10,7 @@ export const StageStatusCard: React.FC<{ stages: ProposalSummary['stage_stats'];
   const maxCount = Math.max(0, ...stages.map((stage) => stage.selesai + stage.berjalan));
 
   return (
-    <div className="min-w-0 rounded-[20px] border border-slate-200 bg-white p-5 sm:p-7">
+    <div className="min-w-0 panel p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <h3 className="text-lg font-bold text-slate-900">Status Proposal per Tahap</h3>

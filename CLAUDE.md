@@ -47,6 +47,7 @@ Akun demo (seed): `updater@gmail.com/updater123`, `supervisor@gmail.com/supervis
 - Tidak ada PIN. Akses berasal dari **admin sistem** (`isSystemAdmin` = akses penuh), **keanggotaan unit** (`UnitMembership`: PIMPINAN / KOORDINATOR / ANGGOTA) dan **permission** (`UserPermission` + cakupan direktorat DPPM/DHK/DBTPP atau null = semua). Penjelasan sederhana: `docs/risbang-workspace/hak-akses.md`.
 - **Semua aturan akses dihitung di satu tempat: `buildAccessContext()`** (`modules/access/access.services.js`). Jangan menulis pengecekan "if admin" atau "if pimpinan" di controller/service; baca cakupan dari `req.access`.
 - PIMPINAN hanya sah di unit DITJEN, DIREKTORAT, SEKRETARIAT, BAGIAN (`PIMPINAN_UNIT_TYPES`). Pimpinan hanya melihat; mengubah butuh izin program atau peran Koordinator.
+- KOORDINATOR/ANGGOTA sebuah unit **melihat** (baca saja) semua unit di bawah direktorat/sekretariat yang sama; mengubah tetap hanya di unitnya sendiri. Struktur unit resmi ada di `seed-org.js` (`ORG_TREE`).
 - To-do, Milestone, dan Update Program adalah modul terpisah dengan guard sendiri (milestone: hanya Koordinator dan admin).
 - Rencana kerja program (`/api/program-plan`, ARSITEKTUR.md 5.9): lihat = `programViewScope` atau `programContributeScope`; kelola = `PROGRAM_STAGE_UPDATE`/`PROGRAM_MANAGE` direktorat program; kontributor (KOORDINATOR/ANGGOTA di bawah direktorat) menambah sub-milestone dan tugas untuk dirinya sendiri; PIC tugas boleh ubah status/deskripsi dan menambah dokumen.
 - Backend: pakai `backend/src/middlewares/access.middleware.js`:

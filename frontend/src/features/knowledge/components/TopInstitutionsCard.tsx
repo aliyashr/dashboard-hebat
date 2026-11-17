@@ -36,14 +36,14 @@ const TopInstitutionItem: React.FC<{
           <div className="font-bold text-xs sm:text-sm text-slate-900 truncate" title={inst.institusi}>
             {inst.institusi}
           </div>
-          <div className="text-[11px] text-slate-500 truncate mt-0.5">{inst.wilayah}</div>
+          <div className="text-xs text-slate-500 truncate mt-0.5">{inst.wilayah}</div>
         </div>
       </div>
       <div className="text-right shrink-0 pl-3">
         <span className="font-black text-sm sm:text-base text-blue-700 block tabular-nums">
           {inst.jumlah_kegiatan}
         </span>
-        <span className="text-[11px] text-slate-500 block font-normal -mt-0.5">Riset</span>
+        <span className="text-xs text-slate-500 block font-normal -mt-0.5">Riset</span>
       </div>
     </div>
   );

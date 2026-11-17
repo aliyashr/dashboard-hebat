@@ -22,7 +22,7 @@ export const PencairanSelect: React.FC<{
       value={current}
       disabled={disabled}
       onChange={(e) => e.target.value && onChange(e.target.value as StatusPencairan)}
-      className={`w-full border rounded-lg px-2 py-1 text-[11px] font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+      className={`w-full border rounded-lg px-2 py-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 ${
         isCair(current) ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-100 border-slate-200 text-slate-700'
       }`}
     >

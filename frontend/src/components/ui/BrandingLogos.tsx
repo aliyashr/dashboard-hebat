@@ -21,7 +21,7 @@ export const KemdiktisaintekLogo: React.FC<{ className?: string }> = ({ classNam
       <circle cx="50" cy="50" r="8" fill="#FFFFFF" />
     </svg>
     <div className="flex flex-col text-left leading-none">
-      <span className="text-[10px] font-bold text-slate-900 tracking-tight">KEMDIKTISAINTEK</span>
+      <span className="text-xs font-bold text-slate-900 tracking-tight">KEMDIKTISAINTEK</span>
       <span className="text-[8px] text-slate-500 font-medium">Republik Indonesia</span>
     </div>
   </div>

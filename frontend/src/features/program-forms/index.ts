@@ -11,6 +11,8 @@ export { ProgramActionsPanel, type ProgramActionTabId } from './ProgramActionsPa
 
 /** Buat program baru (POST /api/admin/programs). Butuh PROGRAM_MANAGE. */
 export { CreateProgramTab as ProgramCreateForm } from './tabs/create-program/CreateProgramTab';
+/** Pop-up buat program (aditif, 17 Nov 2026). Props: { notify, onClose }. */
+export { ProgramCreateDialog } from './components/ProgramCreateDialog';
 
 /**
  * Update jadwal tahap: target + alasan NCE, realisasi, dokumen tahap, tahap kustom, edit/hapus program.

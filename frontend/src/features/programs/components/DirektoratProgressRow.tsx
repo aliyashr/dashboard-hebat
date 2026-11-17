@@ -34,7 +34,7 @@ export const DirektoratProgressRow: React.FC<{ dir: DirektoratProgress; onDetail
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-2.5 sm:grid-cols-[minmax(6rem,0.85fr)_minmax(6rem,1.4fr)_repeat(3,minmax(2rem,0.3fr))_auto] sm:gap-x-3">
       <div className="col-start-1 row-start-1 min-w-0">
-        <span className="inline-flex max-w-full truncate rounded-lg bg-slate-100 px-3 py-1 text-base font-bold text-slate-500" title={dir.name}>
+        <span className="inline-flex max-w-full truncate rounded-full bg-[#eef3fb] px-3.5 py-1 text-[15px] font-semibold text-[#0b2447]" title={dir.name}>
           {dir.name}
         </span>
       </div>

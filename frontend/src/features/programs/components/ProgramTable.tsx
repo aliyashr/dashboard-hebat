@@ -5,13 +5,11 @@ import { ProgramTableRow } from './ProgramTableRow';
 import type { ProgramQueueCountsByProgram } from '../../../types/programQueue';
 
 const COLUMNS: { label: string; className?: string }[] = [
-  { label: 'Nama Program', className: 'min-w-[240px]' },
-  { label: 'Direktorat' },
-  { label: 'Sumber Dana' },
-  { label: 'Tahap Aktif', className: 'min-w-[180px]' },
+  { label: 'Program', className: 'min-w-[300px] pl-5' },
+  { label: 'Tahap Aktif', className: 'min-w-[200px]' },
   { label: 'Fase' },
   { label: 'Serapan' },
-  { label: 'Update Jatuh Tempo', className: 'min-w-[150px]' },
+  { label: 'Update Jatuh Tempo', className: 'min-w-[170px]' },
   { label: 'Aksi', className: 'text-center' },
 ];
 
@@ -40,22 +38,22 @@ export const ProgramTable: React.FC<{
   const showRows = !isLoading && !error && visiblePrograms.length > 0;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="overflow-hidden rounded-[24px] bg-white shadow-sm">
       <div className="max-h-[70vh] overflow-auto">
         <table className="w-full text-left text-sm">
-          <thead className="sticky top-0 z-10 bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] text-white font-bold uppercase tracking-wider text-xs sm:text-sm">
+          <thead className="sticky top-0 z-10 bg-[#eaf1fc] text-sm font-semibold text-[#0b2447]/70">
             <tr>
               {COLUMNS.map((col) => (
                 <th
                   key={col.label}
-                  className={`px-4 py-3.5 text-white font-bold${col.className ? ` ${col.className}` : ''}`}
+                  className={`px-4 py-3.5 font-semibold${col.className ? ` ${col.className}` : ''}`}
                 >
                   {col.label}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100/80">
             {showRows
               ? visiblePrograms.map((prog, index) => (
                   <ProgramTableRow

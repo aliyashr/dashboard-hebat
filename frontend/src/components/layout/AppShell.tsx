@@ -1,17 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCopilotChat } from '../../hooks/useCopilotChat';
 import { useAccess } from '../../hooks/useAccess';
-import { AppSidebar } from './AppSidebar';
+import { AppMobileNav, AppRail, BrandLogos } from './AppTopNav';
 import { DashboardFooter } from './DashboardFooter';
 import { PageHeader, type PageHeaderProps } from './PageHeader';
 
+/** Lebar panel ASRI saat di-dock (sama dengan FloatingCopilot). */
+const COPILOT_WIDTH = 'clamp(420px, 32vw, 480px)';
+/** Lebar rail navigasi kanan (desktop). Tombol ASRI bergeser sejauh ini lewat --app-rail. */
+const RAIL_WIDTH = 96;
+
 /**
- * Kerangka aplikasi Risbang Workspace: sidebar kiri (wireframe), area konten, footer.
- * Menu disaring dari /api/me/access. ASRI tetap floating (dirender di App), dan saat
- * di-dock di kanan, konten diberi margin kanan seperti sebelumnya.
+ * Kerangka aplikasi Risbang Workspace (gaya mengikuti referensi KSTI):
+ * latar terang dengan bentuk biru lembut, logo institusi di atas konten, rail ikon bulat di kanan
+ * (desktop) atau bilah atas dengan "Buka menu" (mobile). Menu disaring dari /api/me/access.
  */
 export const AppShell: React.FC<{ children: React.ReactNode; header?: PageHeaderProps }> = ({ children, header }) => {
   const { user, logout } = useAuth();
@@ -20,86 +24,49 @@ export const AppShell: React.FC<{ children: React.ReactNode; header?: PageHeader
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-
+  const [isDesktop, setIsDesktop] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1024);
   useEffect(() => {
     const onResize = () => setIsDesktop(window.innerWidth >= 1024);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Tutup drawer saat pindah halaman
-  useEffect(() => setDrawerOpen(false), [pathname]);
+  const isCopilotDocked = isDesktop && isOpen && isDocked;
+
+  // Tombol ASRI (fixed di kanan bawah) digeser agar tidak menutupi rail.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--app-rail', isDesktop && !isCopilotDocked ? `${RAIL_WIDTH}px` : '0px');
+    return () => { root.style.setProperty('--app-rail', '0px'); };
+  }, [isDesktop, isCopilotDocked]);
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
-  const isCopilotDocked = isDesktop && isOpen && isDocked;
-  const copilotWidth = 'clamp(420px, 32vw, 480px)';
-  const compactSidebar = isCopilotDocked && window.innerWidth < 1536;
-
   return (
     <div
-      className="dashboard-root flex h-dvh overflow-hidden bg-slate-100/90 text-slate-800 antialiased font-sans transition-[margin-right] duration-300 ease-in-out"
-      style={{ marginRight: isCopilotDocked ? copilotWidth : 0 }}
+      className="dashboard-root flex h-dvh overflow-hidden bg-[#f6f9fe] text-slate-800 antialiased font-sans transition-[margin-right] duration-300 ease-in-out"
+      style={{ marginRight: isCopilotDocked ? COPILOT_WIDTH : 0 }}
     >
-      {/* Sidebar desktop */}
-      {isDesktop && (
-        <aside className={`shrink-0 border-r border-slate-200 ${compactSidebar ? 'w-20' : 'w-64'}`}>
-          <AppSidebar access={access} userName={user?.name} compact={compactSidebar} onLogout={handleLogout} />
-        </aside>
-      )}
-
-      {/* Drawer mobile */}
-      {!isDesktop && drawerOpen && (
-        <div className="fixed inset-0 z-40 flex">
-          <button
-            type="button"
-            aria-label="Tutup menu"
-            className="absolute inset-0 bg-slate-900/40"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <aside className="relative z-10 h-full w-72 max-w-[85vw] shadow-xl">
-            <button
-              type="button"
-              aria-label="Tutup menu"
-              onClick={() => setDrawerOpen(false)}
-              className="absolute right-2 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
-            >
-              <X className="h-5 w-5" />
-            </button>
-            <AppSidebar
-              access={access}
-              userName={user?.name}
-              onLogout={handleLogout}
-              onNavigate={() => setDrawerOpen(false)}
-            />
-          </aside>
-        </div>
-      )}
-
       <div className="flex min-w-0 flex-1 flex-col">
         {!isDesktop && (
-          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4">
-            <button
-              type="button"
-              aria-label="Buka menu"
-              onClick={() => setDrawerOpen(true)}
-              className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <img src="/logos/logo-risbang.webp" alt="Ditjen Risbang" className="h-7 w-auto object-contain" />
-            <span className="truncate text-sm font-extrabold text-slate-950">Risbang Workspace</span>
+          <header className="relative z-30 shrink-0 border-b border-slate-200/70 bg-white/90 backdrop-blur">
+            <AppMobileNav key={pathname} access={access} userName={user?.name} onLogout={handleLogout} />
           </header>
         )}
 
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="flex min-h-full flex-col bg-slate-100">
-            <div className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
+          {/* Bentuk biru lembut di latar (dekoratif) */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[640px] overflow-hidden">
+            <div className="app-bg-shape absolute -right-24 top-0 h-[560px] w-[62%] bg-gradient-to-bl from-[#d6e6fc] via-[#e6effd] to-[#f6f9fe]" />
+            <div className="absolute -left-32 top-48 h-72 w-72 rounded-full bg-sky-100/50 blur-3xl" />
+          </div>
+
+          <div className="relative flex min-h-full flex-col">
+            <div className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-10 pt-5 sm:px-8 lg:px-12 lg:pt-8">
+              {isDesktop && <div className="mb-8"><BrandLogos /></div>}
               {header && <PageHeader {...header} />}
               {children}
             </div>
@@ -107,6 +74,12 @@ export const AppShell: React.FC<{ children: React.ReactNode; header?: PageHeader
           </div>
         </main>
       </div>
+
+      {isDesktop && (
+        <aside className="relative z-20 shrink-0" style={{ width: RAIL_WIDTH }}>
+          <AppRail key={pathname} access={access} userName={user?.name} onLogout={handleLogout} />
+        </aside>
+      )}
     </div>
   );
 };
