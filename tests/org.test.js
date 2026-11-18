@@ -498,7 +498,7 @@ describe('Jalur C: Org & Profile Services', () => {
       prisma.activityLog.findMany.mockResolvedValueOnce([
         {
           id: 'log-1',
-          actor: { id: 'act-1', name: 'PM' },
+          actor: { id: 'act-1', name: 'Administrator' },
           action: 'org.user.create',
           entityType: 'User',
           entityId: 'u-1',
@@ -520,9 +520,25 @@ describe('Jalur C: Org & Profile Services', () => {
       ]);
 
       const settings = await orgService.getSettings();
-      expect(settings['app.name']).toBe('Risbang Workspace');
+      expect(settings['app.name']).toBe('Dashboard Program Pendanaan Ditjen Risbang');
       expect(settings['queue.proposal_stale_days']).toBe(45);
       expect(settings['queue.pencairan_stale_days']).toBe(14);
+    });
+
+    it('getPublicSettings: hanya kunci app.*, nilai database menimpa default, string kosong menyembunyikan', async () => {
+      prisma.appSetting.findMany.mockResolvedValueOnce([
+        { key: 'app.name', value: '  Nama Baru  ' },
+        { key: 'app.address', value: '' },
+      ]);
+
+      const info = await orgService.getPublicSettings();
+      expect(prisma.appSetting.findMany).toHaveBeenLastCalledWith({
+        where: { key: { in: expect.arrayContaining(['app.name', 'app.address']) } },
+      });
+      expect(info['app.name']).toBe('Nama Baru');
+      expect(info['app.address']).toBe('');
+      expect(info['app.institution_unit']).toBe('Direktorat Jenderal Riset dan Pengembangan');
+      expect(Object.keys(info).every((key) => key.startsWith('app.'))).toBe(true);
     });
 
     it('updateSettings: melakukan upsert pengaturan dan mencatat activity log', async () => {

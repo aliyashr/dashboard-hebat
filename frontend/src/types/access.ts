@@ -2,6 +2,9 @@
 
 export type Direktorat = 'DPPM' | 'DHK' | 'DBTPP';
 export const DIREKTORATS: Direktorat[] = ['DPPM', 'DHK', 'DBTPP'];
+/** Satu-satunya daftar direktorat di frontend (cermin enum Prisma OperatorDirektorat). */
+export const isDirektorat = (value: unknown): value is Direktorat =>
+  typeof value === 'string' && (DIREKTORATS as string[]).includes(value);
 
 /** 'ALL' = semua direktorat; array kosong = tidak punya akses. */
 export type DirektoratScope = 'ALL' | Direktorat[];

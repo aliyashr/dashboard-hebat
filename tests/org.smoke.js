@@ -30,13 +30,13 @@ async function main() {
   const base = `http://127.0.0.1:${port}/api`;
 
   try {
-    console.log('[org.smoke] 1. Login PM (isSystemAdmin)...');
+    console.log('[org.smoke] 1. Login Administrator (isSystemAdmin)...');
     const pm = await call(base, '/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'pm@gmail.com', password: 'pm12345678' }),
+      body: JSON.stringify({ email: 'admin@gmail.com', password: 'admin12345678' }),
     });
-    assert(pm.status === 200, `Login PM gagal (${pm.status})`);
+    assert(pm.status === 200, `Login Administrator gagal (${pm.status})`);
     const pmToken = pm.data.token;
 
     console.log('[org.smoke] 2. Login Updater (Non-admin)...');

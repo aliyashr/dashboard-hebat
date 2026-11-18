@@ -1,5 +1,6 @@
 import React from 'react';
 import type { BudgetStat } from '../lib/programStats';
+import { DIREKTORATS } from '../../../types/access';
 
 const formatMiliar = (value: number) => {
   const safeValue = Number.isFinite(value) ? value : 0;
@@ -18,7 +19,7 @@ export const BudgetDistributionCard: React.FC<{
   totalRealisasi: number;
 }> = ({ stats, totalAnggaran, totalRealisasi }) => {
   const totalPercentage = realizationPercentage(totalAnggaran, totalRealisasi);
-  const directorateOrder = ['DPPM', 'DHK', 'DBTPP'];
+  const directorateOrder: string[] = DIREKTORATS;
   const orderedStats = [...stats].sort((a, b) => {
     const orderA = directorateOrder.indexOf(a.name.toUpperCase());
     const orderB = directorateOrder.indexOf(b.name.toUpperCase());

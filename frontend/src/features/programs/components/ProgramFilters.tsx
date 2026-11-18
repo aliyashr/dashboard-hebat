@@ -1,5 +1,6 @@
 import React from 'react';
 import { Search } from 'lucide-react';
+import { isDirektorat } from '../../../types/access';
 import { ActiveFilterChips, type ActiveFilterChip } from '../../../components/ui/ActiveFilterChips';
 
 export interface ProgramFilterState {
@@ -69,7 +70,7 @@ export const ProgramFilters: React.FC<{
         className={`${selectClass(value.direktorat !== 'ALL')} w-full sm:w-auto`}
       >
         <option value="ALL">Semua Direktorat</option>
-        {direktoratOptions.filter((dir) => ['DPPM', 'DHK', 'DBTPP'].includes(dir)).map((dir) => (
+        {direktoratOptions.filter(isDirektorat).map((dir) => (
           <option key={dir} value={dir}>
             {dir}
           </option>

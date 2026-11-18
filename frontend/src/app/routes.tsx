@@ -25,7 +25,7 @@ const HomeRoute: React.FC = () => {
   if (HOME_ENABLED) return <HomePage />;
   if (isLoading || !access && !isError) return <p role="status">Memuat hak akses...</p>;
   if (isError || !access) return <button onClick={refetch}>Coba lagi memuat hak akses</button>;
-  // Akun tanpa akses program (termasuk PM) harus memiliki tujuan yang dapat dibuka.
+  // Akun tanpa akses program (termasuk Administrator) harus memiliki tujuan yang dapat dibuka.
   const target = access.menu.program ? '/program' : access.menu.pengaturan ? '/pengaturan' : '/ruang-kerja';
   return <Navigate to={target} replace />;
 };

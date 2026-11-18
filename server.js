@@ -58,6 +58,7 @@ app.use('/api/me', require('./backend/src/modules/profile/profile.route')); // J
 app.use('/api/workspace', require('./backend/src/modules/workspace/workspace.route')); // Jalur A
 app.use('/api/program-queue', require('./backend/src/modules/program-queue/program-queue.route')); // Jalur B
 app.use('/api/org', require('./backend/src/modules/org/org.route')); // Jalur C
+app.use('/api/app-info', require('./backend/src/modules/org/app-info.route')); // publik: identitas aplikasi (Pengaturan > Aplikasi)
 app.use('/api/home', require('./backend/src/modules/home/home.route')); // Jalur E
 app.use('/api/monitoring', require('./backend/src/modules/monitoring/monitoring.route')); // Jalur F
 app.use('/api/program-plan', require('./backend/src/modules/program-plan/program-plan.route')); // Rencana kerja program

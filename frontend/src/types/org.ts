@@ -96,6 +96,15 @@ export interface AuditLogParams {
 }
 
 /** Key AppSetting yang terdaftar. */
+/** GET /api/app-info (publik): identitas aplikasi dari Pengaturan > Aplikasi. */
+export interface AppInfo {
+  'app.name': string;
+  'app.description': string;
+  'app.institution_unit': string;
+  'app.institution_name': string;
+  'app.address': string;
+}
+
 export interface AppSettings {
   'app.name'?: string;
   'queue.proposal_stale_days'?: number;

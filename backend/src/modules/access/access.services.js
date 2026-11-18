@@ -5,8 +5,7 @@
 //   'ALL'                     semua direktorat
 //   ['DPPM', 'DHK', ...]      daftar direktorat (terurut, unik); [] = tidak punya akses
 const prisma = require('../../config/prisma');
-
-const DIREKTORATS = ['DPPM', 'DHK', 'DBTPP'];
+const { DIREKTORATS } = require('../../config/direktorat');
 const ALL = 'ALL';
 
 const PROGRAM_PERMISSIONS = [

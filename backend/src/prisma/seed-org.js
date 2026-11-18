@@ -7,7 +7,7 @@
  * Isi:
  *   1. Struktur organisasi awal (Rancangan Risbang Workspace bagian 2), upsert berdasarkan `code`.
  *   2. Pemetaan role lama -> UserPermission untuk SEMUA user (ARSITEKTUR.md 4.5).
- *   3. Akun admin sistem "PM" (isSystemAdmin).
+ *   3. Akun admin sistem "Administrator" (isSystemAdmin).
  *   4. Keanggotaan unit untuk akun demo (bukan akun nyata) agar Ruang Kerja bisa dicoba.
  *   5. Nilai default AppSetting.
  */
@@ -106,7 +106,9 @@ const LEGACY_ROLE_PERMISSIONS = {
   SUPERVISOR: { scoped: false, permissions: ['PROGRAM_VIEW', 'KNOWLEDGE_VIEW'] },
 };
 
-const PM_ACCOUNT = { email: 'pm@gmail.com', password: 'pm12345678', name: 'Project Management (PM)' };
+const ADMIN_ACCOUNT = { email: 'admin@gmail.com', password: 'admin12345678', name: 'Administrator' };
+/** Email akun admin sebelum diganti nama (dulu "Project Management (PM)"). Dipindahkan ke ADMIN_ACCOUNT saat seed. */
+const LEGACY_ADMIN_EMAIL = 'pm@gmail.com';
 
 // Akun demo pimpinan (model akses baru): akses lihat diturunkan dari posisi unit, tanpa baris izin program.
 const PIMPINAN_ACCOUNTS = [
@@ -126,11 +128,7 @@ const DEMO_MEMBERSHIPS = [
   { email: 'pimpinan-setditjen@gmail.com', unitCode: 'setditjen', role: 'PIMPINAN' },
 ];
 
-const DEFAULT_SETTINGS = {
-  'app.name': 'Risbang Workspace',
-  'queue.proposal_stale_days': 30,
-  'queue.pencairan_stale_days': 14,
-};
+const { DEFAULT_SETTINGS, LEGACY_SEEDED_VALUES } = require('../config/appSettings');
 
 function slugify(text) {
   return String(text)
@@ -202,16 +200,27 @@ async function seedOrg(prisma) {
   const created = await syncLegacyPermissions(prisma);
   console.log(`[seed-org]   ${created} permission baru.`);
 
-  console.log(`[seed-org] Akun admin sistem PM (${PM_ACCOUNT.email})...`);
-  const existingPm = await prisma.user.findUnique({ where: { email: PM_ACCOUNT.email } });
-  if (existingPm) {
-    await prisma.user.update({ where: { id: existingPm.id }, data: { isSystemAdmin: true, isActive: true } });
+  console.log(`[seed-org] Akun admin sistem (${ADMIN_ACCOUNT.email})...`);
+  let existingAdmin = await prisma.user.findUnique({ where: { email: ADMIN_ACCOUNT.email } });
+  if (!existingAdmin) {
+    // Akun lama pm@gmail.com diganti di tempat (id tetap) agar audit log dan data buatannya tetap tersambung.
+    const legacy = await prisma.user.findUnique({ where: { email: LEGACY_ADMIN_EMAIL } });
+    if (legacy) {
+      existingAdmin = await prisma.user.update({
+        where: { id: legacy.id },
+        data: { email: ADMIN_ACCOUNT.email, name: ADMIN_ACCOUNT.name, passwordHash: await bcrypt.hash(ADMIN_ACCOUNT.password, 10) },
+      });
+      console.log(`[seed-org]   ${LEGACY_ADMIN_EMAIL} diganti menjadi ${ADMIN_ACCOUNT.email}.`);
+    }
+  }
+  if (existingAdmin) {
+    await prisma.user.update({ where: { id: existingAdmin.id }, data: { isSystemAdmin: true, isActive: true } });
   } else {
     await prisma.user.create({
       data: {
-        email: PM_ACCOUNT.email,
-        name: PM_ACCOUNT.name,
-        passwordHash: await bcrypt.hash(PM_ACCOUNT.password, 10),
+        email: ADMIN_ACCOUNT.email,
+        name: ADMIN_ACCOUNT.name,
+        passwordHash: await bcrypt.hash(ADMIN_ACCOUNT.password, 10),
         role: null,
         isSystemAdmin: true,
       },
@@ -246,9 +255,13 @@ async function seedOrg(prisma) {
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
     await prisma.appSetting.upsert({ where: { key }, create: { key, value }, update: {} });
   }
+  // Nilai bawaan lama yang belum pernah diubah admin ikut diperbarui ke default baru.
+  for (const [key, oldValue] of Object.entries(LEGACY_SEEDED_VALUES)) {
+    await prisma.appSetting.updateMany({ where: { key, value: { equals: oldValue } }, data: { value: DEFAULT_SETTINGS[key] } });
+  }
 }
 
-module.exports = { seedOrg, syncLegacyPermissions, ORG_TREE, LEGACY_ROLE_PERMISSIONS, PM_ACCOUNT, PIMPINAN_ACCOUNTS };
+module.exports = { seedOrg, syncLegacyPermissions, ORG_TREE, LEGACY_ROLE_PERMISSIONS, ADMIN_ACCOUNT, PIMPINAN_ACCOUNTS };
 
 if (require.main === module) {
   const prisma = require('../config/prisma');

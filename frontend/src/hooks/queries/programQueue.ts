@@ -5,7 +5,7 @@ import {
   fetchProgramQueueCountsByProgram,
   fetchProgramQueueSummary,
 } from '../../services/programQueue';
-import type { Direktorat } from '../../types/access';
+import { DIREKTORATS, type Direktorat } from '../../types/access';
 import type { Period } from '../../types/common';
 import { queryKeys } from '../queries';
 import { homeKeys } from './home';
@@ -30,7 +30,7 @@ export const useProgramQueueSummary = (period: Period = 'week', options: { enabl
 
 export const useProgramQueue = (direktorat: Direktorat | undefined, period: Period = 'week', programId?: string) =>
   useQuery({
-    queryKey: programQueueKeys.queue(direktorat ?? 'DPPM', period, programId),
+    queryKey: programQueueKeys.queue(direktorat ?? DIREKTORATS[0], period, programId),
     queryFn: () => fetchProgramQueue(direktorat as Direktorat, { period, program_id: programId }),
     enabled: !!direktorat,
     placeholderData: (previous, previousQuery) => previousQuery?.queryKey[2] === direktorat ? previous : undefined,

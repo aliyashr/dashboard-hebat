@@ -202,17 +202,17 @@ async function main() {
       checks.push(`${direktorat}: login dan menu sesuai akses`);
     }
 
-    // Model akses baru: admin sistem (PM) = akses penuh, semua menu terbuka.
-    await login('pm@gmail.com', 'pm12345678');
-    await cdp.waitFor(hasLink('/pengaturan'), 'menu pengaturan PM');
-    for (const link of ['/program', '/monitoring', '/knowledge']) await cdp.waitFor(hasLink(link), `menu ${link} PM`);
+    // Model akses baru: admin sistem (Administrator) = akses penuh, semua menu terbuka.
+    await login('admin@gmail.com', 'admin12345678');
+    await cdp.waitFor(hasLink('/pengaturan'), 'menu pengaturan Administrator');
+    for (const link of ['/program', '/monitoring', '/knowledge']) await cdp.waitFor(hasLink(link), `menu ${link} Administrator`);
     await goto('/program');
-    await cdp.waitFor(`location.pathname === '/program' && document.body.textContent.includes('Tambah program')`, 'PM membuka Program dengan tombol aksi');
+    await cdp.waitFor(`location.pathname === '/program' && document.body.textContent.includes('Tambah program')`, 'Administrator membuka Program dengan tombol aksi');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await cdp.click(select('button[aria-label="Buka menu"]'));
     await cdp.waitFor(hasLink('/profil'));
     await cdp.screenshot('pm-mobile-menu');
-    checks.push('PM (admin penuh): semua menu, Program & Proposal dengan aksi, menu mobile');
+    checks.push('Administrator (admin penuh): semua menu, Program & Proposal dengan aksi, menu mobile');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
 
     for (const [key, permission] of [['manager', 'PROGRAM_MANAGE'], ['reader', 'PROGRAM_VIEW']]) {

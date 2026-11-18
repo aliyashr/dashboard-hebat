@@ -73,7 +73,7 @@ async function createProgram({
   deskripsi,
 }, actor = {}) {
   const operatorDirectorate = actor.role === 'OPERATOR' ? actor.operatorDirektorat : null;
-  if (actor.role === 'OPERATOR' && !['DPPM', 'DHK', 'DBTPP'].includes(operatorDirectorate)) {
+  if (actor.role === 'OPERATOR' && !require('../../config/direktorat').isDirektorat(operatorDirectorate)) {
     throw badRequest('Direktorat akun operator tidak valid.');
   }
   if (operatorDirectorate) direktorat = operatorDirectorate;

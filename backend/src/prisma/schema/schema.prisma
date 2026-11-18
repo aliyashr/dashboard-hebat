@@ -25,7 +25,7 @@ model User {
   role                      Role?
   operatorDirektorat        OperatorDirektorat?
   isActive                  Boolean                 @default(true)
-  /// Admin sistem (menu Pengaturan). Diberikan ke akun "PM".
+  /// Admin sistem (menu Pengaturan). Diberikan ke akun "Administrator".
   isSystemAdmin             Boolean                 @default(false)
   createdAt                 DateTime                @default(now())
   updatedAt                 DateTime                @updatedAt

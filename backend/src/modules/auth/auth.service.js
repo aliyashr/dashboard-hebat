@@ -3,7 +3,7 @@ const jwt = require('jsonwebtoken');
 const prisma = require('../../config/prisma');
 const { getJwtSecret, getJwtSignOptions } = require('../../config/auth');
 
-const OPERATOR_DIREKTORAT = ['DPPM', 'DHK', 'DBTPP'];
+const { DIREKTORATS: OPERATOR_DIREKTORAT } = require('../../config/direktorat');
 
 class InvalidCredentialsError extends Error {
   constructor() {

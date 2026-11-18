@@ -1,4 +1,5 @@
 import type { StageMaster } from '../../../../types/api';
+import { DIREKTORATS } from '../../../../types/access';
 
 export interface FormStage {
   key: string;
@@ -21,7 +22,7 @@ export interface ProgramDraft {
 
 export const emptyProgram = (year: number): ProgramDraft => ({
   nama_program: '',
-  direktorat: 'DPPM',
+  direktorat: DIREKTORATS[0],
   sumber_dana: 'DAPT',
   tahun_pelaksanaan: year,
   pagu: '',

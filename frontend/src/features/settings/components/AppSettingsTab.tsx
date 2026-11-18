@@ -12,11 +12,27 @@ import { useAppSettings, useUpdateAppSettings } from '../../../hooks/queries/org
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 
+type IdentityKey = 'app.description' | 'app.institution_unit' | 'app.institution_name' | 'app.address';
+
+/** Teks identitas yang tampil di footer (GET /api/app-info). Kosongkan untuk menyembunyikan baris itu. */
+const IDENTITY_FIELDS: { key: IdentityKey; label: string; rows: number; help: string }[] = [
+  { key: 'app.description', label: 'Deskripsi Aplikasi', rows: 3, help: 'Paragraf di bawah nama aplikasi pada footer.' },
+  { key: 'app.institution_unit', label: 'Unit Instansi', rows: 1, help: 'Baris atas identitas instansi di footer.' },
+  { key: 'app.institution_name', label: 'Nama Instansi', rows: 2, help: 'Nama instansi di footer. Tekan Enter untuk pindah baris.' },
+  { key: 'app.address', label: 'Alamat', rows: 2, help: 'Alamat kantor di footer. Tekan Enter untuk pindah baris.' },
+];
+
 export const AppSettingsTab: React.FC = () => {
   const { data: settings, isLoading } = useAppSettings();
   const updateMut = useUpdateAppSettings();
 
-  const [appName, setAppName] = useState('Risbang Workspace');
+  const [appName, setAppName] = useState('');
+  const [identity, setIdentity] = useState<Record<IdentityKey, string>>({
+    'app.description': '',
+    'app.institution_unit': '',
+    'app.institution_name': '',
+    'app.address': '',
+  });
   const [proposalStaleDays, setProposalStaleDays] = useState(30);
   const [pencairanStaleDays, setPencairanStaleDays] = useState(14);
 
@@ -26,6 +42,13 @@ export const AppSettingsTab: React.FC = () => {
   useEffect(() => {
     if (settings) {
       if (settings['app.name']) setAppName(String(settings['app.name']));
+      setIdentity((prev) => {
+        const next = { ...prev };
+        for (const field of IDENTITY_FIELDS) {
+          if (typeof settings[field.key] === 'string') next[field.key] = String(settings[field.key]);
+        }
+        return next;
+      });
       if (settings['queue.proposal_stale_days']) {
         setProposalStaleDays(Number(settings['queue.proposal_stale_days']));
       }
@@ -50,6 +73,7 @@ export const AppSettingsTab: React.FC = () => {
     try {
       await updateMut.mutateAsync({
         'app.name': appName.trim(),
+        ...Object.fromEntries(IDENTITY_FIELDS.map((f) => [f.key, identity[f.key].trim()])),
         'queue.proposal_stale_days': Number(proposalStaleDays),
         'queue.pencairan_stale_days': Number(pencairanStaleDays),
       });
@@ -101,19 +125,34 @@ export const AppSettingsTab: React.FC = () => {
 
         {/* App Name */}
         <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-slate-700">Nama Aplikasi / Instansi</label>
+          <label className="block text-xs font-bold text-slate-700">Nama Aplikasi</label>
           <Input
             type="text"
             required
             disabled={isLoading}
             value={appName}
             onChange={(e) => setAppName(e.target.value)}
-            placeholder="Risbang Workspace"
           />
           <p className="text-xs text-slate-400">
-            Tampil pada judul navigasi dan laporan sistem monitoring.
+            Tampil pada judul tab browser dan judul footer.
           </p>
         </div>
+
+        {/* Identitas di footer */}
+        {IDENTITY_FIELDS.map((field) => (
+          <div key={field.key} className="space-y-1.5">
+            <label htmlFor={field.key} className="block text-xs font-bold text-slate-700">{field.label}</label>
+            <textarea
+              id={field.key}
+              rows={field.rows}
+              disabled={isLoading}
+              value={identity[field.key]}
+              onChange={(e) => setIdentity((prev) => ({ ...prev, [field.key]: e.target.value }))}
+              className="block w-full resize-y rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-all focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            />
+            <p className="text-xs text-slate-400">{field.help}</p>
+          </div>
+        ))}
 
         {/* Proposal Stale Days */}
         <div className="space-y-1.5 pt-2 border-t border-slate-100">

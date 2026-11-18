@@ -24,7 +24,6 @@ export interface ProgramQueueCardsProps {
   className?: string;
 }
 
-const NAMES: Record<Direktorat, string> = { DPPM: 'DPPM', DHK: 'DHK', DBTPP: 'DBTPP' };
 
 /** Satu angka berlabel. Nilai null = kelompok tanpa izin (tidak ditampilkan, bukan nol). */
 const Metric: React.FC<{ value: number | null; label: string; tone: string }> = ({ value, label, tone }) =>
@@ -60,7 +59,7 @@ export const ProgramQueueCards: React.FC<ProgramQueueCardsProps> = ({ items, per
               <span className="flex items-center gap-3">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0b2447] text-white"><ClipboardList className="h-5 w-5" /></span>
                 <span>
-                  <span className="block text-lg font-semibold text-[#0b2447]">Update Program {NAMES[direktorat]}</span>
+                  <span className="block text-lg font-semibold text-[#0b2447]">Update Program {direktorat}</span>
                   <span className="block text-sm text-slate-500">
                     {counts ? (total ? `${total} hal perlu ditindaklanjuti` : 'Semua beres, tidak ada antrean') : query.isError ? 'Buka antrean untuk melihat detail' : 'Memuat ringkasan...'}
                   </span>

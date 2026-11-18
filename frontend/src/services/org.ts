@@ -4,6 +4,7 @@ import { cleanParams } from '../lib/query';
 import type { ListResponse, MutationResponse } from '../types/common';
 import type { UnitMemberRole } from '../types/access';
 import type {
+  AppInfo,
   AppSettings,
   AuditLogItem,
   AuditLogParams,
@@ -97,6 +98,12 @@ export async function replaceUserPermissions(userId: string, input: PermissionsI
 export async function fetchAuditLogs(params: AuditLogParams = {}): Promise<ListResponse<AuditLogItem>> {
   const { data } = await api.get('/org/audit-logs', { params: cleanParams({ ...params }) });
   return data;
+}
+
+/** Publik (tanpa login): identitas aplikasi untuk judul tab dan footer. */
+export async function fetchAppInfo(): Promise<AppInfo> {
+  const { data } = await api.get('/app-info');
+  return data.data;
 }
 
 export async function fetchAppSettings(): Promise<AppSettings> {

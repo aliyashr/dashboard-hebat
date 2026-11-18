@@ -1,5 +1,7 @@
+import type { Direktorat } from './access';
+
 export type UserRole = 'SUPERVISOR' | 'UPDATER' | 'OPERATOR';
-export type OperatorDirektorat = 'DPPM' | 'DHK' | 'DBTPP';
+export type OperatorDirektorat = Direktorat;
 
 export interface User {
   email: string;

@@ -206,6 +206,16 @@ async function getSettings(req, res) {
   }
 }
 
+/** GET /api/app-info (publik): identitas aplikasi untuk judul tab dan footer. */
+async function getAppInfo(req, res) {
+  try {
+    const data = await orgService.getPublicSettings();
+    return res.status(200).json({ data });
+  } catch (err) {
+    return sendError(res, err);
+  }
+}
+
 async function updateSettings(req, res) {
   try {
     const data = await orgService.updateSettings(req.body, req.user.id);
@@ -234,5 +244,6 @@ module.exports = {
   replacePermissions,
   listAuditLogs,
   getSettings,
+  getAppInfo,
   updateSettings,
 };

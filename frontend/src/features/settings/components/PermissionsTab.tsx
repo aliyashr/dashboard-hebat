@@ -13,7 +13,7 @@ import {
   useReplaceUserPermissions,
 } from '../../../hooks/queries/org';
 import type { PermissionGrant, UserPermissionsRow } from '../../../types/org';
-import type { AppPermission, Direktorat } from '../../../types/access';
+import { DIREKTORATS, type AppPermission, type Direktorat } from '../../../types/access';
 import { Button } from '../../../components/ui/Button';
 import { Pagination } from '../../../components/ui/Pagination';
 
@@ -36,9 +36,7 @@ const PERMISSION_COLUMNS: PermissionCol[] = [
 
 const SCOPES: { value: Direktorat | 'ALL'; label: string }[] = [
   { value: 'ALL', label: 'Semua' },
-  { value: 'DPPM', label: 'DPPM' },
-  { value: 'DHK', label: 'DHK' },
-  { value: 'DBTPP', label: 'DBTPP' },
+  ...DIREKTORATS.map((d) => ({ value: d, label: d })),
 ];
 
 export const PermissionsTab: React.FC = () => {

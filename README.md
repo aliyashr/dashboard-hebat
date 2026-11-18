@@ -37,7 +37,7 @@ Buka http://localhost:5000. Untuk pengembangan UI: `npm start` di satu terminal 
 | `pimpinan-dppm@gmail.com` | `pimpinandppm123` | Pimpinan DPPM: lihat program DPPM dan semua tim di bawah DPPM |
 | `pimpinan-setditjen@gmail.com` | `pimpinansetditjen123` | Pimpinan Sekretariat: lihat tim di bawah Sekretariat, tanpa program |
 | `dppm@gmail.com` · `dhk@gmail.com` · `dbtpp@gmail.com` | `dppm12345678` · `dhk123456789` · `dbtpp1234567` | Operator satu direktorat; koordinator/anggota tim demo |
-| `pm@gmail.com` | `pm12345678` | Admin sistem: akses penuh (lihat dan ubah semuanya, termasuk Pengaturan) |
+| `admin@gmail.com` | `admin12345678` | Admin sistem: akses penuh (lihat dan ubah semuanya, termasuk Pengaturan) |
 
 Akses tidak lagi ditentukan oleh "role". Akses berasal dari **admin sistem**, **peran di unit** (Pimpinan, Koordinator, Anggota), dan **izin program** per direktorat (DPPM, DHK, DBTPP), yang diatur di menu Pengaturan. Penjelasan lengkap: [docs/risbang-workspace/hak-akses.md](docs/risbang-workspace/hak-akses.md).
 
@@ -47,7 +47,7 @@ Akses tidak lagi ditentukan oleh "role". Akses berasal dari **admin sistem**, **
 |---|---|
 | `npm start` / `npm run build` | Jalankan server (build frontend bila perlu) / paksa build ulang frontend |
 | `npm run dev:frontend` | Vite dev server dengan hot reload |
-| `npm run db:migrate` · `db:seed` · `db:seed:org` | Terapkan migration · seed lengkap · hanya struktur organisasi, permission, dan akun PM (idempoten) |
+| `npm run db:migrate` · `db:seed` · `db:seed:org` | Terapkan migration · seed lengkap · hanya struktur organisasi, permission, dan akun Administrator (idempoten) |
 | `npm test` | Unit test Jest (akses, kesetaraan middleware, service, Beranda, Ruang Kerja, antrean, organisasi) |
 | `npm run test:api` · `test:flow` | Smoke test semua route · alur admin dan dashboard (DB nyata) |
 | `npm run test:access` | Endpoint lama dibandingkan dengan server acuan Git `7cd9ba7` (wajib SAMA) |

@@ -115,7 +115,7 @@ Data di luar cakupan dijawab "tidak ditemukan" oleh sistem, supaya keberadaannya
 
 | Akun | Kata sandi | Kombinasinya | Yang ia alami |
 |---|---|---|---|
-| `pm@gmail.com` | `pm12345678` | Admin sistem | Semua menu. Melihat dan mengubah semuanya. |
+| `admin@gmail.com` | `admin12345678` | Admin sistem | Semua menu. Melihat dan mengubah semuanya. |
 | `supervisor@gmail.com` | `supervisor123` | Pimpinan Ditjen (ditambah izin lama "lihat semua program" dan Knowledge) | Melihat semua program dan semua tim, Research Knowledge, Monitoring. Tanpa tombol aksi. |
 | `pimpinan-dppm@gmail.com` | `pimpinandppm123` | Pimpinan DPPM | Melihat program DPPM saja (DHK dan DBTPP tidak ditemukan), semua tim di bawah DPPM, Monitoring DPPM. Tanpa aksi. |
 | `pimpinan-setditjen@gmail.com` | `pimpinansetditjen123` | Pimpinan Sekretariat Ditjen | Tanpa menu Program. Melihat 2 Bagian dan 7 Tim di bawah Sekretariat, Monitoring Sekretariat. |

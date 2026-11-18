@@ -18,7 +18,7 @@ const VALID_PERMISSIONS = [
   'PENCAIRAN_UPDATE',
   'KNOWLEDGE_VIEW',
 ];
-const VALID_SCOPES = ['DPPM', 'DHK', 'DBTPP'];
+const { DIREKTORATS: VALID_SCOPES } = require('../../config/direktorat');
 const VALID_POLICIES = ['KOORDINATOR', 'SEMUA_ANGGOTA'];
 
 function badRequest(message) {
@@ -954,17 +954,24 @@ async function listAuditLogs({ actor_id, action, entity_type, unit_id, from, to,
 // 6. PENGATURAN APLIKASI
 // -----------------------------------------------------------------------------
 
-const DEFAULT_SETTINGS = {
-  'app.name': 'Risbang Workspace',
-  'queue.proposal_stale_days': 30,
-  'queue.pencairan_stale_days': 14,
-};
+const { DEFAULT_SETTINGS, PUBLIC_SETTING_KEYS } = require('../../config/appSettings');
 
 async function getSettings() {
   const rows = await prisma.appSetting.findMany();
   const result = { ...DEFAULT_SETTINGS };
   for (const r of rows) {
     result[r.key] = r.value;
+  }
+  return result;
+}
+
+async function getPublicSettings() {
+  const rows = await prisma.appSetting.findMany({ where: { key: { in: PUBLIC_SETTING_KEYS } } });
+  const result = {};
+  for (const key of PUBLIC_SETTING_KEYS) result[key] = DEFAULT_SETTINGS[key];
+  for (const r of rows) {
+    // String kosong disimpan admin = sembunyikan baris itu; selain string diabaikan (pakai default).
+    if (typeof r.value === 'string') result[r.key] = r.value.trim();
   }
   return result;
 }
@@ -1015,5 +1022,6 @@ module.exports = {
   replacePermissions,
   listAuditLogs,
   getSettings,
+  getPublicSettings,
   updateSettings,
 };

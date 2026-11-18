@@ -7,7 +7,7 @@ import type { MyAccess } from '../../types/access';
 /** Label peran singkat (tanpa PIN; dari keanggotaan & permission). */
 export function accessRoleLabel(access: MyAccess | undefined): string {
   if (!access) return '';
-  if (access.user.is_system_admin) return 'PM · Admin Sistem';
+  if (access.user.is_system_admin) return 'Administrator';
   const legacy = access.user.legacy_role;
   if (legacy === 'OPERATOR' && access.user.legacy_operator_direktorat) return `Pengelola Program ${access.user.legacy_operator_direktorat}`;
   if (legacy === 'UPDATER') return 'Pengelola Program';

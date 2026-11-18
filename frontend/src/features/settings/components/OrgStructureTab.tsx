@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -67,7 +67,7 @@ const ROLE_LABELS: Record<UnitMemberRole, string> = {
 export const OrgStructureTab: React.FC = () => {
   const [includeInactive, setIncludeInactive] = useState(false);
   const [selectedUnit, setSelectedUnit] = useState<OrgUnitNode | null>(null);
-  const [expandedUnitIds, setExpandedUnitIds] = useState<Set<string>>(new Set(['ditjen']));
+  const [expandedUnitIds, setExpandedUnitIds] = useState<Set<string>>(new Set());
 
   // Modals state
   const [addUnitModal, setAddUnitModal] = useState<{ open: boolean; parentUnit?: OrgUnitNode }>({
@@ -94,6 +94,14 @@ export const OrgStructureTab: React.FC = () => {
 
   // Queries
   const { data: unitsTree, isLoading: loadingUnits } = useOrgUnits(includeInactive);
+
+  // Buka node akar (mis. Ditjen) sekali saat pohon pertama kali dimuat. ID unit berupa UUID dari database.
+  const rootsExpanded = useRef(false);
+  useEffect(() => {
+    if (rootsExpanded.current || !unitsTree?.length) return;
+    rootsExpanded.current = true;
+    setExpandedUnitIds((prev) => new Set([...prev, ...unitsTree.map((u) => u.id)]));
+  }, [unitsTree]);
   const { data: members, isLoading: loadingMembers } = useOrgUnitMembers(selectedUnit?.id);
 
   // Mutations

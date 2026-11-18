@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
 import { useAccess } from '../../../hooks/useAccess';
-import type { Direktorat } from '../../../types/access';
+import { DIREKTORATS, type Direktorat } from '../../../types/access';
 
-/** Urutan bawaan yang sama dengan useDirektoratOptions sebelumnya. */
-const DEFAULT_ORDER: Direktorat[] = ['DPPM', 'DBTPP', 'DHK'];
+const DEFAULT_ORDER = DIREKTORATS;
 
 /**
  * Pilihan direktorat untuk buat/edit program, dari cakupan PROGRAM_MANAGE pengguna.
- * - Cakupan semua direktorat: DPPM, DBTPP, DHK (keputusan 4: pemilik program hanya tiga direktorat).
+ * - Cakupan semua direktorat: semua (urutan DIREKTORATS) (keputusan 4: pemilik program hanya tiga direktorat).
  * - Satu direktorat: dikunci ke direktorat itu (perilaku OPERATOR lama).
  * - Beberapa direktorat: hanya yang ada di cakupan.
  * `current` (nilai lama program) tetap ditampilkan agar data lama yang tidak standar tidak hilang dari form.

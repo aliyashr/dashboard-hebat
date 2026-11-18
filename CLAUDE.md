@@ -21,7 +21,7 @@ Realtime tidak dipakai. Gunakan invalidasi TanStack Query, `refetchOnWindowFocus
 npm install                 # backend + prisma generate (schema folder)
 npm run db:migrate          # prisma migrate deploy (JANGAN pakai `prisma migrate dev`, lihat 5)
 npm run db:seed             # seed lengkap (program contoh + organisasi); menimpa data contoh
-npm run db:seed:org         # hanya struktur organisasi, permission role lama, akun PM, keanggotaan demo (idempoten)
+npm run db:seed:org         # hanya struktur organisasi, permission role lama, akun Administrator, keanggotaan demo (idempoten)
 npm start                   # build frontend bila perlu + server :5000
 npm run dev:frontend        # Vite :5173 (proxy API ke :5000)
 
@@ -40,7 +40,7 @@ npm run test:browser        # Chrome/Edge headless lokal; sesudah build, BROWSER
 cd frontend && npx tsc --noEmit -p . && npm run build   # wajib lolos sebelum commit
 ```
 
-Akun demo (seed): `updater@gmail.com/updater123`, `supervisor@gmail.com/supervisor123`, `dppm@gmail.com/dppm12345678`, `dhk@gmail.com/dhk123456789`, `dbtpp@gmail.com/dbtpp1234567`, admin sistem **PM** (akses penuh) `pm@gmail.com/pm12345678`, Pimpinan DPPM `pimpinan-dppm@gmail.com/pimpinandppm123`, Pimpinan Sekretariat `pimpinan-setditjen@gmail.com/pimpinansetditjen123`.
+Akun demo (seed): `updater@gmail.com/updater123`, `supervisor@gmail.com/supervisor123`, `dppm@gmail.com/dppm12345678`, `dhk@gmail.com/dhk123456789`, `dbtpp@gmail.com/dbtpp1234567`, admin sistem **Administrator** (akses penuh) `admin@gmail.com/admin12345678`, Pimpinan DPPM `pimpinan-dppm@gmail.com/pimpinandppm123`, Pimpinan Sekretariat `pimpinan-setditjen@gmail.com/pimpinansetditjen123`.
 
 ## 3. Model akses (ringkas, detail di ARSITEKTUR.md bagian 4)
 

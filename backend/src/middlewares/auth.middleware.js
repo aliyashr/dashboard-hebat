@@ -2,8 +2,9 @@ const jwt = require('jsonwebtoken');
 const { getJwtSecret, getJwtVerifyOptions } = require('../config/auth');
 const prisma = require('../config/prisma');
 const { requirePermission, ensureAccess } = require('./access.middleware');
+const { DIREKTORATS } = require('../config/direktorat');
 
-const OPERATOR_DIREKTORAT = new Set(['DPPM', 'DHK', 'DBTPP']);
+const OPERATOR_DIREKTORAT = new Set(DIREKTORATS);
 
 // Pesan 403 lama dipertahankan persis (dipakai juga oleh route yang sudah memakai permission).
 const MESSAGES = {

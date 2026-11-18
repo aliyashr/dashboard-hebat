@@ -1,4 +1,4 @@
-// Milik Jalur C. Pengaturan (hanya admin sistem / PM) — wireframe wf-5-pengaturan.
+// Milik Jalur C. Pengaturan (hanya admin sistem / Administrator) — wireframe wf-5-pengaturan.
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';

@@ -133,7 +133,7 @@ async function buildCases() {
 // Butuh akun demo dari `npm run db:seed:org`.
 // ---------------------------------------------------------------------------
 const MODEL_ACCOUNTS = {
-  ADMIN: ['pm@gmail.com', 'pm12345678'],
+  ADMIN: ['admin@gmail.com', 'admin12345678'],
   PIMPINAN_DITJEN: ['supervisor@gmail.com', 'supervisor123'],
   PIMPINAN_DPPM: ['pimpinan-dppm@gmail.com', 'pimpinandppm123'],
   PIMPINAN_SETDITJEN: ['pimpinan-setditjen@gmail.com', 'pimpinansetditjen123'],

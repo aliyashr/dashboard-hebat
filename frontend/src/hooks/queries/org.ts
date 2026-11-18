@@ -4,6 +4,7 @@ import {
   addOrgUnitMember,
   createOrgUnit,
   createOrgUser,
+  fetchAppInfo,
   fetchAppSettings,
   fetchAuditLogs,
   fetchOrgUnitMembers,
@@ -67,6 +68,11 @@ export const useAuditLogs = (params: AuditLogParams = {}) =>
   useQuery({ queryKey: orgKeys.audit(params), queryFn: () => fetchAuditLogs(params), placeholderData: keepPreviousData });
 
 export const useAppSettings = () => useQuery({ queryKey: orgKeys.settings, queryFn: fetchAppSettings });
+
+/** Identitas aplikasi (publik, semua pengguna). Jarang berubah, jadi di-cache lama. */
+export const appInfoKey = ['app-info'] as const;
+export const useAppInfo = () =>
+  useQuery({ queryKey: appInfoKey, queryFn: fetchAppInfo, staleTime: 30 * 60 * 1000, retry: 1 });
 
 /** Muat ulang data Pengaturan + hak akses pengguna (izin bisa berubah). */
 export function useInvalidateOrg() {
@@ -201,6 +207,7 @@ export function useUpdateAppSettings() {
     mutationFn: (patch: AppSettings) => updateAppSettings(patch),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: orgKeys.settings });
+      qc.invalidateQueries({ queryKey: appInfoKey });
     },
   });
 }

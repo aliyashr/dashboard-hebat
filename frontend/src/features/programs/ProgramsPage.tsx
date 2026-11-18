@@ -8,6 +8,7 @@ import { usePrograms, useProgramSummary } from '../../hooks/queries';
 import { useDebounce } from '../../hooks/useDebounce';
 import { toMiliar } from '../../lib/format';
 import type { ProgramListItem } from '../../types/api';
+import { DIREKTORATS } from '../../types/access';
 
 import { BudgetDistributionCard } from './components/BudgetDistributionCard';
 import { DirektoratProgressCard } from './components/DirektoratProgressCard';
@@ -102,7 +103,7 @@ export const ProgramsPage: React.FC = () => {
 
   const direktoratOptions = useMemo(
     () =>
-      ['DPPM', 'DHK', 'DBTPP'].filter((dir) => viewScope === 'ALL' || viewScope?.includes(dir as never)),
+      DIREKTORATS.filter((dir) => viewScope === 'ALL' || viewScope?.includes(dir)),
     [viewScope],
   );
 
