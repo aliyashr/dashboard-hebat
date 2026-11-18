@@ -1,13 +1,15 @@
 // File: home.services.js
 // Milik Jalur E (Beranda). Kontrak: ARSITEKTUR.md bagian 5.6.
 // Semua fungsi menerima `access` (req.access dari loadAccess) dan hanya mengembalikan data dalam cakupan pengguna:
-//  - tugas: PIC atau pendukung, di unit yang terlihat (access.visibleUnitIds);
+//  - tugas tim: PIC atau pendukung, di unit yang terlihat (access.visibleUnitIds);
+//  - tugas program: saya PIC (definisi bersama program-plan.queries.js), dihitung bersama tugas tim di "Tugas saya";
 //  - antrean program: direktorat yang punya PROGRAM_STAGE_UPDATE (sama dengan grup "tahapan" Jalur B);
 //  - perhatian & aktivitas program: access.programViewScope.
 // Definisi overdue / proposal / pencairan TIDAK ditulis ulang: dipakai dari program-queue.queries.js (Jalur B).
 const prisma = require('../../config/prisma');
 const { DIREKTORATS, ALL, scopeIncludes, scopeIsEmpty } = require('../access/access.services');
 const queueQueries = require('../program-queue/program-queue.queries');
+const planQueries = require('../program-plan/program-plan.queries');
 const { todayJakarta, periodRange, addDaysISO, diffDaysISO, isoToDbDate } = require('../../utils/period');
 
 const MAX_PER_GROUP = 10;
@@ -102,14 +104,17 @@ async function membershipsLabel(access) {
 async function getSummary(access, { period = 'week', now = new Date() } = {}) {
   const today = todayJakarta(now);
   const range = rangeFor(period, now);
-  const [tasks, label] = await Promise.all([
-    loadMyTasks(access, { status: true, dueDate: true, completedAt: true }),
+  const statSelect = { status: true, dueDate: true, completedAt: true };
+  const [teamTasks, programTasks, label] = await Promise.all([
+    loadMyTasks(access, statSelect),
+    planQueries.listPicTasks(access.userId, { select: statSelect }),
     membershipsLabel(access),
   ]);
   return {
     greeting: { name: access.user?.name || '', date: today, memberships_label: label },
     period: { key: range.key, start: range.start, end: range.end },
-    task_stats: computeTaskStats(tasks, { today, range }),
+    // Tugas tim + tugas program (PIC): satu hitungan "Tugas saya".
+    task_stats: computeTaskStats([...teamTasks, ...programTasks], { today, range }),
   };
 }
 
@@ -138,11 +143,14 @@ function taskSummary(task, today) {
   };
 }
 
+/** Filter tenggat "Pekerjaan saya": tenggat sampai akhir periode, termasuk yang sudah lewat (terlambat). */
+function dueFilterFor(range) {
+  return range.key === 'all' ? {} : { dueDate: { not: null, lte: isoToDbDate(range.end) } };
+}
+
 async function myTeamTasks(access, { today, range }) {
   if (!access.visibleUnitIds || access.visibleUnitIds.size === 0) return { items: [], total: 0 };
-  const dueFilter = range.key === 'all'
-    ? {}
-    : { dueDate: { not: null, lte: isoToDbDate(range.end) } }; // termasuk yang sudah lewat (terlambat)
+  const dueFilter = dueFilterFor(range);
   const rows = await prisma.workTask.findMany({
     where: { ...myTaskWhere(access), status: { not: 'SELESAI' }, ...dueFilter },
     select: {
@@ -156,6 +164,34 @@ async function myTeamTasks(access, { today, range }) {
   return { items: items.slice(0, MAX_PER_GROUP), total: items.length };
 }
 
+/** Tugas program yang saya pegang sebagai PIC, belum selesai, dengan filter tenggat yang sama dengan tugas tim. */
+async function myProgramTasks(access, { today, range }) {
+  const rows = await planQueries.listPicTasks(access.userId, {
+    where: { status: { not: 'SELESAI' }, ...dueFilterFor(range) },
+    select: {
+      id: true, title: true, status: true, dueDate: true,
+      subMilestone: { select: { title: true, milestone: { select: { title: true, program: { select: { id: true, name: true, direktorat: true } } } } } },
+    },
+  });
+  const items = rows.map((t) => {
+    const due = isoDate(t.dueDate);
+    const program = t.subMilestone.milestone.program;
+    return {
+      id: t.id,
+      program_id: program.id,
+      program_name: program.name,
+      direktorat: program.direktorat,
+      title: t.title,
+      status: t.status,
+      due_date: due,
+      is_late: Boolean(due && due < today),
+      milestone_title: t.subMilestone.milestone.title,
+      sub_milestone_title: t.subMilestone.title,
+    };
+  }).sort(compareByDue);
+  return { items: items.slice(0, MAX_PER_GROUP), total: items.length };
+}
+
 async function myProgramUpdates(access, { today, range }) {
   const direktorats = (access.programQueueDirektorats || [])
     .filter((d) => scopeIncludes(access.perm?.PROGRAM_STAGE_UPDATE || [], d));
@@ -166,16 +202,19 @@ async function myProgramUpdates(access, { today, range }) {
       queueQueries.overdueStages([direktorat], options),
       queueQueries.dueStages([direktorat], options),
     ]);
-    return [
-      ...overdue.map((s) => ({ ...updateItem(s, direktorat, 'STAGE_OVERDUE'), days_late: s.days_late })),
-      ...due.map((s) => ({ ...updateItem(s, direktorat, 'STAGE_DUE'), days_late: 0, days_left: s.days_left })),
-    ];
+    return {
+      summary: { direktorat, overdue: overdue.length, due: due.length },
+      items: [
+        ...overdue.map((s) => ({ ...updateItem(s, direktorat, 'STAGE_OVERDUE'), days_late: s.days_late })),
+        ...due.map((s) => ({ ...updateItem(s, direktorat, 'STAGE_DUE'), days_late: 0, days_left: s.days_left })),
+      ],
+    };
   }));
-  const items = perDirektorat.flat().sort((a, b) => {
+  const items = perDirektorat.flatMap((d) => d.items).sort((a, b) => {
     if (a.kind !== b.kind) return a.kind === 'STAGE_OVERDUE' ? -1 : 1;
     return a.date.localeCompare(b.date) || a.program_name.localeCompare(b.program_name);
   });
-  return { items: items.slice(0, MAX_PER_GROUP), total: items.length, direktorats };
+  return { items: items.slice(0, MAX_PER_GROUP), total: items.length, direktorats, summary: perDirektorat.map((d) => d.summary) };
 }
 
 function updateItem(stage, direktorat, kind) {
@@ -238,17 +277,25 @@ async function myMilestones(access, { today }) {
 async function getMyWork(access, { period = 'week', now = new Date() } = {}) {
   const today = todayJakarta(now);
   const range = rangeFor(period, now);
-  const [tasks, milestones, updates] = await Promise.all([
+  const [tasks, programTasks, milestones, updates] = await Promise.all([
     myTeamTasks(access, { today, range }),
+    myProgramTasks(access, { today, range }),
     myMilestones(access, { today }),
     myProgramUpdates(access, { today, range }),
   ]);
   return {
     team_tasks: tasks.items,
+    program_tasks: programTasks.items,
     milestones: milestones.items,
     program_updates: updates.items,
-    totals: { team_tasks: tasks.total, milestones: milestones.total, program_updates: updates.total },
+    totals: {
+      team_tasks: tasks.total,
+      program_tasks: programTasks.total,
+      milestones: milestones.total,
+      program_updates: updates.total,
+    },
     program_update_direktorats: updates.direktorats,
+    program_update_summary: updates.summary,
   };
 }
 

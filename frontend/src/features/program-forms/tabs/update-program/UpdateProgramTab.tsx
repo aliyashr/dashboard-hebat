@@ -5,7 +5,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../../../components/ui/
 import { usePrograms, useProgramStages } from '../../../../hooks/queries';
 import { todayISO } from '../../../../lib/format';
 import { getStageStatus } from '../../../../lib/stageStatus';
-import { ProgramPicker } from './ProgramPicker';
+import { ProgramPicker } from '../../shared/ProgramPicker';
 import { EditProgramModal } from '../../components/edit/EditProgramModal';
 import { useArchiveProgram } from '../../hooks/useArchiveProgram';
 import { CustomStageModal, type CustomStageDraft, type Notify } from '../../shared';
@@ -168,8 +168,7 @@ export const UpdateProgramTab: React.FC<{ notify: Notify; programId?: string }> 
             <div>
               <h3 className="text-xl font-semibold tracking-tight text-[#0b2447]">Tahapan program</h3>
               <p className="mt-0.5 text-sm text-slate-500">
-                {doneCount} dari {stages.length} tahap selesai{overdueCount ? ` · ` : ''}{overdueCount ? <span className="font-semibold text-rose-600">{overdueCount} overdue</span> : null}.
-                {' '}Ubah tanggal langsung pada kolomnya; perubahan tersimpan otomatis.
+                {doneCount} dari {stages.length} tahap selesai{overdueCount ? ` · ` : ''}{overdueCount ? <span className="font-semibold text-rose-600">{overdueCount} overdue</span> : null}
               </p>
             </div>
             <div className="inline-flex rounded-2xl bg-white p-1.5 shadow-sm" role="group" aria-label="Saring tahapan">

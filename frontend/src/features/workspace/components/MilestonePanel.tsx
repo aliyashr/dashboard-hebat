@@ -43,7 +43,7 @@ export const MilestonePanel: React.FC<{
     <section id="milestone" aria-labelledby="milestone-title" className="flex min-w-0 scroll-mt-6 flex-col rounded-[32px] bg-[#eef3fb] p-5 sm:p-7">
       <div className="mb-5 flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 id="milestone-title" className="text-2xl font-semibold tracking-tight text-[#0b2447]">Milestone</h2>
+          <h2 id="milestone-title" className="text-2xl font-semibold tracking-tight text-[#0b2447]">Milestone tim</h2>
           <p className="mt-1 text-[15px] text-slate-500">{subtitle}</p>
         </div>
         {canManage && <AddButton label="Tambah milestone" onClick={() => setEditing(null)} />}

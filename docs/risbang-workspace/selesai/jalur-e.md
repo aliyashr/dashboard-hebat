@@ -82,3 +82,14 @@ Fungsi milik jalur lain hanya **diimpor**: `program-queue.queries.js` (B) dan `a
 - `ProgramQueueCards` tidak ditampilkan di Beranda. Wireframe menggantinya dengan kelompok "Update program jatuh tempo" di Pekerjaan saya.
 - Aktivitas dari `ProgramStageHistory` bisa berdampingan dengan log "memindahkan tahap aktif program" dari `ActivityLog`. Keduanya sumber yang diminta, dengan kalimat berbeda.
 - Belum ada data tugas ruang kerja di DB lokal. Angka tugas pada akun demo akan 0 sampai tim membuat tugas.
+
+## Penyederhanaan 18 Nov 2026
+
+- **Overdue tidak lagi dobel di Beranda.** Blok "Update Program jatuh tempo" di Pekerjaan saya dan kartu "Program yang perlu perhatian" diganti satu `ProgramFocusCard`:
+  - pengguna dengan izin tahapan (`program_queue_direktorats` + `stage_update`): ringkasan antrean per direktorat (overdue, jatuh tempo) + 3 paling mendesak, tombol ke halaman Update Program;
+  - pengguna yang hanya melihat program: tiga angka perhatian + 3 tahap paling lama terlambat. `/home/attention` hanya dipanggil pada mode ini.
+- **Tugas saya = tugas tim + tugas program.** `GET /home/my-work` menambah `program_tasks`, `totals.program_tasks`, `program_update_summary`; `task_stats` di `/home/summary` ikut menghitung tugas program (PIC). Definisi "tugas program milik saya" ada di satu tempat: `modules/program-plan/program-plan.queries.js` (dipakai juga `getMyTasks`). Mutasi rencana kerja menginvalidasi `['home']`.
+- Halaman `/ruang-kerja/tugas-saya` menjadi satu daftar gabungan berurut tenggat dengan label sumber (Program/Tim) dan saringan Semua / Tugas program / Tugas tim.
+- **Satu pintu update tahapan.** Tombol "Update tahapan program" dihapus dari header Program & Proposal dan Akses cepat; tempatnya antrean Update Program (Ruang Kerja) atau detail program. Tautan lama `/program?aksi=update-program` dialihkan ke antrean. "Update tahapan & pencairan" proposal lintas program kini tombol kontekstual di tab Proposal (`?aksi=update-proposals` tetap berlaku).
+- Penamaan: panel tim "Milestone tim", rencana kerja "Milestone program".
+- Tes: `tests/home.services.test.js` +3 kasus (tugas program di angka & daftar, ringkasan antrean). Jest 329/329, test:plan 73/73, test:leak 284/284, 5 tes browser lolos.

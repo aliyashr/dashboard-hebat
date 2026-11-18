@@ -1,5 +1,6 @@
 // Milik Jalur E. Beranda personal (/) sesuai wf-1-beranda: sapaan + unit & peran, filter periode,
-// 4 kotak angka tugas, Pekerjaan saya, Program yang perlu perhatian, Akses cepat, Aktivitas terbaru.
+// 4 kotak angka tugas (tugas tim + tugas program), Pekerjaan saya, SATU kartu program (antrean Update Program
+// bila punya izin tahapan, selain itu Program yang perlu perhatian), Timeline, Akses cepat, Aktivitas terbaru.
 // Semua data disaring backend (/api/home) ke cakupan pengguna.
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -7,8 +8,8 @@ import { AppShell } from '../../components/layout/AppShell';
 import { useAccess } from '../../hooks/useAccess';
 import { useHomeActivity, useHomeAttention, useHomeMyWork, useHomeSummary } from '../../hooks/queries/home';
 import { ActivityFeed } from './components/ActivityFeed';
-import { AttentionCard } from './components/AttentionCard';
 import { MyWorkCard } from './components/MyWorkCard';
+import { ProgramFocusCard } from './components/ProgramFocusCard';
 import { QuickActions } from './components/QuickActions';
 import { TaskStatCards } from './components/TaskStatCards';
 import { HomeTimeline } from './components/HomeTimeline';
@@ -50,16 +51,19 @@ export const HomePage: React.FC = () => {
     setParams(next, { replace: true });
   };
 
-  const { access } = useAccess();
+  const { access, can } = useAccess();
+  // Sama dengan backend (home.services myProgramUpdates): direktorat antrean yang punya izin tahapan.
+  const hasQueue = (access?.program_queue_direktorats ?? []).some((d) => can('stage_update', d));
+  const canSeePrograms = Boolean(access?.menu.program);
+  const showAttention = canSeePrograms && !hasQueue;
   const summary = useHomeSummary(period);
   const myWork = useHomeMyWork(period);
-  const attention = useHomeAttention();
+  const attention = useHomeAttention(showAttention);
   const activity = useHomeActivity(20);
 
   const today = summary.data?.greeting.date ?? jakartaToday();
   const name = summary.data?.greeting.name || access?.user.name || '';
   const membershipsLabel = summary.data?.greeting.memberships_label;
-  const canSeePrograms = Boolean(access?.menu.program);
 
   return (
     <AppShell
@@ -79,23 +83,33 @@ export const HomePage: React.FC = () => {
         )}
         <TaskStatCards stats={summary.data?.task_stats} loading={summary.isPending} />
 
-        <div className={`grid grid-cols-[minmax(0,1fr)] gap-6 ${canSeePrograms ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}`}>
+        <div className={`grid grid-cols-[minmax(0,1fr)] gap-6 ${hasQueue || showAttention ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}`}>
           <MyWorkCard
             data={myWork.data}
             today={today}
-            period={period}
             isLoading={myWork.isPending}
             error={myWork.error}
             onRetry={() => void myWork.refetch()}
           />
-          {canSeePrograms && (
-            <AttentionCard
+          {hasQueue ? (
+            <ProgramFocusCard
+              mode="queue"
+              period={period}
+              data={myWork.data}
+              isLoading={myWork.isPending}
+              error={myWork.error}
+              onRetry={() => void myWork.refetch()}
+            />
+          ) : showAttention ? (
+            <ProgramFocusCard
+              mode="attention"
               data={attention.data}
               isLoading={attention.isPending}
               error={attention.error}
               onRetry={() => void attention.refetch()}
+              monitoringPath={access?.menu.monitoring ? '/monitoring' : '/program?tab=program'}
             />
-          )}
+          ) : null}
         </div>
 
         <HomeTimeline data={myWork.data} today={today} />

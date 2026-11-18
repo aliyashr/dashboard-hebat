@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Check } from 'lucide-react';
+import { Button } from '../../../../components/ui/Button';
 import { ErrorState, LoadingState } from '../../../../components/ui/QueryState';
 import { useStageMasters } from '../../../../hooks/queries';
 import { useInvalidateDashboard } from '../../../../hooks/useInvalidateDashboard';
@@ -89,19 +89,21 @@ export const CreateProgramTab: React.FC<{
     notify('success', `Tahapan kustom "${name}" ditambahkan ke formulir.`);
   };
 
-  if (mastersQuery.isLoading) return <LoadingState label="Memuat master tahapan..." />;
-  if (mastersQuery.isError) return <ErrorState error={mastersQuery.error} onRetry={() => mastersQuery.refetch()} />;
+  if (mastersQuery.isLoading) return <div className="px-5 py-4"><LoadingState label="Memuat master tahapan..." /></div>;
+  if (mastersQuery.isError) return <div className="px-5 py-4"><ErrorState error={mastersQuery.error} onRetry={() => mastersQuery.refetch()} /></div>;
 
+  // Dialog: isi bergulir + tombol menempel di bawah (sama dengan form Tambah tugas). Panel: kartu dengan kepala sendiri.
   return (
-    <div className={variant === 'dialog' ? 'w-full' : 'w-full max-w-none space-y-4 panel p-5 sm:p-7'}>
+    <div className={variant === 'dialog' ? 'flex min-h-0 flex-1 flex-col' : 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm'}>
       {variant === 'panel' && (
-        <div className="mb-6">
-          <h3 className="text-2xl font-semibold tracking-tight text-[#0b2447]">Buat program baru</h3>
-          <p className="mt-1 text-[15px] text-slate-500">Isi data program, lalu periksa jadwal tahapannya.</p>
+        <div className="border-b border-slate-100 px-5 py-4">
+          <h3 className="text-lg font-bold text-slate-900">Buat program baru</h3>
+          <p className="mt-1 text-xs text-slate-500">Isi data program, lalu periksa jadwal tahapannya.</p>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-8">
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <div className={`space-y-4 px-5 py-4 ${variant === 'dialog' ? 'min-h-0 flex-1 overflow-y-auto' : ''}`}>
         {/* 1. Data Induk Program */}
         <ProgramMasterDataSection
           value={program}
@@ -132,28 +134,18 @@ export const CreateProgramTab: React.FC<{
           onRemove={(key) => setStages((prev) => prev.filter((s) => s.key !== key))}
         />
 
-        {/* Footer: Required note + Action buttons */}
-        <div className={`flex flex-col items-start justify-between gap-4 border-t border-slate-100 pt-5 sm:flex-row sm:items-center ${variant === 'dialog' ? 'sticky bottom-0 -mx-6 -mb-6 bg-white/95 px-6 pb-6 backdrop-blur sm:-mx-8 sm:px-8' : ''}`}>
-          <p className="text-sm text-slate-500">
-            <span className="font-semibold text-red-500">*</span> Wajib diisi
-          </p>
+        </div>
 
-          <div className="flex w-full flex-wrap items-center justify-end gap-3 sm:w-auto">
-            <button
-              type="button"
-              onClick={onCancel ?? resetAll}
-              className="cursor-pointer rounded-full bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200"
-            >
+        {/* Kaki form sama dengan form Tambah tugas: latar abu muda, Batal + Simpan. */}
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-slate-50 px-5 py-3">
+          <p className="text-xs text-slate-500"><span className="text-rose-500">*</span> Wajib diisi</p>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" onClick={onCancel ?? resetAll} disabled={mutation.isPending}>
               {onCancel ? 'Batal' : 'Reset form'}
-            </button>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0b2447] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
-            >
-              <Check className="h-4 w-4 stroke-[2.5]" />
-              {mutation.isPending ? 'Menyimpan...' : `Simpan program (${stages.length} tahap)`}
-            </button>
+            </Button>
+            <Button type="submit" isLoading={mutation.isPending}>
+              Simpan ({stages.length} tahap)
+            </Button>
           </div>
         </div>
       </form>

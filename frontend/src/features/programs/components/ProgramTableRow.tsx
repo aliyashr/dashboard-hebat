@@ -7,10 +7,10 @@ import { ProgramStatusBadge } from './ProgramStatusBadge';
 import { useAccess } from '../../../hooks/useAccess';
 
 /** Warna aksen per fase (garis tipis di kiri baris) — senada dengan lencana fase. */
-const ACCENT: Record<string, string> = { Perumusan: 'bg-blue-400', Pelaksanaan: 'bg-amber-400', Selesai: 'bg-emerald-400' };
+const ACCENT: Record<string, string> = { Perumusan: 'bg-blue-200', Pelaksanaan: 'bg-blue-500', Selesai: 'bg-[#0b2447]' };
 
 const progressColor = (prog: ProgramListItem) =>
-  prog.progress_percentage === 100 ? 'bg-emerald-500' : prog.is_overdue ? 'bg-rose-500' : 'bg-blue-500';
+  prog.is_overdue ? 'bg-rose-400' : prog.progress_percentage === 100 ? 'bg-[#0b2447]' : 'bg-blue-500';
 
 export const ProgramTableRow: React.FC<{
   program: ProgramListItem;
@@ -25,7 +25,7 @@ export const ProgramTableRow: React.FC<{
   const queueText = queueCounts ? `${queueTotal} perlu update · ${queueCounts.overdue_stages} overdue` : '-';
   const queueTone = !queueCounts ? 'text-slate-400'
     : queueCounts.overdue_stages ? 'bg-rose-50 text-rose-700'
-    : queueTotal ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-500';
+    : queueTotal ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500';
   const serapan = prog.serapan_percent ?? 0;
 
   return (
@@ -39,8 +39,8 @@ export const ProgramTableRow: React.FC<{
             </p>
             {prog.deskripsi && <p className="mt-0.5 line-clamp-1 text-sm text-slate-500">{prog.deskripsi}</p>}
             <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="rounded-full bg-blue-50 px-2.5 py-0.5 font-semibold text-blue-700">{prog.direktorat}</span>
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-600">{prog.sumber_dana}</span>
+              <span className="rounded-full bg-[#eef3fb] px-2.5 py-0.5 font-semibold text-[#0b2447]">{prog.direktorat}</span>
+              <span className="rounded-full px-2.5 py-0.5 font-semibold text-slate-500 ring-1 ring-inset ring-slate-200">{prog.sumber_dana}</span>
               <span className="text-slate-500">Anggaran {formatRupiah(prog.total_anggaran)}</span>
               {prog.is_overdue && <span className="rounded-full bg-rose-50 px-2.5 py-0.5 font-semibold text-rose-700">Overdue</span>}
             </div>
@@ -59,7 +59,7 @@ export const ProgramTableRow: React.FC<{
         {prog.serapan_percent === undefined ? <span className="text-slate-400">-</span> : (
           <>
             <p className="text-sm font-semibold tabular-nums text-[#0b2447]">{prog.serapan_percent}%</p>
-            <div className="mt-1.5 h-1.5 w-24 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, serapan)}%` }} /></div>
+            <div className="mt-1.5 h-1.5 w-24 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-500" style={{ width: `${Math.min(100, serapan)}%` }} /></div>
             <p className="mt-1 whitespace-nowrap text-xs text-slate-500">{prog.total_realisasi === undefined ? '' : formatRupiah(prog.total_realisasi)}</p>
           </>
         )}

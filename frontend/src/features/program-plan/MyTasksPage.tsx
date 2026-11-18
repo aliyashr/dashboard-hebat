@@ -6,16 +6,83 @@ import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/QueryState';
 import { useContributablePrograms, useMyTasks, usePlanAssignees } from '../../hooks/queries/programPlan';
-import type { MyProgramTask } from '../../types/programPlan';
+import type { MyProgramTask, MyTeamTask } from '../../types/programPlan';
 import { STATUS_LABEL, STATUS_STYLE, formatDate } from './components/planShared';
 import { TaskFormModal } from './components/TaskFormModal';
 import { ProgramTaskCreateModal } from './components/ProgramTaskCreateModal';
 import { TaskRow } from './components/TaskRow';
 import { useFlash, useTaskActions } from './useTaskActions';
 
-/** Tugas Saya: tugas program (saya PIC) lintas program + tugas Kerja Tim (PIC/pendukung). */
+type SourceFilter = 'all' | 'program' | 'team';
+const FILTERS: { key: SourceFilter; label: string }[] = [
+  { key: 'all', label: 'Semua' },
+  { key: 'program', label: 'Tugas program' },
+  { key: 'team', label: 'Tugas tim' },
+];
+
+type Item =
+  | { source: 'program'; due: string | null; title: string; task: MyProgramTask }
+  | { source: 'team'; due: string | null; title: string; task: MyTeamTask };
+
+/** Satu daftar berurut: belum selesai dulu, lalu tenggat terlambat/terdekat, tanpa tenggat paling akhir. */
+function mergeTasks(program: MyProgramTask[], team: MyTeamTask[]): Item[] {
+  const items: Item[] = [
+    ...program.map((task) => ({ source: 'program' as const, due: task.due_date, title: task.title, task })),
+    ...team.map((task) => ({ source: 'team' as const, due: task.due_date, title: task.title, task })),
+  ];
+  const done = (item: Item) => Number(item.task.status === 'SELESAI');
+  return items.sort((a, b) => done(a) - done(b)
+    || (a.due ?? '9999-12-31').localeCompare(b.due ?? '9999-12-31')
+    || a.title.localeCompare(b.title, 'id'));
+}
+
+const SourceChip: React.FC<{ source: 'program' | 'team' }> = ({ source }) => (
+  <span className={`mr-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${source === 'program' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>
+    {source === 'program' ? <FolderKanban className="h-3 w-3" aria-hidden /> : <Users className="h-3 w-3" aria-hidden />}
+    {source === 'program' ? 'Program' : 'Tim'}
+  </span>
+);
+
+const ProgramContext: React.FC<{ task: MyProgramTask }> = ({ task }) => (
+  <span className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+    <SourceChip source="program" />
+    <span>{task.program.name} <span className="text-slate-400">({task.program.direktorat})</span> ›</span>
+    <span>{task.milestone.title} › {task.sub_milestone.title}</span>
+    {task.program.can_open && (
+      <Link to={`/program/${task.program.id}?tab=rencana`} className="ml-1 font-semibold text-blue-700 hover:underline">Buka rencana kerja</Link>
+    )}
+  </span>
+);
+
+/** Tugas Kerja Tim (dibaca dari ruang kerja tim); diubah di halaman timnya. */
+const TeamTaskRow: React.FC<{ task: MyTeamTask }> = ({ task }) => (
+  <li className={`rounded-xl border bg-white ${task.is_late ? 'border-rose-200' : 'border-slate-200'}`}>
+    <div className="flex flex-wrap items-start gap-3 py-2.5 pl-10 pr-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-slate-900">{task.title}</p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-slate-500">
+          <SourceChip source="team" />
+          <span>{task.unit?.name ?? 'Tim'} · {task.is_pic ? 'PIC' : 'Pendukung'}</span>
+        </div>
+        {task.due_date && (
+          <p className={`mt-1 inline-flex items-center gap-1 text-xs ${task.is_late ? 'font-semibold text-rose-700' : 'text-slate-500'}`}>
+            <CalendarDays className="h-3.5 w-3.5" aria-hidden />{formatDate(task.due_date)}{task.is_late && ' · terlambat'}
+          </p>
+        )}
+      </div>
+      <span className={`rounded-lg border px-2 py-1 text-xs font-semibold ${STATUS_STYLE[task.status]}`}>{STATUS_LABEL[task.status]}</span>
+      {task.unit && <Link to={`/ruang-kerja/tim/${task.unit.id}?task=${task.id}`} className="text-sm font-semibold text-blue-700 hover:underline">Buka di tim</Link>}
+    </div>
+  </li>
+);
+
+/**
+ * Tugas saya: SATU daftar gabungan tugas program (saya PIC) dan tugas Kerja Tim (PIC/pendukung, belum selesai),
+ * berlabel sumber dan bisa disaring. Tugas program dikelola di tempat; tugas tim dibuka di halaman timnya.
+ */
 export const MyTasksPage: React.FC = () => {
   const [includeDone, setIncludeDone] = useState(false);
+  const [filter, setFilter] = useState<SourceFilter>('all');
   const query = useMyTasks(includeDone);
   const { flash, notify, clear } = useFlash();
   const actions = useTaskActions(notify);
@@ -26,33 +93,41 @@ export const MyTasksPage: React.FC = () => {
   const canAdd = (contributable.data?.length ?? 0) > 0;
   const assigneesQuery = usePlanAssignees(editing?.program.id, Boolean(editing?.program.can_open));
 
-  const byProgram = useMemo(() => {
-    const groups = new Map<string, { program: MyProgramTask['program']; tasks: MyProgramTask[] }>();
-    for (const task of query.data?.program_tasks ?? []) {
-      if (!groups.has(task.program.id)) groups.set(task.program.id, { program: task.program, tasks: [] });
-      groups.get(task.program.id)!.tasks.push(task);
-    }
-    return [...groups.values()];
-  }, [query.data]);
-
-  const teamTasks = query.data?.team_tasks ?? [];
-  const lateCount = (query.data?.program_tasks ?? []).filter((t) => t.is_late).length + teamTasks.filter((t) => t.is_late).length;
+  const programTasks = useMemo(() => query.data?.program_tasks ?? [], [query.data]);
+  const teamTasks = useMemo(() => query.data?.team_tasks ?? [], [query.data]);
+  const lateCount = programTasks.filter((t) => t.is_late).length + teamTasks.filter((t) => t.is_late).length;
+  const shown = useMemo(
+    () => mergeTasks(filter === 'team' ? [] : programTasks, filter === 'program' ? [] : teamTasks),
+    [filter, programTasks, teamTasks],
+  );
+  const countFor = (key: SourceFilter) => (key === 'all' ? programTasks.length + teamTasks.length : key === 'program' ? programTasks.length : teamTasks.length);
 
   return (
     <AppShell
       header={{
         breadcrumb: ['Ruang Kerja', 'Tugas saya'],
         title: 'Tugas saya',
-        description: 'Tugas program yang Anda pegang sebagai PIC dan tugas tim Anda, dalam satu tempat.',
+        description: 'Semua tugas Anda dalam satu daftar: tugas program (Anda PIC) dan tugas tim (PIC atau pendukung).',
       }}
     >
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-600">
-            {query.data ? <>{query.data.program_tasks.length + teamTasks.length} tugas{lateCount ? <> · <span className="font-semibold text-rose-700">{lateCount} terlambat</span></> : null}</> : ' '}
-          </p>
+      <div className="space-y-5">
+        <div className="flex flex-col gap-3 rounded-[28px] bg-white p-4 shadow-[0_14px_40px_-28px_rgba(30,90,230,0.45)] sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="inline-flex w-fit flex-wrap rounded-full bg-[#eef3fb] p-1" role="group" aria-label="Sumber tugas">
+            {FILTERS.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                aria-pressed={filter === f.key}
+                onClick={() => setFilter(f.key)}
+                className={`rounded-full px-4 py-2 text-sm transition ${filter === f.key ? 'bg-[#0b2447] font-semibold text-white shadow-sm' : 'font-medium text-slate-600 hover:text-[#0b2447]'}`}
+              >
+                {f.label}{query.data && <span className="ml-1.5 tabular-nums opacity-70">{countFor(f.key)}</span>}
+              </button>
+            ))}
+          </div>
           <div className="flex flex-wrap items-center gap-4">
-            <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+            {lateCount > 0 && <span className="text-sm font-semibold text-rose-600">{lateCount} terlambat</span>}
+            <label className="inline-flex items-center gap-2 text-sm text-slate-600">
               <input type="checkbox" checked={includeDone} onChange={(e) => setIncludeDone(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-blue-600" />
               Tampilkan tugas program yang sudah selesai
             </label>
@@ -64,70 +139,31 @@ export const MyTasksPage: React.FC = () => {
 
         {query.isLoading ? <LoadingState label="Memuat tugas..." /> : query.isError ? (
           <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+        ) : shown.length === 0 ? (
+          <EmptyState
+            label={filter === 'team'
+              ? 'Tidak ada tugas tim yang belum selesai.'
+              : canAdd ? 'Belum ada tugas. Gunakan "Tambah tugas" untuk menambahkan tugas program Anda sendiri.' : 'Tidak ada tugas yang ditugaskan kepada Anda.'}
+            className="rounded-[28px] bg-white/70"
+          />
         ) : (
-          <>
-            <section aria-labelledby="my-program-tasks" className="space-y-3">
-              <h2 id="my-program-tasks" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                <FolderKanban className="h-4 w-4" /> Tugas program
-              </h2>
-              {byProgram.length === 0 ? (
-                <EmptyState label={canAdd ? 'Belum ada tugas program. Gunakan "Tambah tugas" untuk menambahkan tugas Anda sendiri.' : 'Tidak ada tugas program yang ditugaskan kepada Anda.'} className="rounded-2xl border border-dashed border-slate-300 bg-white" />
-              ) : byProgram.map(({ program, tasks }) => (
-                <div key={program.id} className="panel p-5">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-bold text-slate-900">
-                      {program.name} <span className="ml-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-800">{program.direktorat}</span>
-                    </h3>
-                    {program.can_open && (
-                      <Link to={`/program/${program.id}?tab=rencana`} className="text-sm font-semibold text-blue-700 hover:underline">Buka rencana kerja</Link>
-                    )}
-                  </div>
-                  <ul className="space-y-2">
-                    {tasks.map((task) => (
-                      <TaskRow
-                        key={task.id}
-                        task={task}
-                        busy={actions.busyTaskId === task.id}
-                        context={<>{task.milestone.title} › {task.sub_milestone.title}</>}
-                        onStatus={(status) => void actions.setStatus(task, status)}
-                        onEdit={() => { setEditError(null); setEditing(task); }}
-                        onDelete={() => actions.askDeleteTask(task)}
-                        onUpload={(file) => void actions.upload(task, file)}
-                        onDeleteDocument={actions.askDeleteDocument}
-                      />
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </section>
-
-            <section aria-labelledby="my-team-tasks" className="space-y-3">
-              <h2 id="my-team-tasks" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                <Users className="h-4 w-4" /> Tugas tim (belum selesai)
-              </h2>
-              {teamTasks.length === 0 ? (
-                <EmptyState label="Tidak ada tugas tim yang belum selesai." className="rounded-2xl border border-dashed border-slate-300 bg-white" />
-              ) : (
-                <ul className="divide-y divide-slate-100 panel">
-                  {teamTasks.map((task) => (
-                    <li key={task.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-slate-900">{task.title}</p>
-                        <p className="mt-0.5 text-xs text-slate-500">{task.unit?.name}{task.is_pic ? ' · PIC' : ' · Pendukung'}</p>
-                      </div>
-                      {task.due_date && (
-                        <span className={`inline-flex items-center gap-1 text-xs ${task.is_late ? 'font-semibold text-rose-700' : 'text-slate-500'}`}>
-                          <CalendarDays className="h-3.5 w-3.5" />{formatDate(task.due_date)}{task.is_late && ' · terlambat'}
-                        </span>
-                      )}
-                      <span className={`rounded-lg border px-2 py-1 text-xs font-semibold ${STATUS_STYLE[task.status]}`}>{STATUS_LABEL[task.status]}</span>
-                      {task.unit && <Link to={`/ruang-kerja/tim/${task.unit.id}`} className="text-sm font-semibold text-blue-700 hover:underline">Buka tim</Link>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </>
+          <ul className="space-y-2" aria-label="Daftar tugas saya">
+            {shown.map((item) => (item.source === 'program' ? (
+              <TaskRow
+                key={`p-${item.task.id}`}
+                task={item.task}
+                busy={actions.busyTaskId === item.task.id}
+                context={<ProgramContext task={item.task} />}
+                onStatus={(status) => void actions.setStatus(item.task, status)}
+                onEdit={() => { setEditError(null); setEditing(item.task); }}
+                onDelete={() => actions.askDeleteTask(item.task)}
+                onUpload={(file) => void actions.upload(item.task, file)}
+                onDeleteDocument={actions.askDeleteDocument}
+              />
+            ) : (
+              <TeamTaskRow key={`t-${item.task.id}`} task={item.task} />
+            )))}
+          </ul>
         )}
       </div>
 

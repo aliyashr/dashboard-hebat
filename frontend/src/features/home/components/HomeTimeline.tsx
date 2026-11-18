@@ -1,4 +1,4 @@
-// Timeline minggu ini di Beranda (gaya referensi KSTI): tujuh kartu hari berisi tenggat tugas saya,
+// Timeline minggu ini di Beranda (gaya referensi KSTI): tujuh kartu hari berisi tenggat tugas saya (tim + program),
 // target milestone tim, dan tahap Update Program. Data berasal dari /api/home/my-work yang sudah disaring backend.
 import React from 'react';
 import { Link } from 'react-router-dom';
@@ -29,14 +29,18 @@ export const HomeTimeline: React.FC<{ data?: HomeMyWork; today: string }> = ({ d
       key: `t-${t.id}`, date: t.due_date as string, to: `/ruang-kerja/tim/${t.unit_id}?task=${t.id}`, title: t.title, kind: 'task' as const,
       tone: t.is_late ? 'bg-red-50 text-red-700' : t.status === 'BERJALAN' ? 'bg-blue-50 text-blue-800' : 'bg-slate-100 text-slate-700',
     })),
+    ...(data?.program_tasks ?? []).filter((t) => t.due_date).map((t) => ({
+      key: `p-${t.id}`, date: t.due_date as string, to: '/ruang-kerja/tugas-saya', title: t.title, kind: 'task' as const,
+      tone: t.is_late ? 'bg-red-50 text-red-700' : t.status === 'BERJALAN' ? 'bg-blue-50 text-blue-800' : 'bg-slate-100 text-slate-700',
+    })),
     ...(data?.milestones ?? []).map((m) => ({
       key: `m-${m.id}`, date: m.target_date, to: `/ruang-kerja/tim/${m.unit_id}?tab=milestone`, title: m.title, kind: 'milestone' as const,
-      tone: m.is_late ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800',
+      tone: m.is_late ? 'bg-red-50 text-red-700' : 'bg-[#0b2447]/10 text-[#0b2447]',
     })),
     ...(data?.program_updates ?? []).map((u) => ({
       key: `u-${u.kind}-${u.schedule_id}`, date: u.date, to: `/ruang-kerja/program/${u.direktorat}?program=${u.program_id}`,
       title: `${u.program_name} · ${u.stage_name}`, kind: 'update' as const,
-      tone: u.kind === 'STAGE_OVERDUE' ? 'bg-red-50 text-red-700' : 'bg-violet-50 text-violet-800',
+      tone: u.kind === 'STAGE_OVERDUE' ? 'bg-red-50 text-red-700' : 'bg-sky-50 text-sky-800',
     })),
   ];
 
@@ -49,8 +53,8 @@ export const HomeTimeline: React.FC<{ data?: HomeMyWork; today: string }> = ({ d
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500" aria-label="Keterangan">
           <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-blue-400" /> Tugas</li>
-          <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Milestone</li>
-          <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-violet-400" /> Update Program</li>
+          <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#0b2447]" /> Milestone</li>
+          <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-sky-400" /> Update Program</li>
         </ul>
       </div>
       <div className="-mx-1 overflow-x-auto px-1 pb-1">

@@ -17,6 +17,7 @@ const { DIREKTORATS, scopeIncludes } = require('../access/access.services');
 const { todayJakarta, isoToDbDate } = require('../../utils/period');
 const { removeUploadedFile } = require('../../middlewares/upload.middleware');
 const { listTasksForUser } = require('../workspace/workspace.queries');
+const { picTaskWhere } = require('./program-plan.queries');
 
 const STATUSES = ['BELUM_MULAI', 'BERJALAN', 'SELESAI'];
 const PRIORITIES = ['RENDAH', 'SEDANG', 'TINGGI'];
@@ -305,12 +306,7 @@ async function getAssignees(programId, access) {
 async function getMyTasks(access, { includeDone = false } = {}) {
   const today = todayJakarta();
   const rows = await prisma.programTask.findMany({
-    where: {
-      picUserId: access.userId,
-      archivedAt: null,
-      ...(includeDone ? {} : { status: { not: 'SELESAI' } }),
-      subMilestone: { archivedAt: null, milestone: { archivedAt: null, program: { archivedAt: null } } },
-    },
+    where: picTaskWhere(access.userId, includeDone ? {} : { status: { not: 'SELESAI' } }),
     include: {
       ...taskInclude,
       subMilestone: {

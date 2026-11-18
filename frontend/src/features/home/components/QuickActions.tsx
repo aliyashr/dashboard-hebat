@@ -16,7 +16,6 @@ interface QuickAction {
 const PROGRAM_ACTIONS: (Omit<QuickAction, 'to'> & { requires: ProgramScopeKey; tab: 'program' | 'proposal'; aksi: string })[] = [
   { id: 'create-program', label: 'Tambah program', icon: FolderPlus, requires: 'manage', tab: 'program', aksi: 'create-program' },
   { id: 'upload-proposals', label: 'Upload proposal', icon: FileSpreadsheet, requires: 'proposal_upload', tab: 'proposal', aksi: 'upload-proposals' },
-  { id: 'update-program', label: 'Update tahapan program', icon: Clock, requires: 'stage_update', tab: 'program', aksi: 'update-program' },
   { id: 'update-pencairan', label: 'Update pencairan', icon: Banknote, requires: 'pencairan_update', tab: 'proposal', aksi: 'update-proposals' },
 ];
 
@@ -39,6 +38,17 @@ export function useQuickActions(): QuickAction[] {
       primary: true,
       // Satu tim: langsung buka form tambah tugas (?aksi=tambah-tugas, Jalur A). Lebih dari satu: pilih tim dulu.
       to: teams.length === 1 ? `/ruang-kerja/tim/${teams[0].unit_id}?aksi=tambah-tugas` : '/ruang-kerja',
+    });
+  }
+
+  // Update tahapan program: satu pintu, yaitu antrean Update Program (sama dengan kartu program di Beranda).
+  const queueDirektorats = access.program_queue_direktorats.filter((d) => can('stage_update', d));
+  if (queueDirektorats.length > 0) {
+    actions.push({
+      id: 'update-program',
+      label: 'Update Program',
+      icon: Clock,
+      to: queueDirektorats.length === 1 ? `/ruang-kerja/program/${queueDirektorats[0]}?period=all` : '/ruang-kerja',
     });
   }
 

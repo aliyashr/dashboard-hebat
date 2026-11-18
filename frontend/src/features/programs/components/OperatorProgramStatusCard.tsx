@@ -2,9 +2,9 @@ import React from 'react';
 import { ErrorState, LoadingState } from '../../../components/ui/QueryState';
 
 const STATUS_ITEMS = [
-  { key: 'perumusan', label: 'Perumusan', filter: 'PERUMUSAN', color: 'bg-red-600' },
-  { key: 'ongoing', label: 'Pelaksanaan', filter: 'PELAKSANAAN', color: 'bg-amber-500' },
-  { key: 'finished', label: 'Selesai', filter: 'SELESAI', color: 'bg-emerald-600' },
+  { key: 'perumusan', label: 'Perumusan', filter: 'PERUMUSAN', color: 'bg-blue-200' },
+  { key: 'ongoing', label: 'Pelaksanaan', filter: 'PELAKSANAAN', color: 'bg-blue-500' },
+  { key: 'finished', label: 'Selesai', filter: 'SELESAI', color: 'bg-[#0b2447]' },
 ] as const;
 
 type StatusCounts = { total: number; perumusan: number; ongoing: number; finished: number };

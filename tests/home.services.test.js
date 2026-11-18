@@ -1,6 +1,7 @@
 // Jalur E (Beranda): aturan hitung dan pembatasan cakupan /api/home di level service.
 jest.mock('../backend/src/config/prisma', () => ({
   workTask: { findMany: jest.fn() },
+  programTask: { findMany: jest.fn() },
   milestone: { findMany: jest.fn() },
   orgUnit: { findMany: jest.fn() },
   activityLog: { findMany: jest.fn() },
@@ -46,6 +47,7 @@ const stage = (id, program, end, extra = {}) => ({
 beforeEach(() => {
   jest.resetAllMocks();
   prisma.workTask.findMany.mockResolvedValue([]);
+  prisma.programTask.findMany.mockResolvedValue([]);
   prisma.milestone.findMany.mockResolvedValue([]);
   prisma.orgUnit.findMany.mockResolvedValue([]);
   prisma.activityLog.findMany.mockResolvedValue([]);
@@ -97,7 +99,24 @@ describe('getSummary', () => {
     expect(where.OR).toEqual([{ picUserId: 'u1' }, { supporters: { some: { userId: 'u1' } } }]);
   });
 
-  it('pengguna tanpa unit tidak membaca tugas sama sekali', async () => {
+  it('tugas program (saya PIC) ikut dihitung dalam angka "Tugas saya"', async () => {
+    const access = accessFor({ memberships: [['tim-riset', 'ANGGOTA']] });
+    prisma.workTask.findMany.mockResolvedValue([{ status: 'BERJALAN', dueDate: d('2026-11-18'), completedAt: null }]);
+    prisma.programTask.findMany.mockResolvedValue([
+      { status: 'BELUM_MULAI', dueDate: d('2026-11-12'), completedAt: null },
+      { status: 'SELESAI', dueDate: d('2026-11-12'), completedAt: new Date('2026-11-16T02:00:00Z') },
+    ]);
+
+    const result = await home.getSummary(access, { period: 'week', now: NOW });
+
+    expect(result.task_stats).toEqual({ active: 2, done: 1, late: 1, due_3_days: 1 });
+    const { where } = prisma.programTask.findMany.mock.calls[0][0];
+    expect(where.picUserId).toBe('u1');
+    expect(where.archivedAt).toBeNull();
+    expect(where.subMilestone).toEqual({ archivedAt: null, milestone: { archivedAt: null, program: { archivedAt: null } } });
+  });
+
+  it('pengguna tanpa unit tidak membaca tugas tim sama sekali', async () => {
     const result = await home.getSummary(accessFor(), { period: 'week', now: NOW });
     expect(prisma.workTask.findMany).not.toHaveBeenCalled();
     expect(result.task_stats).toEqual({ active: 0, done: 0, late: 0, due_3_days: 0 });
@@ -152,12 +171,45 @@ describe('getMyWork', () => {
     });
   });
 
+  it('tugas program: hanya PIC, belum selesai, tenggat s.d. akhir periode, diurutkan dan dibatasi 10', async () => {
+    const access = accessFor();
+    const row = (id, due) => ({
+      id, title: `Tugas ${id}`, status: 'BERJALAN', dueDate: d(due),
+      subMilestone: { title: 'Sub A', milestone: { title: 'Milestone A', program: { id: 'p1', name: 'Program p1', direktorat: 'DPPM' } } },
+    });
+    const rows = [row('b', '2026-11-20'), row('a', '2026-11-03')];
+    for (let i = 0; i < 10; i += 1) rows.push(row(`x${i}`, '2026-11-21'));
+    prisma.programTask.findMany.mockResolvedValue(rows);
+
+    const result = await home.getMyWork(access, { period: 'week', now: NOW });
+
+    expect(result.program_tasks).toHaveLength(10);
+    expect(result.totals.program_tasks).toBe(12);
+    expect(result.program_tasks[0]).toEqual({
+      id: 'a', program_id: 'p1', program_name: 'Program p1', direktorat: 'DPPM', title: 'Tugas a', status: 'BERJALAN',
+      due_date: '2026-11-03', is_late: true, milestone_title: 'Milestone A', sub_milestone_title: 'Sub A',
+    });
+    const { where } = prisma.programTask.findMany.mock.calls[0][0];
+    expect(where.picUserId).toBe('u1');
+    expect(where.status).toEqual({ not: 'SELESAI' });
+    expect(where.dueDate.lte).toEqual(d('2026-11-22'));
+  });
+
+  it('ringkasan antrean per direktorat menghitung overdue dan jatuh tempo', async () => {
+    const access = accessFor({ permissions: [['PROGRAM_STAGE_UPDATE', 'DPPM']] });
+    queue.overdueStages.mockResolvedValue([{ ...stage('s1', 'p1', '2026-11-10'), days_late: 6 }, { ...stage('s4', 'p3', '2026-11-11'), days_late: 5 }]);
+    queue.dueStages.mockResolvedValue([{ ...stage('s2', 'p2', '2026-11-17'), days_left: 1 }]);
+    const result = await home.getMyWork(access, { period: 'week', now: NOW });
+    expect(result.program_update_summary).toEqual([{ direktorat: 'DPPM', overdue: 2, due: 1 }]);
+  });
+
   it('tanpa izin tahapan tidak memanggil antrean program sama sekali', async () => {
     const access = accessFor({ permissions: [['PROGRAM_VIEW', null], ['PENCAIRAN_UPDATE', 'DHK']] });
     const result = await home.getMyWork(access, { period: 'month', now: NOW });
     expect(queue.stageItems).not.toHaveBeenCalled();
     expect(result.program_updates).toEqual([]);
     expect(result.program_update_direktorats).toEqual([]);
+    expect(result.program_update_summary).toEqual([]);
   });
 });
 

@@ -6,22 +6,22 @@ export const STATUS_ITEMS = [
   {
     key: 'perumusan',
     label: 'Perumusan',
-    color: 'bg-blue-700',
-    textColor: 'text-blue-700',
+    color: 'bg-blue-200',
+    textColor: 'text-blue-500',
     columnClass: 'sm:col-start-3',
   },
   {
     key: 'pelaksanaan',
     label: 'Pelaksanaan',
-    color: 'bg-amber-400',
-    textColor: 'text-amber-800',
+    color: 'bg-blue-500',
+    textColor: 'text-blue-700',
     columnClass: 'sm:col-start-4',
   },
   {
     key: 'selesai',
     label: 'Selesai',
-    color: 'bg-emerald-600',
-    textColor: 'text-emerald-700',
+    color: 'bg-[#0b2447]',
+    textColor: 'text-[#0b2447]',
     columnClass: 'sm:col-start-5',
   },
 ] as const;
@@ -66,7 +66,7 @@ export const DirektoratProgressRow: React.FC<{ dir: DirektoratProgress; onDetail
       <div className="col-span-2 row-start-3 grid grid-cols-3 gap-1 sm:col-start-2 sm:col-span-4 sm:row-start-2">
         {items.map((item) => (
           <div key={item.key} className="min-w-0 text-center">
-            <span className={`text-base font-bold tabular-nums ${item.textColor}`}>{item.count}</span>
+            <span className={`text-base font-semibold tabular-nums ${item.textColor}`}>{item.count}</span>
           </div>
         ))}
       </div>

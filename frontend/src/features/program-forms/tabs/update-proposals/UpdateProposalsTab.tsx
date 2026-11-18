@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Clock, ArrowRight, Layers, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { getErrorMessage } from '../../../../lib/api';
 import { useInvalidateDashboard } from '../../../../hooks/useInvalidateDashboard';
 import { archiveProposals } from '../../../../services/admin';
@@ -18,7 +18,7 @@ import { ConfirmModal } from '../../../../components/ui/ConfirmModal';
 import { BulkActionBar } from './BulkActionBar';
 import { ProposalProgressTable } from './ProposalProgressTable';
 import { useProposalProgressActions } from './useProposalProgressActions';
-import { AdminBlueHeader } from '../../components/AdminBlueHeader';
+import { ProgramPicker } from '../../shared/ProgramPicker';
 import { filterByScope, scopeHas, scopeIsEmpty, useAccess } from '../../../../hooks/useAccess';
 import type { DirektoratScope } from '../../../../types/access';
 
@@ -57,7 +57,6 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify; programId?: string }
   });
   const canArchive = capabilityFor(archiveScope);
 
-  const [programSearch, setProgramSearch] = useState('');
   const [showAllProposals, setShowAllProposals] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -71,19 +70,6 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify; programId?: string }
 
   const selectedProgram = programs.find(
     (program) => program.id === programId
-  );
-
-  const normalizedSearch = programSearch.trim().toLocaleLowerCase('id');
-
-  const matchingPrograms = programs.filter((program) =>
-    [
-      program.nama_program,
-      program.direktorat,
-      program.sumber_dana,
-      String(program.tahun_pelaksanaan),
-    ].some((value) =>
-      value.toLocaleLowerCase('id').includes(normalizedSearch)
-    )
   );
 
   const useAllProposals = showAllProposals;
@@ -171,7 +157,6 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify; programId?: string }
     setShowAllProposals(false);
     setSelectedIds([]);
     setDeleteSelectedIds([]);
-    setProgramSearch('');
   };
 
   const handleSelectAllProposals = () => {
@@ -186,7 +171,6 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify; programId?: string }
     setShowAllProposals(false);
     setSelectedIds([]);
     setDeleteSelectedIds([]);
-    setProgramSearch('');
   };
 
   if (programsQuery.isLoading || stagesQuery.isLoading) {
@@ -215,116 +199,44 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify; programId?: string }
 
   return (
     <>
-      <div className="admin-program-form w-full max-w-none space-y-6 panel p-5 sm:p-6">
-        {/* Header utama — hanya muncul setelah program/proposal dipilih */}
-        {hasSelectedTarget && (
-          <div className="flex flex-col gap-4 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-                <Layers className="h-5 w-5 text-blue-600" />
-                Update Massal &amp; Individual Progres Proposal ({proposalStages.length} Tahapan)
-              </h3>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Pilih program, centang proposal, lalu pindahkan tahap atau ubah status pencairan dana.
-              </p>
-            </div>
-              {!lockedProgramId && (
-              <button
-                type="button"
-                onClick={handleBackToProgramSelection}
-                className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 sm:self-auto"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Pilih Program Lain
-              </button>
-              )}
-          </div>
+      <div className="admin-program-form w-full max-w-none space-y-5 soft-panel p-5 sm:p-7">
+        {hasSelectedTarget && !lockedProgramId && (
+          <button
+            type="button"
+            onClick={handleBackToProgramSelection}
+            className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Pilih program lain
+          </button>
         )}
         {/* =========================
             PEMILIHAN PROGRAM
             ========================= */}
         {!hasSelectedTarget && (
-          <section
-            aria-label="Pilih program untuk update proposal atau lihat semua"
-            className="space-y-3"
-          >
-            <AdminBlueHeader
-              title={<span className="flex items-center gap-2"><Clock className="h-5 w-5 shrink-0 text-white" />Pilih Program untuk Update Proposal</span>}
-              description="Pilih program, lalu kelola detail dan tahapan proposalnya."
-            />
-
-            {/* Pencarian program */}
-            <label className="relative block">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-
-              <span className="sr-only">Cari program</span>
-
-              <input
-                type="search"
-                value={programSearch}
-                onChange={(event) => setProgramSearch(event.target.value)}
-                placeholder="Cari nama program, direktorat, atau tahun..."
-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
-              />
-            </label>
-
-            {/* Semua Proposal */}
-            <button
-              type="button"
-              onClick={handleSelectAllProposals}
-              className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-blue-200 bg-[#f8fafc] bg-gradient-to-r px-5 py-4 text-left shadow-sm transition hover:from-blue-900/95 hover:via-blue-800/90 hover:to-blue-700/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-            >
-              <span className="min-w-0">
-                <span className="block text-base font-bold text-blue-950 transition-colors group-hover:text-white">
-                  Semua Proposal
-                </span>
-                <span className="mt-1 block text-xs text-slate-600 transition-colors group-hover:text-blue-100">
-                  Lihat dan kelola seluruh proposal tanpa memilih program
-                </span>
-              </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-blue-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
-            </button>
-
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span className="font-semibold">Program aktif</span>
-              <span>
-                {matchingPrograms.length} dari {programs.length}
-              </span>
-            </div>
-
-            {matchingPrograms.length === 0 ? (
-              <EmptyState label="Tidak ada program yang cocok dengan pencarian." />
-            ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {matchingPrograms.map((program) => (
-                  <button
-                    key={program.id}
-                    type="button"
-                    onClick={() => handleSelectProgram(program.id)}
-                    className="group flex min-h-24 w-full items-center justify-between gap-4 rounded-xl border border-blue-200 bg-[#f8fafc] bg-gradient-to-r px-4 py-3 text-left text-blue-950 shadow-sm transition hover:from-blue-900/95 hover:via-blue-800/90 hover:to-blue-700/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-base font-bold text-blue-950 transition-colors group-hover:text-white">
-                        {program.nama_program}
-                      </span>
-
-                      <span className="mt-1 block text-xs text-slate-600 transition-colors group-hover:text-blue-100">
-                        {program.direktorat}{' '}
-                        <span aria-hidden="true">·</span>{' '}
-                        {program.sumber_dana}{' '}
-                      </span>
-
-                      <span className="mt-1 block truncate text-xs text-slate-600 transition-colors group-hover:text-blue-100">
-                        {program.total_proposal_count ?? 0} proposal
-                      </span>
-                    </span>
-
-                    <ArrowRight className="h-4 w-4 shrink-0 text-blue-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
-                  </button>
-                ))}
-              </div>
+          <ProgramPicker
+            programs={programs}
+            onSelect={handleSelectProgram}
+            title="Pilih program"
+            description="Pilih program untuk mengelola tahapan dan pencairan proposalnya, atau buka semua proposal sekaligus."
+            renderMeta={(program) => <>{program.direktorat} · {program.sumber_dana} · {program.tahun_pelaksanaan}</>}
+            renderAside={(program) => (
+              <span className="shrink-0 rounded-full bg-[#eef3fb] px-3 py-1 text-sm font-semibold text-[#0b2447]">{program.total_proposal_count ?? 0} proposal</span>
             )}
-          </section>
+            topAction={(
+              <button
+                type="button"
+                onClick={handleSelectAllProposals}
+                className="group flex w-full items-center justify-between gap-4 rounded-[22px] bg-[#0b2447] px-5 py-4 text-left text-white shadow-sm transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
+              >
+                <span className="min-w-0">
+                  <span className="block text-[16px] font-semibold">Semua Proposal</span>
+                  <span className="mt-0.5 block text-sm text-blue-100">Lihat dan kelola seluruh proposal tanpa memilih program</span>
+                </span>
+                <ArrowRight className="h-5 w-5 shrink-0 transition group-hover:translate-x-0.5" />
+              </button>
+            )}
+          />
         )}
 
         {/* =========================
@@ -332,16 +244,14 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify; programId?: string }
             ========================= */}
         {hasSelectedTarget && (
           <>
-            <div className="relative isolate overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] px-5 py-4 text-white shadow-md">
-              <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/5 blur-xl" />
-              <div aria-hidden="true" className="pointer-events-none absolute right-10 top-1/2 h-36 w-36 -translate-y-1/2 rounded-full border border-white/10 bg-white/5" />
-              <h4 className="relative break-words text-lg font-extrabold">
+            <div className="rounded-[28px] bg-gradient-to-r from-[#0b2447] to-[#1e4fae] px-6 py-5 text-white shadow-lg shadow-blue-900/15">
+              <h4 className="break-words text-2xl font-semibold tracking-tight">
                 {showAllProposals
                   ? 'Seluruh Proposal'
                   : selectedProgram?.nama_program}
               </h4>
               {!showAllProposals && selectedProgram && (
-                <div className="relative mt-2 text-xs text-blue-100">
+                <div className="mt-1 text-sm text-blue-100">
                   {selectedProgram.direktorat} · {selectedProgram.sumber_dana}
                 </div>
               )}

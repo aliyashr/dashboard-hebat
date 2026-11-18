@@ -1,6 +1,7 @@
 // Hook TanStack Query /api/program-plan (rencana kerja program).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../queries';
+import { homeKeys } from './home';
 import {
   archivePlanMilestone,
   archiveProgramTask,
@@ -42,7 +43,7 @@ export const useMyTasks = (includeDone = false) =>
 export const useContributablePrograms = (enabled = true) =>
   useQuery({ queryKey: programPlanKeys.contributable, queryFn: fetchContributablePrograms, enabled, staleTime: 5 * 60_000 });
 
-/** Setiap mutasi menyegarkan pohon rencana, Tugas Saya, dan riwayat program (aktivitas tercatat per program). */
+/** Setiap mutasi menyegarkan pohon rencana, Tugas Saya, Beranda (tugas program ikut dihitung), dan riwayat program. */
 function usePlanMutation<TData, TVariables>(mutationFn: (variables: TVariables) => Promise<TData>) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -50,6 +51,7 @@ function usePlanMutation<TData, TVariables>(mutationFn: (variables: TVariables) 
     onSuccess: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: programPlanKeys.all }),
       queryClient.invalidateQueries({ queryKey: [...queryKeys.programs, 'history'] }),
+      queryClient.invalidateQueries({ queryKey: homeKeys.all }),
     ]),
   });
 }

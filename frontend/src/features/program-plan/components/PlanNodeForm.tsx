@@ -16,7 +16,7 @@ export const PlanNodeForm: React.FC<{
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [targetDate, setTargetDate] = useState(initial?.target_date ?? '');
-  const label = kind === 'milestone' ? 'milestone' : 'sub-milestone';
+  const label = kind === 'milestone' ? 'milestone program' : 'sub-milestone';
 
   return (
     <PlanDialog

@@ -1,9 +1,12 @@
 // Milik Jalur D. Halaman "Program & Proposal" (/program?tab=program|proposal) — versi Tahap 0.
 // Menggabungkan ProgramsPage dan ProposalsPage yang sudah ada (tanpa diubah) lewat PageChrome,
-// ditambah tombol aksi Panel Admin lama (/admin dihapus dari menu) yang tampil sesuai permission.
-// Jalur D akan menata ulang halaman ini sesuai wf-3-program.
+// ditambah tombol aksi sesuai permission.
+// Satu pintu per pekerjaan:
+//  - Update tahapan program  -> Ruang Kerja > Update Program (antrean) atau halaman detail program.
+//    Tautan lama ?aksi=update-program dialihkan ke antrean Update Program.
+//  - Tahapan & pencairan proposal lintas program -> tombol kontekstual di tab Proposal.
 import React from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Clock, FileSpreadsheet, FolderPlus, Layers, X } from 'lucide-react';
 import { PageChromeProvider } from '../../components/layout/PageChrome';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
@@ -20,17 +23,24 @@ const TITLE = (
   </>
 );
 
-const ACTIONS: { id: ProgramActionTabId; label: string; icon: React.ElementType; requires: ProgramScopeKey[]; primary?: boolean }[] = [
-  { id: 'create-program', label: 'Tambah program', icon: FolderPlus, requires: ['manage'], primary: true },
-  { id: 'update-program', label: 'Update tahapan program', icon: Clock, requires: ['stage_update'] },
-  { id: 'upload-proposals', label: 'Upload proposal (Excel)', icon: FileSpreadsheet, requires: ['proposal_upload'] },
-  { id: 'update-proposals', label: 'Tahapan & pencairan proposal', icon: Layers, requires: ['proposal_stage_update', 'pencairan_update', 'proposal_upload'] },
+/**
+ * `button`: tombol tampil di header ('always'), hanya di tab Proposal ('proposal'), atau tidak ditampilkan ('hidden':
+ * hanya untuk tautan lama yang dialihkan/dipertahankan).
+ */
+const ACTIONS: {
+  id: ProgramActionTabId; label: string; icon: React.ElementType; requires: ProgramScopeKey[]; primary?: boolean;
+  button: 'always' | 'proposal' | 'hidden';
+}[] = [
+  { id: 'create-program', label: 'Tambah program', icon: FolderPlus, requires: ['manage'], primary: true, button: 'always' },
+  { id: 'upload-proposals', label: 'Upload proposal (Excel)', icon: FileSpreadsheet, requires: ['proposal_upload'], button: 'always' },
+  { id: 'update-proposals', label: 'Update tahapan & pencairan', icon: Layers, requires: ['proposal_stage_update', 'pencairan_update', 'proposal_upload'], button: 'proposal' },
+  { id: 'update-program', label: 'Update tahapan program', icon: Clock, requires: ['stage_update'], button: 'hidden' },
 ];
 
 export const ProgramProposalPage: React.FC = () => {
   useRefreshProgramIndicators();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { can } = useAccess();
+  const { access, can } = useAccess();
   const tab = searchParams.get('tab') === 'proposal' ? 'proposal' : 'program';
   const aksiParam = searchParams.get('aksi');
   const availableActions = ACTIONS.filter((a) => a.requires.some((key) => can(key)));
@@ -39,6 +49,9 @@ export const ProgramProposalPage: React.FC = () => {
     : undefined;
 
   const { notification, notify, dismiss } = useNotification();
+  const shownActions = availableActions.filter((a) => a.button === 'always' || (a.button === 'proposal' && tab === 'proposal') || a.id === openAction);
+  // Tautan lama "Update tahapan program": antrean Update Program adalah tempat utamanya.
+  const queueDirektorat = (access?.program_queue_direktorats ?? []).find((d) => can('stage_update', d));
   // "Tambah program" dibuka sebagai pop-up; aksi lain tetap di panel bawah judul.
   const creating = openAction === 'create-program';
   const panelAction = creating ? undefined : openAction;
@@ -63,9 +76,9 @@ export const ProgramProposalPage: React.FC = () => {
 
   const headerExtra = (
     <div className="flex flex-col gap-4">
-      {availableActions.length > 0 && (
+      {shownActions.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {availableActions.map((action) => {
+          {shownActions.map((action) => {
             const Icon = action.icon;
             const active = openAction === action.id;
             return (
@@ -99,7 +112,7 @@ export const ProgramProposalPage: React.FC = () => {
   const beforeContent = panelAction ? (
     <section className="mb-8 soft-panel p-4 sm:p-7">
       <div className="mb-5 flex items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold tracking-tight text-[#0b2447]">Aksi program &amp; proposal</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-[#0b2447]">{ACTIONS.find((a) => a.id === panelAction)?.label}</h2>
         <button
           type="button"
           onClick={() => setAction(null)}
@@ -109,9 +122,14 @@ export const ProgramProposalPage: React.FC = () => {
           Tutup
         </button>
       </div>
-      <ProgramActionsPanel key={panelAction} initialTab={panelAction} tabs={['update-program', 'upload-proposals', 'update-proposals']} />
+      {/* Satu aksi saja: pilihan aksi sudah ada di tombol atas, jadi tab di dalam panel tidak ditampilkan lagi. */}
+      <ProgramActionsPanel key={panelAction} initialTab={panelAction} tabs={[panelAction!]} />
     </section>
   ) : null;
+
+  if (openAction === 'update-program' && queueDirektorat) {
+    return <Navigate to={`/ruang-kerja/program/${queueDirektorat}?period=all`} replace />;
+  }
 
   return (
     <PageChromeProvider

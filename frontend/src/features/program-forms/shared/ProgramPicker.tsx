@@ -1,15 +1,37 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ChevronRight, Search } from 'lucide-react';
-import { EmptyState } from '../../../../components/ui/QueryState';
-import type { ProgramListItem } from '../../../../types/api';
+import { EmptyState } from '../../../components/ui/QueryState';
+import type { ProgramListItem } from '../../../types/api';
 
 type Filter = 'ALL' | 'OVERDUE' | string;
 
+/** Ringkasan kanan default: posisi tahap + bilah progres. */
+const StageProgress: React.FC<{ p: ProgramListItem }> = ({ p }) => (
+  <span className="hidden w-36 shrink-0 sm:block">
+    <span className="flex justify-between text-xs text-slate-500"><span>{p.tahapan_selesai}/{p.total_tahapan} tahap</span><span className="font-semibold text-[#0b2447]">{p.progress_percentage}%</span></span>
+    <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-slate-100">
+      <span className={`block h-full rounded-full ${p.is_overdue ? 'bg-rose-500' : p.progress_percentage === 100 ? 'bg-emerald-500' : 'bg-blue-600'}`} style={{ width: `${p.progress_percentage}%` }} />
+    </span>
+  </span>
+);
+
 /**
- * Pemilih program untuk "Update tahapan": daftar ringkas yang bisa dicari dan disaring per direktorat.
- * Program overdue diletakkan paling atas agar yang perlu tindakan terlihat lebih dulu.
+ * Pemilih program bersama (Update tahapan program & Update proposal): pencarian, saringan direktorat/overdue,
+ * dan daftar ringkas yang digulir di dalam kotak (tidak menampilkan semua program sekaligus).
+ * Program overdue diletakkan paling atas.
  */
-export const ProgramPicker: React.FC<{ programs: ProgramListItem[]; onSelect: (id: string) => void }> = ({ programs, onSelect }) => {
+export const ProgramPicker: React.FC<{
+  programs: ProgramListItem[];
+  onSelect: (id: string) => void;
+  title?: string;
+  description?: string;
+  /** Pilihan tambahan di atas daftar (mis. "Semua Proposal"). */
+  topAction?: React.ReactNode;
+  /** Isi sisi kanan tiap baris; default posisi tahap & progres. */
+  renderAside?: (program: ProgramListItem) => React.ReactNode;
+  /** Baris kedua tiap program; default direktorat · sumber dana · tahun · tahap aktif. */
+  renderMeta?: (program: ProgramListItem) => React.ReactNode;
+}> = ({ programs, onSelect, title = 'Pilih program', description = 'Pilih program yang tahapannya ingin Anda perbarui. Program yang terlambat ditampilkan paling atas.', topAction, renderAside, renderMeta }) => {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('ALL');
   const direktorats = useMemo(() => [...new Set(programs.map((p) => p.direktorat))].sort(), [programs]);
@@ -34,10 +56,10 @@ export const ProgramPicker: React.FC<{ programs: ProgramListItem[]; onSelect: (i
   );
 
   return (
-    <section aria-label="Pilih program untuk diupdate" className="space-y-4">
+    <section aria-label={title} className="space-y-4">
       <div>
-        <h3 className="text-2xl font-semibold tracking-tight text-[#0b2447]">Pilih program</h3>
-        <p className="mt-1 text-[15px] text-slate-500">Pilih program yang tahapannya ingin Anda perbarui. Program yang terlambat ditampilkan paling atas.</p>
+        <h3 className="text-2xl font-semibold tracking-tight text-[#0b2447]">{title}</h3>
+        <p className="mt-1 text-[15px] text-slate-500">{description}</p>
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -59,16 +81,23 @@ export const ProgramPicker: React.FC<{ programs: ProgramListItem[]; onSelect: (i
         </div>
       </div>
 
+      {topAction}
+
+      <div className="flex items-center justify-between px-1 text-sm text-slate-500">
+        <span className="font-medium">Program</span>
+        <span>{shown.length} dari {programs.length}</span>
+      </div>
+
       {shown.length === 0 ? (
         <EmptyState label="Tidak ada program yang cocok." className="rounded-3xl bg-white/70" />
       ) : (
-        <ul className="space-y-2">
+        <ul className="max-h-[480px] space-y-2 overflow-y-auto rounded-[24px] pr-1" tabIndex={0} aria-label="Daftar program (gulir untuk melihat lainnya)">
           {shown.map((p) => (
             <li key={p.id}>
               <button
                 type="button"
                 onClick={() => onSelect(p.id)}
-                className="group flex w-full items-center gap-4 rounded-[22px] bg-white px-5 py-4 text-left shadow-sm transition hover:-translate-y-px hover:shadow-md hover:shadow-blue-200/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
+                className="group flex w-full items-center gap-4 rounded-[22px] bg-white px-5 py-4 text-left shadow-sm transition hover:shadow-md hover:shadow-blue-200/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
               >
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
@@ -76,16 +105,10 @@ export const ProgramPicker: React.FC<{ programs: ProgramListItem[]; onSelect: (i
                     {p.is_overdue && <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700"><AlertTriangle className="h-3 w-3" /> Overdue</span>}
                   </span>
                   <span className="mt-1 block text-sm text-slate-500">
-                    {p.direktorat} · {p.sumber_dana} · {p.tahun_pelaksanaan}
-                    {p.tahap_aktif && <> · Tahap aktif: <span className="text-slate-700">{p.tahap_aktif.nomor}. {p.tahap_aktif.nama}</span></>}
+                    {renderMeta ? renderMeta(p) : <>{p.direktorat} · {p.sumber_dana} · {p.tahun_pelaksanaan}{p.tahap_aktif && <> · Tahap aktif: <span className="text-slate-700">{p.tahap_aktif.nomor}. {p.tahap_aktif.nama}</span></>}</>}
                   </span>
                 </span>
-                <span className="hidden w-36 shrink-0 sm:block">
-                  <span className="flex justify-between text-xs text-slate-500"><span>{p.tahapan_selesai}/{p.total_tahapan} tahap</span><span className="font-semibold text-[#0b2447]">{p.progress_percentage}%</span></span>
-                  <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-slate-100">
-                    <span className={`block h-full rounded-full ${p.is_overdue ? 'bg-rose-500' : p.progress_percentage === 100 ? 'bg-emerald-500' : 'bg-blue-600'}`} style={{ width: `${p.progress_percentage}%` }} />
-                  </span>
-                </span>
+                {renderAside ? renderAside(p) : <StageProgress p={p} />}
                 <ChevronRight className="h-5 w-5 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600" />
               </button>
             </li>

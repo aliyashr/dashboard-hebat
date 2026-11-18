@@ -1,21 +1,38 @@
-// "Pekerjaan saya": tiga blok TERPISAH (Tugas saya, Milestone tim saya, Update Program jatuh tempo),
-// masing-masing dengan judul dan jumlahnya sendiri. Tidak digabung menjadi satu daftar.
+// "Pekerjaan saya": dua blok terpisah, yaitu Tugas saya (tugas tim + tugas program, satu daftar berurut
+// tenggat dengan label sumber) dan Milestone tim saya. Antrean Update Program TIDAK ditampilkan di sini
+// agar tidak dobel dengan kartu program di sebelahnya (ProgramFocusCard).
 import React from 'react';
-import { CheckSquare, ClipboardList, Flag } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CheckSquare, Flag } from 'lucide-react';
 import { ErrorState, LoadingState } from '../../../components/ui/QueryState';
-import type { Period } from '../../../types/common';
-import type { HomeMilestone, HomeMyWork, HomeProgramUpdate, HomeTask } from '../../../types/home';
+import type { HomeMilestone, HomeMyWork, HomeProgramTask, HomeTask } from '../../../types/home';
 import { dueLabel, shortDate } from '../lib/homeFormat';
 import { Badge, HomeSection, RowLink } from './HomeSection';
 
 const STATUS_LABEL = { BELUM_MULAI: 'Belum mulai', BERJALAN: 'Berjalan', SELESAI: 'Selesai' } as const;
+/** Jumlah tugas gabungan yang tampil di Beranda; sisanya di halaman Tugas saya. */
+const MAX_TASKS = 10;
+const MY_TASKS_PATH = '/ruang-kerja/tugas-saya';
+
+type MyTaskItem =
+  | { source: 'team'; key: string; due: string | null; title: string; task: HomeTask }
+  | { source: 'program'; key: string; due: string | null; title: string; task: HomeProgramTask };
+
+/** Gabungkan tugas tim dan tugas program: terlambat/tenggat terdekat dulu, tanpa tenggat paling akhir. */
+export function mergeMyTasks(team: HomeTask[], program: HomeProgramTask[]): MyTaskItem[] {
+  const items: MyTaskItem[] = [
+    ...team.map((task) => ({ source: 'team' as const, key: `t-${task.id}`, due: task.due_date, title: task.title, task })),
+    ...program.map((task) => ({ source: 'program' as const, key: `p-${task.id}`, due: task.due_date, title: task.title, task })),
+  ];
+  return items.sort((a, b) => (a.due ?? '9999-12-31').localeCompare(b.due ?? '9999-12-31') || a.title.localeCompare(b.title, 'id'));
+}
 
 const WorkBlock: React.FC<{
   title: string;
   count: number;
   icon: React.ElementType;
   empty: string;
-  more?: string | null;
+  more?: React.ReactNode;
   children: React.ReactNode;
   hasItems: boolean;
 }> = ({ title, count, icon: Icon, empty, more, children, hasItems }) => (
@@ -34,18 +51,32 @@ const WorkBlock: React.FC<{
   </section>
 );
 
-const TaskRow: React.FC<{ task: HomeTask; today: string }> = ({ task, today }) => (
-  <RowLink to={`/ruang-kerja/tim/${task.unit_id}?task=${task.id}`} label={`Buka tugas ${task.title}`}>
-    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${task.is_late ? 'bg-red-500' : task.status === 'BERJALAN' ? 'bg-blue-400' : 'bg-slate-300'}`} aria-hidden />
-    <span className="min-w-0 flex-1">
-      <span className="line-clamp-2 font-medium text-slate-900">{task.title}</span>
-      <span className="mt-0.5 block text-sm text-slate-500">
-        {task.unit_name} · <span className={task.is_late ? 'font-semibold text-red-600' : ''}>{dueLabel(task.due_date, today)}</span>
-      </span>
-    </span>
-    {task.is_late ? <Badge tone="red">Terlambat</Badge> : <Badge tone={task.status === 'BERJALAN' ? 'blue' : 'slate'}>{STATUS_LABEL[task.status]}</Badge>}
-  </RowLink>
+const SourceChip: React.FC<{ source: 'team' | 'program' }> = ({ source }) => (
+  <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${source === 'program' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>
+    {source === 'program' ? 'Program' : 'Tim'}
+  </span>
 );
+
+const TaskItemRow: React.FC<{ item: MyTaskItem; today: string }> = ({ item, today }) => {
+  const { task } = item;
+  const to = item.source === 'team' ? `/ruang-kerja/tim/${item.task.unit_id}?task=${item.task.id}` : MY_TASKS_PATH;
+  const where = item.source === 'team' ? item.task.unit_name : item.task.program_name;
+  return (
+    <RowLink to={to} label={`Buka tugas ${task.title}`}>
+      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${task.is_late ? 'bg-red-500' : task.status === 'BERJALAN' ? 'bg-blue-400' : 'bg-slate-300'}`} aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 font-medium text-slate-900">{task.title}</span>
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-slate-500">
+          <SourceChip source={item.source} />
+          <span className="min-w-0 truncate">{where}</span>
+          <span aria-hidden>·</span>
+          <span className={task.is_late ? 'font-semibold text-red-600' : ''}>{dueLabel(task.due_date, today)}</span>
+        </span>
+      </span>
+      {task.is_late ? <Badge tone="red">Terlambat</Badge> : <Badge tone={task.status === 'BERJALAN' ? 'blue' : 'slate'}>{STATUS_LABEL[task.status]}</Badge>}
+    </RowLink>
+  );
+};
 
 const MilestoneRow: React.FC<{ milestone: HomeMilestone }> = ({ milestone }) => (
   <RowLink to={`/ruang-kerja/tim/${milestone.unit_id}?tab=milestone`} label={`Buka milestone ${milestone.title}`}>
@@ -64,41 +95,20 @@ const MilestoneRow: React.FC<{ milestone: HomeMilestone }> = ({ milestone }) => 
   </RowLink>
 );
 
-const UpdateRow: React.FC<{ item: HomeProgramUpdate; period: Period }> = ({ item, period }) => {
-  const overdue = item.kind === 'STAGE_OVERDUE';
-  return (
-    <RowLink
-      to={`/ruang-kerja/program/${item.direktorat}?period=${period}&program=${item.program_id}`}
-      label={`Buka antrean Update Program ${item.direktorat} untuk ${item.program_name}`}
-    >
-      <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 font-medium text-slate-900">
-          {item.program_name} · {item.stage_name}
-        </span>
-        <span className="mt-0.5 block text-sm text-slate-500">
-          Update Program {item.direktorat}
-          {overdue ? ` · terlambat ${item.days_late} hari` : ''}
-        </span>
-      </span>
-      {overdue ? <Badge tone="red">Overdue</Badge> : <Badge tone="amber">{shortDate(item.date)}</Badge>}
-    </RowLink>
-  );
-};
-
-const moreText = (total: number, shown: number, where: string) => (total > shown ? `dan ${total - shown} lainnya di ${where}.` : null);
-
 export const MyWorkCard: React.FC<{
   data?: HomeMyWork;
   today: string;
-  period: Period;
   isLoading: boolean;
   error: unknown;
   onRetry: () => void;
-}> = ({ data, today, period, isLoading, error, onRetry }) => {
-  const showUpdates = (data?.program_update_direktorats.length ?? 0) > 0;
+}> = ({ data, today, isLoading, error, onRetry }) => {
+  const tasks = data ? mergeMyTasks(data.team_tasks, data.program_tasks ?? []).slice(0, MAX_TASKS) : [];
+  const taskTotal = data ? data.totals.team_tasks + (data.totals.program_tasks ?? 0) : 0;
+  const milestones = data?.milestones ?? [];
+  const milestoneTotal = data?.totals.milestones ?? 0;
 
   return (
-    <HomeSection title="Pekerjaan saya" titleId="home-my-work" moreTo="/ruang-kerja">
+    <HomeSection title="Pekerjaan saya" titleId="home-my-work" moreTo={MY_TASKS_PATH} moreLabel="Tugas saya">
       {isLoading && !data ? (
         <LoadingState />
       ) : error && !data ? (
@@ -108,37 +118,24 @@ export const MyWorkCard: React.FC<{
           <WorkBlock
             title="Tugas saya"
             icon={CheckSquare}
-            count={data.totals.team_tasks}
-            hasItems={data.team_tasks.length > 0}
-            empty="Tidak ada tugas Anda yang jatuh tempo pada periode ini."
-            more={moreText(data.totals.team_tasks, data.team_tasks.length, 'Ruang Kerja')}
+            count={taskTotal}
+            hasItems={tasks.length > 0}
+            empty="Tidak ada tugas tim atau tugas program Anda yang jatuh tempo pada periode ini."
+            more={taskTotal > tasks.length ? <>dan {taskTotal - tasks.length} lainnya di <Link to={MY_TASKS_PATH} className="font-semibold text-blue-700 hover:underline">Tugas saya</Link>.</> : null}
           >
-            {data.team_tasks.map((task) => <TaskRow key={task.id} task={task} today={today} />)}
+            {tasks.map((item) => <TaskItemRow key={item.key} item={item} today={today} />)}
           </WorkBlock>
 
           <WorkBlock
             title="Milestone tim saya"
             icon={Flag}
-            count={data.totals.milestones ?? 0}
-            hasItems={(data.milestones ?? []).length > 0}
+            count={milestoneTotal}
+            hasItems={milestones.length > 0}
             empty="Tidak ada milestone tim yang mendekati target atau terlambat."
-            more={moreText(data.totals.milestones ?? 0, (data.milestones ?? []).length, 'tab Milestone tim')}
+            more={milestoneTotal > milestones.length ? `dan ${milestoneTotal - milestones.length} lainnya di halaman tim.` : null}
           >
-            {(data.milestones ?? []).map((milestone) => <MilestoneRow key={milestone.id} milestone={milestone} />)}
+            {milestones.map((milestone) => <MilestoneRow key={milestone.id} milestone={milestone} />)}
           </WorkBlock>
-
-          {showUpdates && (
-            <WorkBlock
-              title="Update Program jatuh tempo"
-              icon={ClipboardList}
-              count={data.totals.program_updates}
-              hasItems={data.program_updates.length > 0}
-              empty="Tidak ada tahapan program yang overdue atau jatuh tempo."
-              more={moreText(data.totals.program_updates, data.program_updates.length, `ruang Update Program ${data.program_update_direktorats.join(', ')}`)}
-            >
-              {data.program_updates.map((item) => <UpdateRow key={`${item.kind}-${item.schedule_id}`} item={item} period={period} />)}
-            </WorkBlock>
-          )}
         </div>
       ) : null}
     </HomeSection>

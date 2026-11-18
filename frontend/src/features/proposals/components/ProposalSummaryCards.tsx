@@ -6,10 +6,10 @@ import type { ProposalSummary } from '../../../types/api';
 export const ProposalSummaryCards: React.FC<{ summary?: ProposalSummary; isLoading: boolean }> = ({ summary, isLoading }) => {
   const value = (n: number | undefined) => (isLoading ? '…' : n ?? 0);
   const cards = [
-    { label: 'Jumlah proposal', value: value(summary?.top_stats.total_proposal), note: 'Proposal terdanai', Icon: FileText, iconStyle: 'bg-blue-400 text-white', tile: 'bg-[#e3eefd]' },
-    { label: 'Peneliti / dosen', value: value(summary?.top_stats.total_peneliti), note: 'Ketua peneliti', Icon: UserRound, iconStyle: 'bg-indigo-500 text-white', tile: 'bg-indigo-50' },
-    { label: 'Program', value: value(summary?.top_stats.total_program), note: 'Program berjalan', Icon: Layers3, iconStyle: 'bg-amber-400 text-white', tile: 'bg-amber-50' },
-    { label: 'Perguruan tinggi', value: value(summary?.top_stats.total_instansi), note: 'Institusi pelaksana', Icon: University, iconStyle: 'bg-emerald-500 text-white', tile: 'bg-emerald-50' },
+    { label: 'Jumlah proposal', value: value(summary?.top_stats.total_proposal), note: 'Proposal terdanai', Icon: FileText, iconStyle: 'bg-white/15 text-white', tile: 'bg-gradient-to-br from-[#0b2447] to-[#1e4fae] [&_.tile-label]:text-blue-100 [&_.tile-value]:text-white [&_.tile-desc]:text-blue-100' },
+    { label: 'Peneliti / dosen', value: value(summary?.top_stats.total_peneliti), note: 'Ketua peneliti', Icon: UserRound, iconStyle: 'bg-blue-50 text-blue-600', tile: 'bg-white shadow-[0_14px_40px_-26px_rgba(30,90,230,0.4)]' },
+    { label: 'Program', value: value(summary?.top_stats.total_program), note: 'Program berjalan', Icon: Layers3, iconStyle: 'bg-blue-50 text-blue-600', tile: 'bg-white shadow-[0_14px_40px_-26px_rgba(30,90,230,0.4)]' },
+    { label: 'Perguruan tinggi', value: value(summary?.top_stats.total_instansi), note: 'Institusi pelaksana', Icon: University, iconStyle: 'bg-blue-50 text-blue-600', tile: 'bg-white shadow-[0_14px_40px_-26px_rgba(30,90,230,0.4)]' },
   ];
 
   return (
@@ -20,9 +20,9 @@ export const ProposalSummaryCards: React.FC<{ summary?: ProposalSummary; isLoadi
             <card.Icon aria-hidden="true" size={24} strokeWidth={2} />
           </div>
           <div className="min-w-0">
-            <span className="block text-[15px] font-medium text-slate-600">{card.label}</span>
-            <div className="mt-0.5 text-3xl font-semibold leading-tight text-[#0b2447]">{card.value}</div>
-            <span className="mt-1 block text-sm text-slate-500">{card.note}</span>
+            <span className="tile-label block text-[15px] font-medium text-slate-600">{card.label}</span>
+            <div className="tile-value mt-0.5 text-3xl font-semibold leading-tight text-[#0b2447]">{card.value}</div>
+            <span className="tile-desc mt-1 block text-sm text-slate-500">{card.note}</span>
           </div>
         </div>
       ))}

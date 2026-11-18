@@ -110,7 +110,7 @@ export const ProgramPlanTab: React.FC<{ programId: string }> = ({ programId }) =
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><ListChecks className="h-5 w-5 text-blue-700" /> Rencana kerja</h2>
-          <p className="mt-1 text-sm text-slate-500">Milestone, sub-milestone, dan tugas program. Progres dihitung dari tugas.</p>
+          <p className="mt-1 text-sm text-slate-500">Milestone program → sub-milestone → tugas. Progres dihitung dari tugas.</p>
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <div className="w-56"><PlanProgressBar progress={plan.progress} label="Progres program" size="md" /></div>

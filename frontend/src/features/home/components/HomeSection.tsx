@@ -52,9 +52,9 @@ export const RowLink: React.FC<{ to: string; children: React.ReactNode; label?: 
 export const Badge: React.FC<{ tone?: 'red' | 'amber' | 'blue' | 'slate' | 'green'; children: React.ReactNode }> = ({ tone = 'slate', children }) => {
   const tones = {
     red: 'bg-red-50 text-red-700',
-    amber: 'bg-amber-50 text-amber-800',
+    amber: 'bg-[#eef3fb] text-[#0b2447]',
     blue: 'bg-blue-50 text-blue-700',
-    green: 'bg-emerald-50 text-emerald-700',
+    green: 'bg-[#0b2447]/10 text-[#0b2447]',
     slate: 'bg-slate-100 text-slate-600',
   } as const;
   return (

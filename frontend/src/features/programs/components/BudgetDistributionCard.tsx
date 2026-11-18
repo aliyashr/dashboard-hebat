@@ -52,14 +52,14 @@ export const BudgetDistributionCard: React.FC<{
                 <th scope="row" className="px-2 py-2 pr-3 sm:px-3">
                   <span className="inline-flex max-w-full truncate rounded-full bg-[#eef3fb] px-3.5 py-1 text-[15px] font-semibold text-[#0b2447]" title={item.name}>{item.name}</span>
                 </th>
-                <td className="whitespace-nowrap px-2 py-2 text-right text-base font-bold text-blue-700 sm:px-3">{formatMiliar(item.anggaran)}</td>
-                <td className="whitespace-nowrap px-2 py-2 text-right text-base font-bold text-[#daa620] sm:px-3">{formatMiliar(item.realisasi)}</td>
+                <td className="whitespace-nowrap px-2 py-2 text-right text-base font-semibold text-[#0b2447] sm:px-3">{formatMiliar(item.anggaran)}</td>
+                <td className="whitespace-nowrap px-2 py-2 text-right text-base font-semibold text-blue-600 sm:px-3">{formatMiliar(item.realisasi)}</td>
                 <td className="px-2 py-2 pl-3 sm:px-3">
                   <div className="flex items-center gap-2">
                     <div className="h-2 w-20 shrink-0 overflow-hidden rounded-full bg-slate-200" role="img" aria-label={`${percentage.toFixed(1)}% terealisasi`}>
-                      <div className={`h-full rounded-full ${percentage >= 100 ? 'bg-emerald-600' : 'bg-blue-700'}`} style={{ width: `${percentage}%` }} />
+                      <div className={`h-full rounded-full ${percentage >= 100 ? 'bg-[#0b2447]' : 'bg-blue-500'}`} style={{ width: `${percentage}%` }} />
                     </div>
-                    <span className={`whitespace-nowrap text-base font-bold tabular-nums ${percentage >= 100 ? 'text-emerald-700' : 'text-slate-600'}`}>{percentage.toFixed(1)}%</span>
+                    <span className={`whitespace-nowrap text-base font-bold tabular-nums ${percentage >= 100 ? 'text-[#0b2447]' : 'text-slate-600'}`}>{percentage.toFixed(1)}%</span>
                   </div>
                 </td>
               </tr>
@@ -74,7 +74,7 @@ export const BudgetDistributionCard: React.FC<{
             <td className="rounded-br-xl px-2 py-2 pl-3 sm:px-3">
               <div className="flex items-center gap-2">
                 <div className="h-2 w-20 shrink-0 overflow-hidden rounded-full bg-slate-200" role="img" aria-label={`${totalPercentage.toFixed(1)}% terealisasi`}>
-                  <div className="h-full rounded-full bg-slate-900" style={{ width: `${totalPercentage}%` }} />
+                  <div className="h-full rounded-full bg-[#0b2447]" style={{ width: `${totalPercentage}%` }} />
                 </div>
                 <span className="whitespace-nowrap text-base font-extrabold tabular-nums">{totalPercentage.toFixed(1)}%</span>
               </div>

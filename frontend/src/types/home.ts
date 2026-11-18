@@ -60,14 +60,39 @@ export interface HomeMilestone {
   days_left: number;
 }
 
+/** tambahan: tugas rencana kerja program tempat saya PIC (belum selesai, tenggat s.d. akhir periode). */
+export interface HomeProgramTask {
+  id: string;
+  program_id: string;
+  program_name: string;
+  direktorat: Direktorat;
+  title: string;
+  status: WorkTaskStatus;
+  due_date: ISODate | null;
+  is_late: boolean;
+  milestone_title: string;
+  sub_milestone_title: string;
+}
+
+/** tambahan: jumlah tahapan per direktorat antrean Update Program. */
+export interface HomeProgramUpdateSummary {
+  direktorat: Direktorat;
+  overdue: number;
+  due: number;
+}
+
 export interface HomeMyWork {
   team_tasks: HomeTask[];
+  /** tambahan */
+  program_tasks: HomeProgramTask[];
   milestones: HomeMilestone[];
   program_updates: HomeProgramUpdate[];
   /** tambahan: jumlah sebelum dibatasi 10 per kelompok. */
-  totals: { team_tasks: number; milestones: number; program_updates: number };
+  totals: { team_tasks: number; program_tasks: number; milestones: number; program_updates: number };
   /** tambahan: direktorat yang antrean tahapannya dihitung (PROGRAM_STAGE_UPDATE). */
   program_update_direktorats: Direktorat[];
+  /** tambahan: ringkasan antrean per direktorat (urutan sama dengan program_update_direktorats). */
+  program_update_summary: HomeProgramUpdateSummary[];
 }
 
 export interface HomeAttention {

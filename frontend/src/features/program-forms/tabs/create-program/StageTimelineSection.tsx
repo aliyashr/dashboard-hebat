@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { ChevronDown, PlusCircle, RefreshCw } from 'lucide-react';
+import { ChevronDown, Plus, RefreshCw } from 'lucide-react';
 import type { FormStage } from './programDraft';
 import { StageTargetCard } from './StageTargetCard';
 
-/** Bagian 2 formulir: daftar tahapan beserta tanggal target. */
+const PREVIEW = 8;
+
+/** Bagian 2 formulir: daftar tahapan beserta tanggal target (gaya sama dengan form Tambah tugas). */
 export const StageTimelineSection: React.FC<{
   stages: FormStage[];
   onAddCustom: () => void;
@@ -12,51 +14,29 @@ export const StageTimelineSection: React.FC<{
   onRemove: (key: string) => void;
 }> = ({ stages, onAddCustom, onResetDefault, onDateChange, onRemove }) => {
   const [showAll, setShowAll] = useState(false);
-
-  const visibleStages = showAll ? stages : stages.slice(0, 8);
-  const remainingCount = Math.max(0, stages.length - 8);
+  const visibleStages = showAll ? stages : stages.slice(0, PREVIEW);
+  const remainingCount = Math.max(0, stages.length - PREVIEW);
 
   return (
-    <div className="space-y-5">
-      {/* Section Header */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div className="flex items-start gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0b2447] text-sm font-semibold text-white">
-            2
-          </span>
-          <div>
-            <h4 className="text-lg font-semibold text-[#0b2447]">
-              Jadwal tahapan ({stages.length} tahap)
-            </h4>
-            <p className="mt-0.5 text-sm text-slate-500">
-              Tanggal target sudah terisi otomatis; ubah bila perlu. Target dipakai untuk mendeteksi keterlambatan.
-            </p>
-          </div>
+    <section className="space-y-3 border-t border-slate-100 pt-4" aria-labelledby="cp-stages-title">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 id="cp-stages-title" className="text-sm font-bold text-slate-800">2. Jadwal tahapan ({stages.length} tahap)</h3>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Tanggal target sudah terisi otomatis; ubah bila perlu. Target dipakai untuk mendeteksi keterlambatan.
+          </p>
         </div>
-
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2 self-start pl-11 sm:pl-0">
-          <button
-            type="button"
-            onClick={onAddCustom}
-            className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-50"
-          >
-            <PlusCircle className="h-3.5 w-3.5" />
-            Tahap kustom
-          </button>
-          <button
-            type="button"
-            onClick={onResetDefault}
-            className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Reset jadwal
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onResetDefault}
+          className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          Reset jadwal
+        </button>
       </div>
 
-      {/* 2-Column Grid of Stage Cards */}
-      <ol className="space-y-2 rounded-[24px] bg-[#eef3fb] p-2">
+      <ol className="space-y-2">
         {visibleStages.map((stg, idx) => (
           <StageTargetCard
             key={stg.key}
@@ -68,25 +48,26 @@ export const StageTimelineSection: React.FC<{
         ))}
       </ol>
 
-      {/* Expand/Collapse Button */}
       {remainingCount > 0 && (
         <button
           type="button"
           onClick={() => setShowAll((prev) => !prev)}
-          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#eef3fb] px-4 py-3 text-sm font-semibold text-[#0b2447] transition hover:bg-[#e3eefd]"
+          aria-expanded={showAll}
+          className="flex w-full items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-50"
         >
-          <ChevronDown
-            className={`h-4 w-4 transition-transform duration-200 ${
-              showAll ? 'rotate-180' : ''
-            }`}
-          />
-          <span>
-            {showAll
-              ? 'Tampilkan lebih sedikit'
-              : `Tampilkan ${remainingCount} tahapan lainnya`}
-          </span>
+          <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${showAll ? 'rotate-180' : ''}`} />
+          {showAll ? 'Tampilkan lebih sedikit' : `Tampilkan ${remainingCount} tahapan lainnya`}
         </button>
       )}
-    </div>
+
+      {/* Sama dengan "Tambah to-do lain" di form Tambah tugas. */}
+      <button
+        type="button"
+        onClick={onAddCustom}
+        className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-dashed border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700"
+      >
+        <Plus className="h-4 w-4" /> Tambah tahap kustom
+      </button>
+    </section>
   );
 };

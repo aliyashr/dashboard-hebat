@@ -2,9 +2,9 @@ import React from 'react';
 import type { ProgramStatus } from '../../../types/api';
 
 const STATUS_CLASS: Record<ProgramStatus, string> = {
-  Selesai: 'bg-emerald-50 text-emerald-700',
-  Pelaksanaan: 'bg-amber-50 text-amber-700',
-  Perumusan: 'bg-blue-50 text-blue-700',
+  Selesai: 'bg-[#0b2447]/10 text-[#0b2447]',
+  Pelaksanaan: 'bg-blue-50 text-blue-700',
+  Perumusan: 'bg-slate-100 text-slate-600',
 };
 
 export const ProgramStatusBadge: React.FC<{

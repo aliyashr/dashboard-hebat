@@ -17,8 +17,8 @@ export const StageStatusCard: React.FC<{ stages: ProposalSummary['stage_stats'];
           <p className="text-sm text-slate-500">Jumlah proposal yang selesai dan masih berjalan di tiap tahap</p>
         </div>
         <div className="flex items-center gap-4 text-sm text-slate-600" aria-label="Keterangan status">
-          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-blue-700" />Selesai</span>
-          <span className="flex items-center gap-2 text-amber-600"><span className="h-2.5 w-2.5 rounded-full bg-amber-400" />Berjalan</span>
+          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-[#0b2447]" />Selesai</span>
+          <span className="flex items-center gap-2 text-blue-600"><span className="h-2.5 w-2.5 rounded-full bg-blue-300" />Berjalan</span>
         </div>
       </div>
       {isLoading && <LoadingState />}
@@ -42,12 +42,12 @@ export const StageStatusCard: React.FC<{ stages: ProposalSummary['stage_stats'];
                   role="img"
                   aria-label={`${stage.selesai} selesai, ${stage.berjalan} berjalan`}
                 >
-                  <span className="h-full bg-blue-700" style={{ width: `${selesaiWidth}%` }} />
-                  <span className="h-full bg-amber-400" style={{ width: `${berjalanWidth}%` }} />
+                  <span className="h-full bg-[#0b2447]" style={{ width: `${selesaiWidth}%` }} />
+                  <span className="h-full bg-blue-300" style={{ width: `${berjalanWidth}%` }} />
                 </div>
                 <div className="flex justify-end gap-3 text-sm sm:min-w-[170px]">
-                  <span className="whitespace-nowrap"><strong className="text-blue-700">{stage.selesai}</strong> <span className="text-slate-500">selesai</span></span>
-                  <span className="whitespace-nowrap"><strong className="text-amber-600">{stage.berjalan}</strong> <span className="text-amber-600">berjalan</span></span>
+                  <span className="whitespace-nowrap"><strong className="text-[#0b2447]">{stage.selesai}</strong> <span className="text-slate-500">selesai</span></span>
+                  <span className="whitespace-nowrap"><strong className="text-blue-600">{stage.berjalan}</strong> <span className="text-blue-600">berjalan</span></span>
                 </div>
               </div>
             );

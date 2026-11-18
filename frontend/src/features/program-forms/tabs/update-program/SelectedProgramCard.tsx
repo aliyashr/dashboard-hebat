@@ -6,7 +6,6 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { formatRupiah } from '../../../../lib/format';
 import type { ProgramListItem, ProgramStage } from '../../../../types/api';
 
 const Meta: React.FC<{
@@ -58,13 +57,6 @@ export const SelectedProgramCard: React.FC<{
       ? `${program.tahapan_selesai} / ${program.total_tahapan}`
       : '-';
 
-  const meta: [string, string, React.ReactNode][] = [
-    ['Direktorat', 'text-white', program.direktorat],
-    ['Sumber Dana', 'text-white', program.sumber_dana],
-    ['Anggaran', 'text-white', formatRupiah(program.total_anggaran)],
-    ['Posisi', 'text-white', posisi],
-    ['Progress', 'text-white', `${program.progress_percentage}%`],
-  ];
 
   return (
     <div>
@@ -80,25 +72,17 @@ export const SelectedProgramCard: React.FC<{
               ? 'border-red-200 bg-red-100 text-red-800'
               : 'border-green-200 bg-green-100 text-green-800'
           }`}>
-            {program.is_overdue ? 'Overdue' : 'On-Track'}
+            {program.is_overdue ? 'Overdue' : 'Sesuai jadwal'}
           </span>
         </div>
         <div className="relative mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-white/90">Status: {program.status}</p>
-
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/80">
-            {meta.map(([label, valueClass, value], i) => (
-              <React.Fragment key={label}>
-                {i > 0 && <span>•</span>}
-                <Meta label={label} valueClass={valueClass}>
-                  {value}
-                </Meta>
-              </React.Fragment>
-            ))}
+          <p className="text-sm text-white/80">{program.direktorat} · {program.sumber_dana} · {posisi} tahap</p>
+          <div className="mt-2 flex max-w-sm items-center gap-3">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-white" style={{ width: `${program.progress_percentage}%` }} /></div>
+            <span className="text-sm font-semibold">{program.progress_percentage}%</span>
           </div>
         </div>
-
         <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
             <button
               type="button"

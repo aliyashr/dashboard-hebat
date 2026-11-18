@@ -20,7 +20,9 @@ export const useHomeSummary = (period: Exclude<Period, 'all'> = 'week') =>
 export const useHomeMyWork = (period: Period = 'week') =>
   useQuery({ queryKey: homeKeys.myWork(period), queryFn: () => fetchHomeMyWork(period), placeholderData: keepPreviousData, ...live });
 
-export const useHomeAttention = () => useQuery({ queryKey: homeKeys.attention, queryFn: fetchHomeAttention, ...live });
+/** `enabled` false bila kartu perhatian tidak ditampilkan (mis. pengguna punya antrean Update Program sendiri). */
+export const useHomeAttention = (enabled = true) =>
+  useQuery({ queryKey: homeKeys.attention, queryFn: fetchHomeAttention, enabled, ...live });
 
 export const useHomeActivity = (limit = 20) =>
   useQuery({ queryKey: homeKeys.activity(limit), queryFn: () => fetchHomeActivity(limit), ...live });

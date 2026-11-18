@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation } from '@tanstack/react-query';
-import { Pencil, X } from 'lucide-react';
+import { X } from 'lucide-react';
 
 import { ErrorState, LoadingState } from '../../../../components/ui/QueryState';
 import { useProgramDetail, useProgramStages } from '../../../../hooks/queries';
@@ -191,47 +191,50 @@ export const EditProgramModal: React.FC<{
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-3 backdrop-blur-sm sm:p-6"
+      role="presentation"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) {
+        if (e.target === e.currentTarget && !saveMutation.isPending) {
           onClose();
         }
       }}
     >
-      <div
+      <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-program-title"
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 p-5">
-          <h2
-            id="edit-program-title"
-            className="flex items-center gap-2 text-base font-extrabold text-slate-900"
-          >
-            <Pencil className="h-4 w-4 text-blue-600" />
-            Edit Detail Program
-          </h2>
+        {/* Kepala sama dengan form "Tambah tugas": judul + keterangan kecil + tombol tutup. */}
+        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+          <div className="min-w-0">
+            <h2 id="edit-program-title" className="text-lg font-bold text-slate-900">
+              Edit Detail Program
+            </h2>
+            <p className="mt-1 truncate text-xs text-slate-500">
+              {detail?.nama_program ?? 'Ubah informasi program dan catat realisasi tahapan.'}
+            </p>
+          </div>
 
           <button
             type="button"
             onClick={onClose}
+            disabled={saveMutation.isPending}
             aria-label="Tutup"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200/70 text-slate-700 transition hover:bg-slate-300"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
         {detailQuery.isLoading && (
-          <LoadingState label="Memuat detail program..." />
+          <div className="px-5 py-4"><LoadingState label="Memuat detail program..." /></div>
         )}
 
         {detailQuery.isError && (
-          <ErrorState
-            error={detailQuery.error}
-            onRetry={() => detailQuery.refetch()}
-          />
+          <div className="px-5 py-4">
+            <ErrorState error={detailQuery.error} onRetry={() => detailQuery.refetch()} />
+          </div>
         )}
 
         {form && detail && (
@@ -252,7 +255,7 @@ export const EditProgramModal: React.FC<{
             onCancel={onClose}
           />
         )}
-      </div>
+      </section>
     </div>,
     document.body,
   );

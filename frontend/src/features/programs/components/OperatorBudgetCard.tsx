@@ -17,15 +17,15 @@ export const OperatorBudgetCard: React.FC<{
     name: directorate,
     anggaran: totalAnggaran,
     realisasi: totalRealisasi,
-    color: '#0f766e',
-    lightColor: '#99f6e4',
+    color: '#2563eb',
+    lightColor: '#dbeafe',
   };
   const chartStat = { ...budgetStat, anggaran: totalAnggaran, realisasi: totalRealisasi };
 
   return (
     <section className="lg:col-span-5 flex min-w-0 flex-col panel p-6">
       <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-teal-700">{directorate}</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-blue-700">{directorate}</p>
         <h3 className="mt-1 text-lg font-extrabold text-slate-900 sm:text-xl">Realisasi Anggaran</h3>
         <p className="mt-1 text-sm text-slate-500">Perbandingan realisasi terhadap total pagu direktorat.</p>
       </div>
@@ -55,7 +55,7 @@ export const OperatorBudgetCard: React.FC<{
           </div>
           <div className="flex min-w-0 items-center justify-between gap-3">
             <dt className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-600">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-teal-200" aria-hidden="true" />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-blue-100" aria-hidden="true" />
               <span className="truncate">Sisa pagu</span>
             </dt>
             <dd className="shrink-0 text-right text-sm font-extrabold tabular-nums text-slate-900">{formatMiliar(remainingBudget)}</dd>
