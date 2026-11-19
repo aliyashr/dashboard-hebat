@@ -1,11 +1,11 @@
-// Halaman tim = satu halaman tanpa tab (redesign-milestone.md D.2): header + progres, milestone program per
-// program, milestone custom, to-do belum ada tim, timeline minggu/bulan, tautan kerja, filter periode dan PIC.
+// Halaman tim = satu halaman tanpa tab (redesign-milestone.md D.2), tata letak tiga kolom seperti referensi KSTI:
+//   To-do | Milestone (timeline vertikal, klik = filter To-do) | Link list
+// Di bawahnya: to-do belum ada tim dan timeline jadwal minggu/bulan.
 import React, { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
-import { EmptyState, ErrorState, LoadingState } from '../../components/ui/QueryState';
+import { ErrorState, LoadingState } from '../../components/ui/QueryState';
 import { getErrorMessage } from '../../lib/api';
 import { useAccess } from '../../hooks/useAccess';
 import {
@@ -27,30 +27,16 @@ import {
   useUpdateMilestone,
   useUpdateTaskWithSync,
 } from '../../hooks/queries/workspace';
-import type { BoardMilestone, BoardProgramGroup, StageCompletionOffer, Task, WorkTaskStatus } from '../../types/workspace';
+import type { BoardMilestone, StageCompletionOffer, Task, WorkTaskStatus } from '../../types/workspace';
 import { LinkPanel } from './components/LinkPanel';
-import { MilestoneCard, type NewTaskValues } from './components/MilestoneCard';
+import { MilestoneColumn } from './components/MilestoneColumn';
+import { TodoColumn, type NewTodoValues } from './components/TodoColumn';
 import { UnassignedTasks } from './components/UnassignedTasks';
 import { BoardTimeline, type TimelineItem } from './components/BoardTimeline';
 import { CustomMilestoneDialog, ReviseDeadlineDialog } from './components/BoardDialogs';
 import { TaskDrawer } from './components/TaskDrawer';
-import { ProgressLine, Segmented, SoftDialog, SoftPanel, softInput } from './components/ui';
+import { ProgressLine, SoftDialog } from './components/ui';
 import { ProposalProgressForm } from '../program-forms';
-
-type Period = 'week' | 'month' | 'all';
-
-/** Rentang periode (Senin sampai Minggu / bulan berjalan) dari tanggal server (Asia/Jakarta). */
-function periodRange(today: string, period: Period) {
-  if (period === 'all') return null;
-  const d = new Date(`${today}T12:00:00`);
-  const fmt = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-  if (period === 'month') return { start: fmt(new Date(d.getFullYear(), d.getMonth(), 1, 12)), end: fmt(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12)) };
-  const monday = new Date(d);
-  monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  return { start: fmt(monday), end: fmt(sunday) };
-}
 
 export const TeamWorkspacePage: React.FC = () => {
   const { unitId = '' } = useParams<{ unitId: string }>();
@@ -61,10 +47,7 @@ export const TeamWorkspacePage: React.FC = () => {
   const linksQuery = useLinks(unitId);
   const teamsQuery = useMainUnitTeams(board?.unit.main_unit?.id);
 
-  const [period, setPeriod] = useState<Period>('all');
-  const [picId, setPicId] = useState('');
-  const [openPrograms, setOpenPrograms] = useState<Record<string, boolean>>({});
-  const [showDone, setShowDone] = useState<Record<string, boolean>>({});
+  const [programFilter, setProgramFilter] = useState('');
   const [timelineMode, setTimelineMode] = useState<'week' | 'month'>('week');
   const [timelineAnchor, setTimelineAnchor] = useState<string | null>(null);
   const [milestoneDialog, setMilestoneDialog] = useState<BoardMilestone | 'new' | null>(null);
@@ -74,6 +57,7 @@ export const TeamWorkspacePage: React.FC = () => {
   const [proposalForm, setProposalForm] = useState<{ milestone: BoardMilestone; mode: 'stage' | 'pencairan' } | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const selectedTaskId = searchParams.get('task');
+  const selectedMilestoneId = searchParams.get('milestone');
 
   const updateTask = useUpdateTaskWithSync();
   const createTask = useCreateMilestoneTask();
@@ -95,10 +79,10 @@ export const TeamWorkspacePage: React.FC = () => {
   const attempt = async (action: () => Promise<unknown>, success: string) => {
     try { await action(); notify(success); return true; } catch (error) { notify(getErrorMessage(error), true); return false; }
   };
-  const selectTask = (id?: string) => {
+  const setParam = (key: string, value?: string | null) => {
     const params = new URLSearchParams(searchParams);
-    if (id) params.set('task', id); else params.delete('task');
-    setSearchParams(params);
+    if (value) params.set(key, value); else params.delete(key);
+    setSearchParams(params, { replace: key === 'milestone' });
   };
 
   const onTaskStatus = (task: Task, status: WorkTaskStatus) => updateTask.mutate({ taskId: task.id, patch: { status } }, {
@@ -108,46 +92,28 @@ export const TeamWorkspacePage: React.FC = () => {
     },
     onError: (error) => notify(getErrorMessage(error), true),
   });
-  const onCreateTask = (milestone: BoardMilestone, values: NewTaskValues) => attempt(async () => {
-    const created = await createTask.mutateAsync({ milestoneId: milestone.id, input: { ...values, unitId } });
+  const onCreateTodo = (values: NewTodoValues) => attempt(async () => {
+    const { milestoneId, ...input } = values;
+    const created = await createTask.mutateAsync({ milestoneId, input: { ...input, unitId } });
     if (created.warnings.length) notify(`To-do dibuat. ${created.warnings.join(' ')}`);
   }, 'To-do berhasil dibuat.');
   const onCompleteStage = (milestoneId: string) => attempt(() => completeStage.mutateAsync(milestoneId), 'Tahap program ditandai selesai.');
 
-  // Filter periode dan PIC (di klien, data board sudah lengkap).
-  const filtered = useMemo(() => {
-    if (!board) return null;
-    const range = periodRange(board.today, period);
-    const inRange = (date: string | null) => !range || (!!date && date >= range.start && date <= range.end);
-    const taskMatches = (t: Task) => (!picId || t.pic?.id === picId || t.supporters.some((s) => s.id === picId)) && (inRange(t.due_date) || t.is_late);
-    const milestoneFilter = (m: BoardMilestone): BoardMilestone | null => {
-      const tasks = m.tasks.filter(taskMatches);
-      const unfiltered = !range && !picId;
-      if (unfiltered || tasks.length || (!picId && (inRange(m.deadline) || m.is_late))) return { ...m, tasks: unfiltered ? m.tasks : tasks };
-      return null;
-    };
-    const groups: BoardProgramGroup[] = board.program_groups
-      .map((g) => ({ ...g, milestones: g.milestones.map(milestoneFilter).filter((m): m is BoardMilestone => !!m) }))
-      .filter((g) => g.milestones.length > 0);
-    return {
-      groups,
-      custom: board.custom_milestones.map(milestoneFilter).filter((m): m is BoardMilestone => !!m),
-      unassigned: board.unassigned_tasks.filter((t) => inRange(t.due_date) || t.is_late),
-    };
-  }, [board, period, picId]);
+  const allMilestones = useMemo(
+    () => (board ? [...board.program_groups.flatMap((g) => g.milestones), ...board.custom_milestones] : []),
+    [board],
+  );
+  const shownMilestones = allMilestones.filter((m) => !programFilter || (programFilter === 'custom' ? m.kind === 'CUSTOM' : m.program?.id === programFilter));
+  const selectedMilestone = allMilestones.find((m) => m.id === selectedMilestoneId) ?? null;
+  const allTasks = useMemo(() => allMilestones.flatMap((m) => m.tasks), [allMilestones]);
 
-  const timelineItems = useMemo<TimelineItem[]>(() => {
-    if (!board) return [];
-    const milestones = [...board.program_groups.flatMap((g) => g.milestones), ...board.custom_milestones];
-    return [
-      ...milestones.filter((m) => m.deadline).map((m) => ({ type: 'MILESTONE' as const, id: m.id, title: m.title, date: m.deadline as string, done: m.stage_done || m.progress.percent >= 100, late: m.is_late })),
-      ...milestones.flatMap((m) => m.tasks).filter((t) => t.own_team !== false && t.due_date && (!picId || t.pic?.id === picId))
-        .map((t) => ({ type: 'TASK' as const, id: t.id, title: t.title, date: t.due_date as string, done: t.status === 'SELESAI', late: t.is_late })),
-    ];
-  }, [board, picId]);
+  const timelineItems = useMemo<TimelineItem[]>(() => [
+    ...allMilestones.filter((m) => m.deadline).map((m) => ({ type: 'MILESTONE' as const, id: m.id, title: m.title, date: m.deadline as string, done: m.stage_done || m.progress.percent >= 100, late: m.is_late })),
+    ...allTasks.filter((t) => t.own_team && t.due_date).map((t) => ({ type: 'TASK' as const, id: t.id, title: t.title, date: t.due_date as string, done: t.status === 'SELESAI', late: t.is_late })),
+  ], [allMilestones, allTasks]);
 
   if (boardQuery.isLoading) return <AppShell header={{ breadcrumb: ['Ruang Kerja'], title: 'Memuat tim...' }}><LoadingState /></AppShell>;
-  if (boardQuery.isError || !board || !filtered) return (
+  if (boardQuery.isError || !board) return (
     <AppShell header={{ breadcrumb: ['Ruang Kerja'], title: 'Tim tidak ditemukan' }}>
       <ErrorState error={boardQuery.error ?? new Error('Unit tidak ditemukan.')} onRetry={() => void boardQuery.refetch()} />
       <Link to="/ruang-kerja" className="text-sm font-semibold text-blue-700 hover:underline">Kembali ke Ruang Kerja</Link>
@@ -158,24 +124,7 @@ export const TeamWorkspacePage: React.FC = () => {
   const main = unit.main_unit;
   const readOnly = !board.can.edit;
   const otherTeams = (teamsQuery.data?.teams ?? []).map((t) => ({ id: t.id, name: t.name }));
-  const milestoneCard = (m: BoardMilestone) => (
-    <MilestoneCard
-      key={m.id}
-      milestone={m}
-      defaultOpen={m.kind === 'CUSTOM' || !!m.stage_completion_offer}
-      canCreateTask={board.can.create_task && (m.kind === 'CUSTOM' || !m.stage_done)}
-      picOptions={board.pic_options}
-      busy={busy}
-      onOpenTask={selectTask}
-      onTaskStatus={onTaskStatus}
-      onCreateTask={onCreateTask}
-      onCompleteStage={(x) => void onCompleteStage(x.id)}
-      onReviseDeadline={setReviseTarget}
-      onEditCustom={m.kind === 'CUSTOM' ? setMilestoneDialog : undefined}
-      onUpdateProposal={(x) => setProposalForm({ milestone: x, mode: 'stage' })}
-      onUpdatePencairan={(x) => setProposalForm({ milestone: x, mode: 'pencairan' })}
-    />
-  );
+  const programs = board.program_groups.map((g) => ({ id: g.program.id, name: g.program.name }));
 
   return (
     <AppShell
@@ -208,95 +157,78 @@ export const TeamWorkspacePage: React.FC = () => {
       )}
 
       <div className="space-y-6">
-        {/* a. Progres tim + filter */}
-        <section className="flex flex-wrap items-center gap-6 rounded-[32px] bg-white p-5 shadow-[0_12px_36px_-22px_rgba(30,90,230,0.35)] sm:p-7">
-          <div className="min-w-[220px] flex-1">
-            <p className="text-sm text-slate-500">Progres tim</p>
-            <p className="mt-1 text-3xl font-semibold text-[#0b2447]">{board.progress.percent}%</p>
-            <div className="mt-2 max-w-sm"><ProgressLine percent={board.progress.percent} /></div>
-            <p className="mt-2 text-sm text-slate-500">
-              {board.progress.done} dari {board.progress.total} to-do selesai
-              {board.progress.late > 0 && <> · <span className="font-semibold text-red-600">{board.progress.late} terlambat</span></>}
-            </p>
+        {/* Progres tim */}
+        <section className="rounded-[32px] bg-[#eef3fb] p-5 sm:p-7">
+          <div className="flex items-center justify-between text-[15px]">
+            <span className="flex items-center gap-2 font-medium text-[#0b2447]"><span className="h-2.5 w-2.5 rounded-full bg-blue-600" /> Progres {unit.name}</span>
+            <span className="font-semibold text-blue-700">{board.progress.percent}%</span>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Segmented label="Periode" value={period} onChange={setPeriod} options={[{ value: 'week', label: 'Minggu ini' }, { value: 'month', label: 'Bulan ini' }, { value: 'all', label: 'Semua' }]} />
-            <select aria-label="Filter PIC" value={picId} onChange={(e) => setPicId(e.target.value)} className={`${softInput} w-auto`}>
-              <option value="">Semua PIC</option>
-              {access?.user.id && board.pic_options.some((p) => p.id === access.user.id) && <option value={access.user.id}>Saya</option>}
-              {board.pic_options.filter((p) => p.id !== access?.user.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-            {board.can.manage && (
-              <Button onClick={() => setMilestoneDialog('new')}><Plus className="mr-1 h-4 w-4" /> Milestone</Button>
-            )}
-          </div>
+          <div className="mt-2"><ProgressLine percent={board.progress.percent} /></div>
+          <p className="mt-2 text-sm text-slate-500">
+            {board.progress.done} dari {board.progress.total} to-do selesai
+            {board.progress.late > 0 && <> · <span className="font-semibold text-red-600">{board.progress.late} terlambat</span></>}
+          </p>
         </section>
 
-        {/* b. Milestone program per program */}
-        <SoftPanel id="milestone-program" title="Milestone program" subtitle={main?.type === 'SEKRETARIAT' ? 'Tahap program yang to-do-nya dipegang tim ini' : `Tahap program ${main?.direktorat_code ?? ''} dan tahap proposal`}>
-          {filtered.groups.length === 0 ? (
-            <EmptyState label={period === 'all' && !picId ? 'Belum ada milestone program untuk tim ini.' : 'Tidak ada milestone program pada filter ini.'} />
-          ) : (
-            <div className="space-y-4">
-              {filtered.groups.map((group) => {
-                const open = openPrograms[group.program.id] ?? (filtered.groups.length === 1 || period !== 'all' || !!picId);
-                return (
-                  <div key={group.program.id} className="rounded-[28px] bg-white/60 p-3 sm:p-4">
-                    <button type="button" aria-expanded={open} onClick={() => setOpenPrograms((s) => ({ ...s, [group.program.id]: !open }))} className="flex w-full items-center gap-3 text-left">
-                      {open ? <ChevronDown className="h-5 w-5 text-slate-500" /> : <ChevronRight className="h-5 w-5 text-slate-500" />}
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-lg font-semibold text-[#0b2447]">{group.program.name}</span>
-                        <span className="text-sm text-slate-500">
-                          {group.program.direktorat} · {group.program.sumber_dana} · {group.stages_done} dari {group.stages_total} tahap selesai
-                          {group.late_count > 0 && <> · <span className="font-semibold text-red-600">{group.late_count} terlambat</span></>}
-                        </span>
-                      </span>
-                      <Link to={`/program/${group.program.id}`} onClick={(e) => e.stopPropagation()} className="shrink-0 text-sm font-semibold text-blue-700 hover:underline">Detail program</Link>
-                    </button>
-                    {open && (() => {
-                      // Tahap yang sudah selesai dilipat agar fokus pada tahap berjalan, terlambat, dan mendatang.
-                      const finished = group.milestones.filter((m) => m.stage_done && !m.reopened_note);
-                      const active = group.milestones.filter((m) => !finished.includes(m));
-                      const expanded = showDone[group.program.id];
-                      return (
-                        <div className="mt-3 space-y-3">
-                          {active.map(milestoneCard)}
-                          {finished.length > 0 && (
-                            <button type="button" onClick={() => setShowDone((s) => ({ ...s, [group.program.id]: !expanded }))} className="text-sm font-semibold text-blue-700 hover:underline">
-                              {expanded ? 'Sembunyikan tahap selesai' : `Tampilkan ${finished.length} tahap selesai`}
-                            </button>
-                          )}
-                          {expanded && finished.map(milestoneCard)}
-                        </div>
-                      );
-                    })()}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </SoftPanel>
+        {/* To-do | Milestone | Link list */}
+        <div className="grid items-start gap-6 lg:grid-cols-2 xl:grid-cols-3">
+          <TodoColumn
+            tasks={allTasks}
+            milestones={allMilestones}
+            selectedMilestone={selectedMilestone}
+            onSelectMilestone={(id) => setParam('milestone', id)}
+            myId={access?.user.id}
+            picOptions={board.pic_options}
+            canCreate={board.can.create_task}
+            busy={busy}
+            onOpen={(id) => setParam('task', id)}
+            onStatus={onTaskStatus}
+            onCreate={onCreateTodo}
+            onTake={(task) => void attempt(() => assign.mutateAsync({ taskId: task.id, input: { unitId } }), 'To-do diambil ke tim ini. Pilih PIC lewat tombol ubah.')}
+          />
+          <MilestoneColumn
+            milestones={shownMilestones}
+            programs={programs}
+            programFilter={programFilter}
+            onProgramFilter={setProgramFilter}
+            today={board.today}
+            selectedId={selectedMilestoneId}
+            onSelect={(id) => setParam('milestone', id)}
+            canCreate={board.can.manage}
+            busy={busy}
+            onCreate={() => setMilestoneDialog('new')}
+            onEditCustom={setMilestoneDialog}
+            onReviseDeadline={setReviseTarget}
+            onCompleteStage={(m) => void onCompleteStage(m.id)}
+            onUpdateProposal={(m) => setProposalForm({ milestone: m, mode: 'stage' })}
+            onUpdatePencairan={(m) => setProposalForm({ milestone: m, mode: 'pencairan' })}
+          />
+          <LinkPanel
+            data={linksQuery.data}
+            loading={linksQuery.isLoading}
+            error={linksQuery.error}
+            onRetry={() => void linksQuery.refetch()}
+            canManage={!!unit.capabilities.can_manage_links}
+            onCreateGroup={(name, editPolicy) => attempt(() => createLinkGroup.mutateAsync({ unitId, input: { name, editPolicy } }), 'Grup tautan berhasil dibuat.')}
+            onUpdateGroup={(id, patch) => attempt(() => updateLinkGroup.mutateAsync({ id, patch }), 'Grup tautan diperbarui.')}
+            onDeleteGroup={(id) => attempt(() => archiveLinkGroup.mutateAsync(id), 'Grup tautan diarsipkan.')}
+            onCreateLink={(input) => attempt(() => createLink.mutateAsync({ unitId, input }), 'Tautan berhasil ditambahkan.')}
+            onUpdateLink={(id, patch) => attempt(() => updateLink.mutateAsync({ id, patch }), 'Tautan diperbarui.')}
+            onDeleteLink={(id) => attempt(() => archiveLink.mutateAsync(id), 'Tautan diarsipkan.')}
+          />
+        </div>
 
-        {/* b2. Milestone custom */}
-        <SoftPanel id="milestone-tim" title="Milestone tim" subtitle="Pekerjaan tim di luar program (harian, bulanan)">
-          {filtered.custom.length === 0 ? (
-            <EmptyState label={board.can.manage ? 'Belum ada milestone tim. Buat lewat tombol "+ Milestone".' : 'Belum ada milestone tim.'} />
-          ) : <div className="space-y-3">{filtered.custom.map(milestoneCard)}</div>}
-        </SoftPanel>
-
-        {/* c. To-do belum ada tim */}
         <UnassignedTasks
-          tasks={filtered.unassigned}
+          tasks={board.unassigned_tasks}
           teamId={unitId}
           teamName={unit.name}
           picOptions={board.pic_options}
           otherTeams={otherTeams}
           busy={assign.isPending}
-          onOpenTask={selectTask}
+          onOpenTask={(id) => setParam('task', id)}
           onAssign={(task, targetUnit, pic) => attempt(() => assign.mutateAsync({ taskId: task.id, input: { unitId: targetUnit, picUserId: pic } }), 'To-do berhasil di-assign.')}
         />
 
-        {/* d. Timeline */}
         <BoardTimeline
           items={timelineItems}
           today={board.today}
@@ -304,33 +236,12 @@ export const TeamWorkspacePage: React.FC = () => {
           mode={timelineMode}
           onMode={setTimelineMode}
           onAnchor={setTimelineAnchor}
-          onSelectTask={selectTask}
-        />
-
-        {/* e. Tautan kerja */}
-        <LinkPanel
-          data={linksQuery.data}
-          loading={linksQuery.isLoading}
-          error={linksQuery.error}
-          onRetry={() => void linksQuery.refetch()}
-          canManage={!!unit.capabilities.can_manage_links}
-          onCreateGroup={(name, editPolicy) => attempt(() => createLinkGroup.mutateAsync({ unitId, input: { name, editPolicy } }), 'Grup tautan berhasil dibuat.')}
-          onUpdateGroup={(id, patch) => attempt(() => updateLinkGroup.mutateAsync({ id, patch }), 'Grup tautan diperbarui.')}
-          onDeleteGroup={(id) => attempt(() => archiveLinkGroup.mutateAsync(id), 'Grup tautan diarsipkan.')}
-          onCreateLink={(input) => attempt(() => createLink.mutateAsync({ unitId, input }), 'Tautan berhasil ditambahkan.')}
-          onUpdateLink={(id, patch) => attempt(() => updateLink.mutateAsync({ id, patch }), 'Tautan diperbarui.')}
-          onDeleteLink={(id) => attempt(() => archiveLink.mutateAsync(id), 'Tautan diarsipkan.')}
+          onSelectTask={(id) => setParam('task', id)}
         />
       </div>
 
       {selectedTaskId && (
-        <TaskDrawer
-          taskId={selectedTaskId}
-          customMilestones={board.custom_milestones}
-          onClose={() => selectTask(undefined)}
-          onMessage={notify}
-          onStageOffer={setOffer}
-        />
+        <TaskDrawer taskId={selectedTaskId} customMilestones={board.custom_milestones} onClose={() => setParam('task')} onMessage={notify} onStageOffer={setOffer} />
       )}
       {milestoneDialog && (
         <CustomMilestoneDialog

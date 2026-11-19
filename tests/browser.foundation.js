@@ -168,9 +168,12 @@ async function main() {
     await goto(`/ruang-kerja/unit/${dppmMain}`);
     await cdp.waitFor(`!!document.querySelector('a[href="/ruang-kerja/tim/${dppmTeam}"]')`, 'daftar tim DPPM');
     await goto(`/ruang-kerja/tim/${dppmTeam}`);
-    await cdp.waitFor(`${text('Milestone program')} && ${text('Milestone tim')} && ${text('To-do belum ada tim')} && ${text('Timeline jadwal')}`, 'halaman tim satu halaman');
+    await cdp.waitFor(`!!document.querySelector('#todo') && !!document.querySelector('#milestone') && ${text('Link list')} && ${text('To-do belum ada tim')} && ${text('Timeline jadwal')}`, 'halaman tim: kolom To-do, Milestone, Link list');
     assert.equal(await cdp.evaluate('document.querySelectorAll("[role=tab]").length'), 0, 'halaman tim tanpa tab');
-    await cdp.waitFor(`${buttons}.some((b) => b.textContent.trim() === 'Milestone')`, 'tombol + Milestone koordinator');
+    await cdp.waitFor(`!!document.querySelector("button[aria-label='Tambah milestone tim']")`, 'tombol + Milestone koordinator');
+    // Klik milestone = filter kolom To-do ke milestone itu.
+    await cdp.click('document.querySelector("#milestone button[aria-pressed]")');
+    await cdp.waitFor(`!!document.querySelector("button[aria-label='Hapus filter milestone']")`, 'filter To-do mengikuti milestone yang diklik');
     await cdp.screenshot('dppm-halaman-tim');
     await goto(`/program/${dppmProgram.id}?tab=milestone`);
     await cdp.waitFor(`${text('Tahap program')} && ${text('Tahap proposal')}`, 'tab Milestone di detail program');
@@ -189,15 +192,15 @@ async function main() {
     // Pengguna Setditjen: melihat ruang kerja DPPM tanpa tombol ubah.
     await login('setditjen@gmail.com', 'setditjen1234');
     await goto(`/ruang-kerja/tim/${dppmTeam}`);
-    await cdp.waitFor(`${text('Hanya lihat')} && ${text('Milestone program')}`, 'Setditjen melihat tim DPPM');
-    assert.equal(await cdp.evaluate(`${buttons}.some((b) => b.textContent.trim() === 'Milestone')`), false, 'Setditjen tanpa tombol + Milestone');
+    await cdp.waitFor(`${text('Hanya lihat')} && !!document.querySelector('#milestone')`, 'Setditjen melihat tim DPPM');
+    assert.equal(await cdp.evaluate(`!!document.querySelector("button[aria-label='Tambah milestone tim']")`), false, 'Setditjen tanpa tombol + Milestone');
     await cdp.screenshot('setditjen-tim-dppm');
     checks.push('Setditjen: melihat ruang kerja DPPM (Hanya lihat), tanpa tombol ubah');
 
     // Mobile: tanpa overflow horizontal di halaman tim.
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await goto(`/ruang-kerja/tim/${dppmTeam}`);
-    await cdp.waitFor(text('Milestone program'), 'halaman tim mobile');
+    await cdp.waitFor('!!document.querySelector("#milestone")', 'halaman tim mobile');
     assert.ok(await cdp.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), 'halaman tim mobile tanpa overflow horizontal');
     await cdp.screenshot('mobile-halaman-tim');
     checks.push('Mobile: halaman tim tanpa overflow horizontal');
