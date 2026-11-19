@@ -57,6 +57,7 @@ async function cleanup() {
   await prisma.workTask.deleteMany({ where: { milestoneId: { in: milestoneIds } } });
   await prisma.milestone.deleteMany({ where: { id: { in: milestoneIds } } });
   await prisma.activityLog.deleteMany({ where: { programId: { in: ids } } });
+  await prisma.activityLog.deleteMany({ where: { summary: { contains: '__UJI_MILESTONE_' } } });
   await prisma.program.deleteMany({ where: { id: { in: ids } } });
 }
 
@@ -127,7 +128,8 @@ async function main() {
   });
   await check('non-admin tidak bisa membuka Pengaturan, Monitoring, atau daftar anggota (403)', async () => {
     assert.equal((await call('/org/units', { as: 'dppm' })).status, 403);
-    assert.equal((await call('/monitoring/overview', { as: 'dppm' })).status, 403);
+    assert.equal((await call('/monitoring/overdue-milestones', { as: 'dppm' })).status, 403);
+    assert.equal((await call('/monitoring/overdue-milestones', { as: 'admin' })).status, 200);
     assert.equal((await call(`/workspace/units/${team.dppmRiset}/members`, { as: 'dppm' })).status, 403);
     assert.equal((await call(`/workspace/units/${team.dppmRiset}/members`, { as: 'admin' })).status, 200);
   });

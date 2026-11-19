@@ -15,9 +15,6 @@ import type {
   OrgUser,
   OrgUserInput,
   OrgUserPatch,
-  PermissionGrant,
-  PermissionsInput,
-  UserPermissionsRow,
 } from '../types/org';
 
 export async function fetchOrgUnits(includeInactive = false): Promise<OrgUnitNode[]> {
@@ -82,16 +79,6 @@ export async function updateOrgUser(id: string, patch: OrgUserPatch): Promise<Or
 
 export async function resetOrgUserPassword(id: string, password: string): Promise<{ id: string }> {
   const { data } = await api.post(`/org/users/${id}/reset-password`, { password });
-  return data.data;
-}
-
-export async function fetchPermissions(params: { search?: string; page?: number } = {}): Promise<ListResponse<UserPermissionsRow>> {
-  const { data } = await api.get('/org/permissions', { params: cleanParams({ ...params }) });
-  return data;
-}
-
-export async function replaceUserPermissions(userId: string, input: PermissionsInput): Promise<PermissionGrant[]> {
-  const { data } = await api.put(`/org/users/${userId}/permissions`, input);
   return data.data;
 }
 

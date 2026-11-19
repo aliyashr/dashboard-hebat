@@ -1,12 +1,22 @@
+// File: monitoring.controller.js
+// Monitoring khusus admin (redesign-milestone.md D.5).
 const services = require('./monitoring.services');
-const handler = (fn) => async (req, res, next) => {
-  try { res.json({ data: await fn(req) }); } catch (error) { next(error); }
+
+const handle = (fn) => async (req, res, next) => {
+  try {
+    return res.json(await fn(req));
+  } catch (error) {
+    return next(error);
+  }
 };
 
 module.exports = {
-  getScope: handler((req) => services.getScope(req.access)),
-  getOverview: handler((req) => services.getOverview(req.access, req.query)),
-  getAttentionDetail: handler((req) => services.getAttentionDetail(req.access, req.params.kind, req.query)),
-  getTeam: handler((req) => services.getTeam(req.access, req.params.unitId, req.query)),
-  getTrend: handler((req) => services.getTrend(req.access, req.query)),
+  getOverdueMilestones: handle(async (req) => {
+    const { filters, data } = await services.getOverdueMilestones(req.access, req.query);
+    return { data, meta: { filters } };
+  }),
+  getActivity: handle(async (req) => {
+    const { filters, data, meta } = await services.getActivity(req.access, req.query);
+    return { data, meta: { ...meta, filters } };
+  }),
 };

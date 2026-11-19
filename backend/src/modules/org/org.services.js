@@ -6,7 +6,38 @@ const prisma = require('../../config/prisma');
 const { logActivity } = require('../../lib/activityLog');
 
 const VALID_UNIT_TYPES = ['DITJEN', 'DIREKTORAT', 'SEKRETARIAT', 'SUBDIREKTORAT', 'BAGIAN', 'SUBBAGIAN', 'TIM'];
-const VALID_MEMBER_ROLES = ['PIMPINAN', 'KOORDINATOR', 'ANGGOTA'];
+/** Peran di tim (redesign-milestone.md 4): PIMPINAN tidak dipakai lagi. */
+const VALID_MEMBER_ROLES = ['KOORDINATOR', 'ANGGOTA'];
+const MAIN_UNIT_TYPES = ['DIREKTORAT', 'SEKRETARIAT'];
+
+/** Unit utama (DIREKTORAT/SEKRETARIAT terdekat ke atas) dari sebuah unit. */
+async function mainUnitOf(unitId) {
+  let unit = await prisma.orgUnit.findUnique({ where: { id: unitId }, select: { id: true, type: true, parentId: true, name: true } });
+  while (unit && !MAIN_UNIT_TYPES.includes(unit.type)) {
+    unit = unit.parentId ? await prisma.orgUnit.findUnique({ where: { id: unit.parentId }, select: { id: true, type: true, parentId: true, name: true } }) : null;
+  }
+  return unit;
+}
+
+/**
+ * Keanggotaan hanya di tim (unit ruang kerja di bawah unit utama), dan pengguna non-admin hanya boleh berada di
+ * SATU unit utama (DPPM, DHK, DBTPP, atau Setditjen).
+ */
+async function assertTeamMembership(unit, user) {
+  if (!unit.hasWorkspace || MAIN_UNIT_TYPES.includes(unit.type) || unit.type === 'DITJEN') {
+    throw badRequest('Keanggotaan hanya bisa diberikan di tim. Pilih tim di bawah DPPM, DHK, DBTPP, atau Setditjen.');
+  }
+  const main = await mainUnitOf(unit.id);
+  if (!main) throw badRequest('Tim ini tidak berada di bawah unit utama mana pun.');
+  if (user.isSystemAdmin) return;
+  const others = await prisma.unitMembership.findMany({ where: { userId: user.id, unitId: { not: unit.id } }, select: { unitId: true } });
+  for (const other of others) {
+    const otherMain = await mainUnitOf(other.unitId);
+    if (otherMain && otherMain.id !== main.id) {
+      throw conflict(`Pengguna sudah berada di unit utama "${otherMain.name}". Satu pengguna hanya boleh berada di satu unit utama.`);
+    }
+  }
+}
 const { PIMPINAN_UNIT_TYPES } = require('../access/access.services');
 const PIMPINAN_TYPE_MESSAGE = 'Peran Pimpinan hanya untuk unit Ditjen, Direktorat, Sekretariat, atau Bagian. Gunakan Koordinator untuk unit ini.';
 const VALID_PERMISSIONS = [
@@ -426,9 +457,7 @@ async function addMember(unitId, { userId, role }, actorId) {
   if (!VALID_MEMBER_ROLES.includes(upperRole)) {
     throw badRequest(`Peran tidak valid. Pilihan: ${VALID_MEMBER_ROLES.join(', ')}.`);
   }
-  if (upperRole === 'PIMPINAN' && !PIMPINAN_UNIT_TYPES.includes(unit.type)) {
-    throw badRequest(PIMPINAN_TYPE_MESSAGE);
-  }
+  await assertTeamMembership(unit, user);
 
   const existing = await prisma.unitMembership.findUnique({
     where: { userId_unitId: { userId, unitId } },
@@ -482,10 +511,6 @@ async function updateMembership(id, { role }, actorId) {
   if (!VALID_MEMBER_ROLES.includes(upperRole)) {
     throw badRequest(`Peran tidak valid. Pilihan: ${VALID_MEMBER_ROLES.join(', ')}.`);
   }
-  if (upperRole === 'PIMPINAN' && !PIMPINAN_UNIT_TYPES.includes(membership.unit.type)) {
-    throw badRequest(PIMPINAN_TYPE_MESSAGE);
-  }
-
   const updated = await prisma.unitMembership.update({
     where: { id },
     data: { role: upperRole },

@@ -52,11 +52,10 @@ const VALID_UNIT_TYPES: UnitType[] = [
   'TIM',
 ];
 
-const VALID_ROLES: UnitMemberRole[] = ['PIMPINAN', 'KOORDINATOR', 'ANGGOTA'];
-/** Peran Pimpinan hanya untuk unit Ditjen, Direktorat, Sekretariat, dan Bagian (divalidasi juga di backend). */
-const PIMPINAN_UNIT_TYPES = ['DITJEN', 'DIREKTORAT', 'SEKRETARIAT', 'BAGIAN'];
-const rolesForUnit = (type?: string): UnitMemberRole[] =>
-  type && PIMPINAN_UNIT_TYPES.includes(type) ? VALID_ROLES : VALID_ROLES.filter((r) => r !== 'PIMPINAN');
+/** Peran di tim (redesign-milestone.md 4). Keanggotaan hanya di tim; PIMPINAN tidak dipakai lagi. */
+const VALID_ROLES: UnitMemberRole[] = ['KOORDINATOR', 'ANGGOTA'];
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const rolesForUnit = (_type?: string): UnitMemberRole[] => VALID_ROLES;
 
 const ROLE_LABELS: Record<UnitMemberRole, string> = {
   PIMPINAN: 'Pimpinan Unit',

@@ -10,10 +10,8 @@ import {
   fetchOrgUnitMembers,
   fetchOrgUnits,
   fetchOrgUsers,
-  fetchPermissions,
   moveOrgUnit,
   removeMembership,
-  replaceUserPermissions,
   resetOrgUserPassword,
   setOrgUnitActive,
   updateAppSettings,
@@ -28,7 +26,6 @@ import type {
   OrgUnitPatch,
   OrgUserInput,
   OrgUserPatch,
-  PermissionsInput,
 } from '../../types/org';
 import type { UnitMemberRole } from '../../types/access';
 
@@ -37,7 +34,6 @@ export const orgKeys = {
   units: (includeInactive: boolean) => ['org', 'units', includeInactive] as const,
   members: (unitId: string) => ['org', 'units', unitId, 'members'] as const,
   users: (params: object) => ['org', 'users', params] as const,
-  permissions: (params: object) => ['org', 'permissions', params] as const,
   audit: (params: AuditLogParams) => ['org', 'audit', params] as const,
   settings: ['org', 'settings'] as const,
 };
@@ -56,13 +52,6 @@ export const useOrgUnitMembers = (unitId?: string) =>
 
 export const useOrgUsers = (params: { search?: string; is_active?: boolean; page?: number; limit?: number } = {}) =>
   useQuery({ queryKey: orgKeys.users(params), queryFn: () => fetchOrgUsers(params), placeholderData: keepPreviousData });
-
-export const usePermissionsGrid = (params: { search?: string; page?: number } = {}) =>
-  useQuery({
-    queryKey: orgKeys.permissions(params),
-    queryFn: () => fetchPermissions(params),
-    placeholderData: keepPreviousData,
-  });
 
 export const useAuditLogs = (params: AuditLogParams = {}) =>
   useQuery({ queryKey: orgKeys.audit(params), queryFn: () => fetchAuditLogs(params), placeholderData: keepPreviousData });
@@ -165,7 +154,6 @@ export function useCreateOrgUser() {
     mutationFn: (input: OrgUserInput) => createOrgUser(input),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['org', 'users'] });
-      qc.invalidateQueries({ queryKey: ['org', 'permissions'] });
     },
   });
 }
@@ -176,7 +164,6 @@ export function useUpdateOrgUser() {
     mutationFn: ({ id, patch }: { id: string; patch: OrgUserPatch }) => updateOrgUser(id, patch),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['org', 'users'] });
-      qc.invalidateQueries({ queryKey: ['org', 'permissions'] });
       qc.invalidateQueries({ queryKey: ['me'] });
     },
   });
@@ -185,19 +172,6 @@ export function useUpdateOrgUser() {
 export function useResetOrgUserPassword() {
   return useMutation({
     mutationFn: ({ id, password }: { id: string; password: string }) => resetOrgUserPassword(id, password),
-  });
-}
-
-export function useReplaceUserPermissions() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ userId, input }: { userId: string; input: PermissionsInput }) =>
-      replaceUserPermissions(userId, input),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['org', 'permissions'] });
-      qc.invalidateQueries({ queryKey: ['org', 'users'] });
-      qc.invalidateQueries({ queryKey: ['me'] });
-    },
   });
 }
 

@@ -1,28 +1,32 @@
-// Ringkasan model hak akses untuk admin di Pengaturan (tab Struktur dan Izin).
+// Ringkasan model hak akses untuk admin di Pengaturan (tab Struktur). Model: redesign-milestone.md bagian 4.
 // Penjelasan lengkap: docs/risbang-workspace/hak-akses.md.
 import React, { useState } from 'react';
 import { ChevronDown, ShieldCheck } from 'lucide-react';
 
 const ITEMS: { title: string; body: string }[] = [
   {
-    title: 'Admin sistem',
-    body: 'Akses penuh: melihat dan mengubah semua unit, ruang kerja tim, program, proposal, Update Program, Research Knowledge, Monitoring, dan Pengaturan. Semua perubahannya tetap tercatat di audit log.',
+    title: 'Admin (pimpinan Ditjen)',
+    body: 'Akses penuh: semua unit dan ruang kerja tim, semua program dan proposal, Monitoring, dan Pengaturan. Hanya admin yang melihat dan mengatur daftar anggota, unit, dan akun.',
   },
   {
-    title: 'Pimpinan',
-    body: 'Hanya untuk unit Ditjen, Direktorat, Sekretariat, atau Bagian. Melihat unitnya dan semua unit di bawahnya. Pimpinan Ditjen melihat semua program dan Research Knowledge. Pimpinan unit lain melihat program direktoratnya saja; Sekretariat tidak memegang program. Pimpinan hanya melihat, tidak mengubah.',
+    title: 'Unit utama',
+    body: 'Setiap pengguna lain berada di satu unit utama (DPPM, DHK, DBTPP, atau Setditjen) lewat satu atau lebih tim di bawahnya. Keanggotaan hanya bisa diberikan di tim.',
+  },
+  {
+    title: 'Pengguna DPPM, DHK, DBTPP',
+    body: 'Ruang kerja: tim di direktoratnya. Program: melihat semua program, mengubah (program, tahapan, proposal, pencairan) hanya program direktoratnya.',
+  },
+  {
+    title: 'Pengguna Setditjen',
+    body: 'Ruang kerja: tim Setditjen, ditambah melihat ruang kerja tim ketiga direktorat. Program: melihat dan mengubah semua program.',
   },
   {
     title: 'Koordinator',
-    body: 'Untuk tim (juga subbagian dan subdirektorat). Mengelola To-do, Milestone, dan Tautan di timnya.',
+    body: 'Mengelola semua to-do dan milestone custom timnya, mengambil atau meng-assign to-do milestone program, dan mengatur tautan.',
   },
   {
     title: 'Anggota',
-    body: 'Mengubah deskripsi dan status tugas tempat ia menjadi PIC atau pendukung. Bisa membuat tugas bila kebijakan tim mengizinkan semua anggota.',
-  },
-  {
-    title: 'Izin program',
-    body: 'Diberikan per direktorat (DPPM, DHK, DBTPP, atau semua): lihat, kelola program, update tahapan, upload proposal, update tahap proposal, update pencairan, dan lihat Research Knowledge. Pemegang izin update otomatis mendapat ruang Update Program direktorat itu.',
+    body: 'Mengubah status dan deskripsi to-do tempat ia menjadi PIC atau pendukung. Bisa membuat to-do bila kebijakan tim mengizinkan semua anggota.',
   },
 ];
 
@@ -38,7 +42,7 @@ export const AccessGuide: React.FC = () => {
       >
         <span className="flex items-center gap-2 font-bold">
           <ShieldCheck className="h-5 w-5 shrink-0 text-blue-600" />
-          Ringkasan hak akses: akses seseorang = admin sistem + peran di unit + izin program
+          Ringkasan hak akses: hak diturunkan dari unit utama dan peran di tim
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 transition ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -51,8 +55,8 @@ export const AccessGuide: React.FC = () => {
             </div>
           ))}
           <p className="text-blue-700 sm:col-span-2">
-            Peran dan izin bisa digabung. Cakupan akhir seseorang adalah gabungan semuanya. Data di luar cakupan dijawab
-            &quot;tidak ditemukan&quot; oleh sistem.
+            Data di luar cakupan lihat dijawab &quot;tidak ditemukan&quot;. Data yang terlihat tetapi tidak boleh diubah dijawab
+            &quot;akses ditolak&quot;.
           </p>
         </dl>
       )}

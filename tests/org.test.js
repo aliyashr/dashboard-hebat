@@ -252,30 +252,17 @@ describe('Jalur C: Org & Profile Services', () => {
       expect(members[0].other_units[0].name).toBe('Tim B');
     });
 
-    it.each(['TIM', 'SUBBAGIAN', 'SUBDIREKTORAT'])('addMember: peran PIMPINAN ditolak (400) di unit %s', async (type) => {
-      prisma.orgUnit.findUnique.mockResolvedValueOnce({ id: 'u-tim', type, isActive: true, name: 'Unit' });
-      prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', isActive: true });
-
-      await expect(
-        orgService.addMember('u-tim', { userId: 'user-1', role: 'PIMPINAN' }, 'actor-1')
-      ).rejects.toMatchObject({ statusCode: 400, message: expect.stringContaining('Koordinator') });
-      expect(prisma.unitMembership.create).not.toHaveBeenCalled();
-    });
-
-    it.each(['DITJEN', 'DIREKTORAT', 'SEKRETARIAT', 'BAGIAN'])('addMember: peran PIMPINAN diterima di unit %s', async (type) => {
+    it.each(['TIM', 'DIREKTORAT', 'BAGIAN'])('addMember: peran PIMPINAN tidak dipakai lagi (400) di unit %s', async (type) => {
       prisma.orgUnit.findUnique.mockResolvedValueOnce({ id: 'u-x', type, isActive: true, name: 'Unit' });
       prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', isActive: true });
-      prisma.unitMembership.findUnique.mockResolvedValueOnce(null);
-      prisma.unitMembership.create.mockResolvedValueOnce({
-        id: 'm-new', role: 'PIMPINAN', user: { id: 'user-1', name: 'Budi', email: 'b@x' }, unit: { id: 'u-x', name: 'Unit' },
-      });
 
       await expect(
         orgService.addMember('u-x', { userId: 'user-1', role: 'PIMPINAN' }, 'actor-1')
-      ).resolves.toMatchObject({ role: 'PIMPINAN' });
+      ).rejects.toMatchObject({ statusCode: 400, message: expect.stringContaining('KOORDINATOR') });
+      expect(prisma.unitMembership.create).not.toHaveBeenCalled();
     });
 
-    it('updateMembership: mengubah peran menjadi PIMPINAN di unit Tim ditolak (400)', async () => {
+    it('updateMembership: peran PIMPINAN tidak dipakai lagi (400)', async () => {
       prisma.unitMembership.findUnique.mockResolvedValueOnce({
         id: 'm-1', role: 'KOORDINATOR', unitId: 'u-tim',
         user: { id: 'user-1', name: 'Budi', email: 'b@x' }, unit: { id: 'u-tim', name: 'Tim', type: 'TIM' },
@@ -292,14 +279,41 @@ describe('Jalur C: Org & Profile Services', () => {
       await expect(orgService.updateUnit('u-bagian', { type: 'TIM' }, 'actor-1')).rejects.toMatchObject({ statusCode: 409 });
     });
 
+    // Pohon tiruan: DPPM (DIREKTORAT) -> u-1 (TIM); DHK (DIREKTORAT) -> u-dhk (TIM).
+    const tree = {
+      dppm: { id: 'dppm', type: 'DIREKTORAT', parentId: 'ditjen', name: 'DPPM' },
+      dhk: { id: 'dhk', type: 'DIREKTORAT', parentId: 'ditjen', name: 'DHK' },
+      'u-1': { id: 'u-1', type: 'TIM', parentId: 'dppm', name: 'Tim Riset', hasWorkspace: true, isActive: true },
+      'u-dhk': { id: 'u-dhk', type: 'TIM', parentId: 'dhk', name: 'Tim Produk', hasWorkspace: true, isActive: true },
+    };
+    const useTree = () => prisma.orgUnit.findUnique.mockImplementation(async ({ where }) => tree[where.id] || null);
+    afterEach(() => prisma.orgUnit.findUnique.mockReset());
+
     it('addMember: menolak (409) jika pengguna sudah terdaftar di unit tersebut', async () => {
-      prisma.orgUnit.findUnique.mockResolvedValueOnce({ id: 'u-1', isActive: true });
+      useTree();
       prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', isActive: true });
+      prisma.unitMembership.findMany.mockResolvedValueOnce([]);
       prisma.unitMembership.findUnique.mockResolvedValueOnce({ id: 'm-exist' });
 
       await expect(
         orgService.addMember('u-1', { userId: 'user-1', role: 'ANGGOTA' }, 'actor-1')
       ).rejects.toMatchObject({ statusCode: 409 });
+    });
+
+    it('addMember: keanggotaan hanya di tim, bukan langsung di unit utama (400)', async () => {
+      useTree();
+      prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', isActive: true });
+      await expect(orgService.addMember('dppm', { userId: 'user-1', role: 'ANGGOTA' }, 'actor-1'))
+        .rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it('addMember: pengguna non-admin tidak boleh berada di dua unit utama (409)', async () => {
+      useTree();
+      prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', isActive: true, isSystemAdmin: false });
+      prisma.unitMembership.findMany.mockResolvedValueOnce([{ unitId: 'u-dhk' }]);
+      await expect(orgService.addMember('u-1', { userId: 'user-1', role: 'ANGGOTA' }, 'actor-1'))
+        .rejects.toMatchObject({ statusCode: 409, message: expect.stringContaining('satu unit utama') });
+      expect(prisma.unitMembership.create).not.toHaveBeenCalled();
     });
 
     it('removeMembership: menolak (409) jika user masih PIC tugas aktif dan force=false', async () => {
@@ -424,68 +438,6 @@ describe('Jalur C: Org & Profile Services', () => {
       await expect(
         orgService.resetPassword('user-1', { password: 'short' }, 'actor-1')
       ).rejects.toMatchObject({ statusCode: 400 });
-    });
-  });
-
-  // =========================================================================
-  // 4. PERMISSION & CAKUPAN
-  // =========================================================================
-  describe('Permission & Cakupan', () => {
-    it('replacePermissions: menolak (400) permission yang tidak dikenal', async () => {
-      prisma.user.findUnique.mockResolvedValueOnce({ id: 'u-1', name: 'User 1' });
-
-      await expect(
-        orgService.replacePermissions(
-          'u-1',
-          [{ permission: 'HACK_SYSTEM', scopeDirektorat: null }],
-          'actor-1'
-        )
-      ).rejects.toMatchObject({ statusCode: 400 });
-    });
-
-    it('replacePermissions: menolak (400) cakupan direktorat di luar DPPM/DHK/DBTPP/null', async () => {
-      prisma.user.findUnique.mockResolvedValueOnce({ id: 'u-1', name: 'User 1' });
-
-      await expect(
-        orgService.replacePermissions(
-          'u-1',
-          [{ permission: 'PROGRAM_VIEW', scopeDirektorat: 'DIKTI' }],
-          'actor-1'
-        )
-      ).rejects.toMatchObject({ statusCode: 400 });
-    });
-
-    it('replacePermissions: berhasil mengganti permission secara transaksional', async () => {
-      prisma.user.findUnique.mockResolvedValueOnce({ id: 'u-1', name: 'User 1' });
-      prisma.$transaction.mockImplementationOnce(async (callback) => {
-        const txPrisma = {
-          userPermission: {
-            deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
-            createMany: jest.fn().mockResolvedValue({ count: 2 }),
-            findMany: jest.fn().mockResolvedValue([
-              { permission: 'PROGRAM_VIEW', scopeDirektorat: 'DPPM' },
-              { permission: 'KNOWLEDGE_VIEW', scopeDirektorat: null },
-            ]),
-          },
-        };
-        return callback(txPrisma);
-      });
-
-      const res = await orgService.replacePermissions(
-        'u-1',
-        [
-          { permission: 'PROGRAM_VIEW', scopeDirektorat: 'DPPM' },
-          { permission: 'KNOWLEDGE_VIEW', scopeDirektorat: null },
-        ],
-        'actor-1'
-      );
-
-      expect(res).toHaveLength(2);
-      expect(res[0].permission).toBe('PROGRAM_VIEW');
-      expect(res[0].scope).toBe('DPPM');
-      expect(logActivity).toHaveBeenCalledWith(
-        expect.objectContaining({ action: 'org.permissions.replace' })
-      );
     });
   });
 

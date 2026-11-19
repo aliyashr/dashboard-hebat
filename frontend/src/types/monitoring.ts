@@ -1,63 +1,47 @@
-// Kontrak /api/monitoring (Jalur F, ARSITEKTUR.md 5.7).
-import type { MonitoringLevel, UnitType } from './access';
-import type { ISODate, UserRef } from './common';
-import type { Milestone } from './workspace';
-import type { Task } from './workspace';
-import type { StageItem, PencairanActionItem } from './programQueue';
+// Kontrak /api/monitoring (khusus admin, redesign-milestone.md D.5).
+import type { Direktorat } from './access';
+import type { ISODate, ISODateTime, PageMeta, UserRef } from './common';
+import type { MilestoneKind } from './workspace';
 
-export interface MonitoringUnitRef {
+export interface MonitoringUnitFilter {
   id: string;
   name: string;
-  type: UnitType;
+  type: 'DIREKTORAT' | 'SEKRETARIAT';
+  direktorat_code: Direktorat | null;
+  teams: { id: string; name: string }[];
 }
 
-export interface MonitoringScope {
-  level: MonitoringLevel | null;
-  root_units: MonitoringUnitRef[];
-  selectable: { DITJEN: boolean; DIREKTORAT: MonitoringUnitRef[]; TIM: MonitoringUnitRef[] };
+export interface OverdueMilestone {
+  id: string;
+  kind: MilestoneKind;
+  title: string;
+  unit: { id: string; name: string } | null;
+  teams: { id: string; name: string }[];
+  program: { id: string; name: string; direktorat: Direktorat; sumber_dana: string } | null;
+  deadline: ISODate | null;
+  days_late: number;
+  progress: number;
+  link: string;
 }
 
-export interface MonitoringRow {
-  unit_id: string;
-  name: string;
-  type: UnitType;
-  task_progress: { total: number; done: number; percent: number };
-  late_tasks: number;
-  holds_programs: boolean;
-  programs_active: number | null;
-  overdue_stages: number | null;
-  serapan_percent: number | null;
-  can_drill: boolean;
+export interface ActivityRow {
+  id: string;
+  action: string;
+  summary: string;
+  actor: UserRef | null;
+  team: { id: string; name: string | null } | null;
+  direktorat: string | null;
+  program_id: string | null;
+  created_at: ISODateTime;
 }
 
-export interface MonitoringOverview {
-  unit: MonitoringUnitRef;
-  breadcrumb: MonitoringUnitRef[];
-  level: MonitoringLevel;
-  attention: { overdue_stages: number; late_tasks: number; late_milestones: number; returned_pencairan: number };
-  rows: MonitoringRow[];
-}
-
-export type MonitoringAttentionKind = 'overdue_stages' | 'late_tasks' | 'late_milestones' | 'returned_pencairan';
-
-export type MonitoringAttentionItem = (StageItem & { days_late: number })
-  | Pick<Task, 'id' | 'unit_id' | 'title' | 'status' | 'pic' | 'due_date' | 'is_late'>
-  | Milestone
-  | (PencairanActionItem['proposals'][number] & Pick<PencairanActionItem, 'program_id' | 'program_name' | 'tahap'>);
-
-export interface MonitoringTeam {
-  by_pic: { user: UserRef; total: number; done: number; late: number; state: 'ON_TRACK' | 'LATE' }[];
-  milestones: Milestone[];
-}
-
-export interface MonitoringTrendPoint {
-  week_start: ISODate;
-  done: number;
-  late: number;
-}
-
-export interface MonitoringParams {
+export interface MonitoringFilterParams {
   unit_id?: string;
-  /** "YYYY-MM" */
-  month?: string;
+  team_id?: string;
+  from?: ISODate;
+  to?: ISODate;
+  page?: number;
 }
+
+export type OverdueResponse = { data: OverdueMilestone[]; meta: { filters: MonitoringUnitFilter[] } };
+export type ActivityResponse = { data: ActivityRow[]; meta: PageMeta & { filters: MonitoringUnitFilter[] } };

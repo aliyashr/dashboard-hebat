@@ -71,11 +71,11 @@ async function main() {
     assert(users.status === 200 && Array.isArray(users.data.data), 'GET /org/users harus mengembalikan daftar pengguna');
     assert(users.data.meta && users.data.meta.total > 0, 'meta pagination harus ada');
 
-    console.log('[org.smoke] 6. Admin mengakses GET /org/permissions...');
+    console.log('[org.smoke] 6. Endpoint izin per pengguna sudah dihapus (404)...');
     const perms = await call(base, '/org/permissions?limit=5', {
       headers: { Authorization: `Bearer ${pmToken}` },
     });
-    assert(perms.status === 200 && Array.isArray(perms.data.data), 'GET /org/permissions harus mengembalikan izin pengguna');
+    assert(perms.status === 404, 'GET /org/permissions harus sudah dihapus');
 
     console.log('[org.smoke] 7. Admin mengakses GET /org/audit-logs...');
     const logs = await call(base, '/org/audit-logs?limit=5', {

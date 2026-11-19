@@ -4,7 +4,6 @@ import { useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
 import { UsersTab } from './components/UsersTab';
 import { OrgStructureTab } from './components/OrgStructureTab';
-import { PermissionsTab } from './components/PermissionsTab';
 import { AuditLogsTab } from './components/AuditLogsTab';
 import { AppSettingsTab } from './components/AppSettingsTab';
 import { AccessGuide } from './components/AccessGuide';
@@ -12,7 +11,6 @@ import { AccessGuide } from './components/AccessGuide';
 const TABS = [
   { id: 'pengguna', label: 'Pengguna' },
   { id: 'struktur', label: 'Struktur & Keanggotaan' },
-  { id: 'izin', label: 'Izin' },
   { id: 'audit', label: 'Audit log' },
   { id: 'aplikasi', label: 'Aplikasi' },
 ] as const;
@@ -27,7 +25,7 @@ export const SettingsPage: React.FC = () => {
       header={{
         breadcrumb: ['Pengaturan'],
         title: 'Pengaturan Sistem',
-        description: 'Kelola akun pengguna, struktur organisasi, keanggotaan unit, izin program, audit log, dan pengaturan global.',
+        description: 'Kelola akun pengguna, struktur unit dan tim, keanggotaan, kebijakan tim, audit log, dan pengaturan global.',
         extra: (
           <div className="flex flex-wrap gap-2 border-b border-slate-200">
             {TABS.map((tab) => {
@@ -52,10 +50,9 @@ export const SettingsPage: React.FC = () => {
       }}
     >
       <div className="py-2">
-        {(active.id === 'struktur' || active.id === 'izin') && <AccessGuide />}
+        {active.id === 'struktur' && <AccessGuide />}
         {active.id === 'pengguna' && <UsersTab />}
         {active.id === 'struktur' && <OrgStructureTab />}
-        {active.id === 'izin' && <PermissionsTab />}
         {active.id === 'audit' && <AuditLogsTab />}
         {active.id === 'aplikasi' && <AppSettingsTab />}
       </div>
