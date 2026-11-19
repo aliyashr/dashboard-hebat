@@ -12,7 +12,7 @@ function itemDetails(item: MonitoringAttentionItem) {
   if ('schedule_id' in item) return { key: item.schedule_id, title: item.program_name, text: `${item.stage_no}. ${item.stage_name} · Target ${item.planned_end} · Lewat ${item.days_late} hari`, to: `/program/${item.program_id}?tab=timeline` };
   if ('program_id' in item) return { key: `${item.id}:${item.tahap}`, title: item.judul_riset, text: `${item.program_name} · ${item.tahap === 'TAHAP_1' ? 'Tahap I' : 'Tahap II'} · ${PENCAIRAN_LABELS[item.status]}${item.catatan ? ` · ${item.catatan}` : ''}`, to: `/program?tab=proposal&program_id=${encodeURIComponent(item.program_id)}` };
   if ('target_date' in item) return { key: item.id, title: item.title, text: `Target ${item.target_date} · ${item.progress.done}/${item.progress.total} tugas selesai`, to: `/ruang-kerja/tim/${item.unit_id}?tab=milestone` };
-  return { key: item.id, title: item.title, text: `${item.pic.name} · Tenggat ${item.due_date}`, to: `/ruang-kerja/tim/${item.unit_id}?period=all&task=${encodeURIComponent(item.id)}` };
+  return { key: item.id, title: item.title, text: `${item.pic?.name ?? "Belum ada PIC"} · Tenggat ${item.due_date}`, to: `/ruang-kerja/tim/${item.unit_id}?period=all&task=${encodeURIComponent(item.id)}` };
 }
 
 export const AttentionPanel: React.FC<{ kind: MonitoringAttentionKind; params: MonitoringParams; onClose: () => void }> = ({ kind, params, onClose }) => {

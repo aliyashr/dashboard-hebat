@@ -12,6 +12,9 @@ const controller = require('./workspace.controller');
 router.use(verifyToken, loadAccess);
 
 router.get('/units', controller.listUnits);
+// Ruang Kerja bertingkat: unit utama -> tim -> halaman tim (akses dicek di service, tidak terlihat = 404).
+router.get('/main-units', controller.listMainUnits);
+router.get('/main-units/:unitId/teams', controller.listTeams);
 // Data disaring ke access.visibleUnitIds di service (sama dengan /units).
 router.get('/upcoming-milestones', controller.listUpcomingMilestones);
 const viewUnit = requireUnitAccess('view');
@@ -34,6 +37,7 @@ const linkUnit = requireUnitAccess('view', {
 });
 
 router.get('/units/:unitId', viewUnit, controller.getUnit);
+router.get('/units/:unitId/board', viewUnit, controller.getBoard);
 // Daftar anggota lengkap khusus admin; pengguna lain memakai picker PIC (id + nama saja).
 router.get('/units/:unitId/members', requireSystemAdmin, controller.listUnitMembers);
 router.get('/units/:unitId/pic-options', viewUnit, controller.listPicOptions);

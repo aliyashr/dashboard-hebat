@@ -64,7 +64,10 @@ function taskOut(t, a) {
     title: t.title, description: t.description, status: t.status, pic: userRef(t.pic),
     supporters: (t.supporters || []).map((x) => userRef(x.user)),
     due_date: isoDate(effectiveDue(t)), follows_stage: Boolean(t.followsStage), is_late: Boolean(lateTask(t)),
-    milestone: m ? { id: m.id, title: m.title, kind: m.kind, program_id: m.programId || null, is_archived: Boolean(m.archivedAt) } : null,
+    milestone: m ? {
+      id: m.id, title: m.title, kind: m.kind, program_id: m.programId || null,
+      program_name: m.program?.name || null, direktorat: m.program?.direktorat || null, is_archived: Boolean(m.archivedAt),
+    } : null,
     subdivision: t.subdivision ? { id: t.subdivision.id, name: t.subdivision.name } : null,
     sort_order: t.sortOrder, completed_at: t.completedAt?.toISOString() || null, created_by: userRef(t.createdBy),
     created_at: t.createdAt.toISOString(), updated_at: t.updatedAt.toISOString(),
@@ -78,7 +81,7 @@ const taskInclude = {
   milestone: {
     select: {
       id: true, title: true, kind: true, unitId: true, programId: true, archivedAt: true,
-      program: { select: { direktorat: true, archivedAt: true } },
+      program: { select: { id: true, name: true, direktorat: true, archivedAt: true } },
       stageSchedule: { select: { plannedEnd: true } },
     },
   },

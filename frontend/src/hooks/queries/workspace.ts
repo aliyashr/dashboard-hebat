@@ -2,6 +2,15 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { homeKeys } from './home';
 import {
+  assignTask,
+  completeStage,
+  createMilestoneTask,
+  fetchMainUnitTeams,
+  fetchMainUnits,
+  fetchPicOptions,
+  fetchTeamBoard,
+  reviseStageDeadline,
+  updateTaskWithSync,
   archiveLink,
   archiveLinkGroup,
   archiveMilestone,
@@ -27,6 +36,8 @@ import {
   updateTask,
 } from '../../services/workspace';
 import type {
+  AssignInput,
+  MilestoneTaskInput,
   LinkGroupInput,
   LinkInput,
   MilestoneInput,
@@ -152,3 +163,56 @@ export const useReorderLinks = () =>
   useWorkspaceMutation(({ unitId, linkIds, groupId }: { unitId: string; linkIds: string[]; groupId?: string | null }) =>
     reorderLinks(unitId, linkIds, groupId),
   );
+
+// ---------------------------------------------------------------------------
+// Redesign milestone: Ruang Kerja bertingkat dan board tim
+// ---------------------------------------------------------------------------
+
+export const boardKeys = {
+  mainUnits: ['workspace', 'main-units'] as const,
+  teams: (unitId: string) => ['workspace', 'main-units', unitId, 'teams'] as const,
+  board: (unitId: string) => ['workspace', 'unit', unitId, 'board'] as const,
+  milestone: (id: string) => ['workspace', 'milestone', id] as const,
+  picOptions: (unitId: string) => ['workspace', 'unit', unitId, 'pic-options'] as const,
+};
+
+export const useMainUnits = () =>
+  useQuery({ queryKey: boardKeys.mainUnits, queryFn: fetchMainUnits, ...live });
+
+export const useMainUnitTeams = (unitId?: string) =>
+  useQuery({ queryKey: boardKeys.teams(unitId ?? ''), queryFn: () => fetchMainUnitTeams(unitId as string), enabled: !!unitId, ...live });
+
+export const useTeamBoard = (unitId?: string) =>
+  useQuery({ queryKey: boardKeys.board(unitId ?? ''), queryFn: () => fetchTeamBoard(unitId as string), enabled: !!unitId, ...live });
+
+export const usePicOptions = (unitId?: string | null) =>
+  useQuery({ queryKey: boardKeys.picOptions(unitId ?? ''), queryFn: () => fetchPicOptions(unitId as string), enabled: !!unitId, staleTime: 5 * 60_000 });
+
+/** Mutasi yang bisa mengubah tahap program: segarkan juga data program (timeline, fase). */
+function useMilestoneMutation<TData, TVariables>(mutationFn: (variables: TVariables) => Promise<TData>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: workspaceKeys.all }),
+      queryClient.invalidateQueries({ queryKey: homeKeys.all }),
+      queryClient.invalidateQueries({ queryKey: ['programs'] }),
+    ]),
+  });
+}
+
+export const useCreateMilestoneTask = () =>
+  useMilestoneMutation(({ milestoneId, input }: { milestoneId: string; input: MilestoneTaskInput }) => createMilestoneTask(milestoneId, input));
+
+export const useAssignTask = () =>
+  useMilestoneMutation(({ taskId, input }: { taskId: string; input: AssignInput }) => assignTask(taskId, input));
+
+export const useUpdateTaskWithSync = () =>
+  useMilestoneMutation(({ taskId, patch }: { taskId: string; patch: TaskPatch }) => updateTaskWithSync(taskId, patch));
+
+export const useCompleteStage = () =>
+  useMilestoneMutation((milestoneId: string) => completeStage(milestoneId));
+
+export const useReviseStageDeadline = () =>
+  useMilestoneMutation(({ milestoneId, targetDate, reason }: { milestoneId: string; targetDate: string; reason: string }) =>
+    reviseStageDeadline(milestoneId, targetDate, reason));

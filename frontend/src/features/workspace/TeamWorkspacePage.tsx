@@ -1,635 +1,354 @@
-import React, { useEffect, useState } from 'react';
+// Halaman tim = satu halaman tanpa tab (redesign-milestone.md D.2): header + progres, milestone program per
+// program, milestone custom, to-do belum ada tim, timeline minggu/bulan, tautan kerja, filter periode dan PIC.
+import React, { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Plus, Trash2, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/QueryState';
 import { getErrorMessage } from '../../lib/api';
 import { useAccess } from '../../hooks/useAccess';
-import { TodoPanel, type StatusFilter } from './components/TodoPanel';
-import { MilestonePanel } from './components/MilestonePanel';
-import { LinkPanel } from './components/LinkPanel';
-import { TimelinePanel } from './components/TimelinePanel';
-import { SideDrawer } from './components/ui';
 import {
   useArchiveLink,
   useArchiveLinkGroup,
   useArchiveMilestone,
-  useArchiveTask,
-  useCalendar,
+  useAssignTask,
+  useCompleteStage,
   useCreateLink,
   useCreateLinkGroup,
   useCreateMilestone,
-  useCreateTask,
+  useCreateMilestoneTask,
   useLinks,
-  useMilestones,
-  useReorderTasks,
-  useTask,
-  useTasks,
-  useUnitHeader,
-  useUnitMembers,
+  useMainUnitTeams,
+  useReviseStageDeadline,
+  useTeamBoard,
   useUpdateLink,
   useUpdateLinkGroup,
   useUpdateMilestone,
-  useUpdateTask,
+  useUpdateTaskWithSync,
 } from '../../hooks/queries/workspace';
-import type {
-  Milestone,
-  Task,
-  TaskEditableField,
-  TaskInput,
-  TaskListParams,
-  TaskPatch,
-  WorkTaskStatus,
-} from '../../types/workspace';
+import type { BoardMilestone, BoardProgramGroup, StageCompletionOffer, Task, WorkTaskStatus } from '../../types/workspace';
+import { LinkPanel } from './components/LinkPanel';
+import { MilestoneCard, type NewTaskValues } from './components/MilestoneCard';
+import { UnassignedTasks } from './components/UnassignedTasks';
+import { BoardTimeline, type TimelineItem } from './components/BoardTimeline';
+import { CustomMilestoneDialog, ReviseDeadlineDialog } from './components/BoardDialogs';
+import { TaskDrawer } from './components/TaskDrawer';
+import { ProgressLine, Segmented, SoftPanel, softInput } from './components/ui';
 
-const todayISO = () => {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-};
-const moveDate = (date: string, days: number) => {
-  const value = new Date(`${date}T12:00:00`);
-  value.setDate(value.getDate() + days);
-  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
-};
-const dateLabel = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('id-ID', {
-  day: 'numeric', month: 'long', year: 'numeric',
-});
+type Period = 'week' | 'month' | 'all';
 
-function calendarRange(anchor: string, mode: 'hari' | 'minggu' | 'bulan') {
-  if (mode === 'hari') return { from: anchor, to: anchor };
-  const date = new Date(`${anchor}T12:00:00`);
-  if (mode === 'minggu') {
-    const weekday = (date.getDay() + 6) % 7;
-    return { from: moveDate(anchor, -weekday), to: moveDate(anchor, 6 - weekday) };
-  }
-  const from = new Date(date.getFullYear(), date.getMonth(), 1, 12);
-  const to = new Date(date.getFullYear(), date.getMonth() + 1, 0, 12);
-  const format = (value: Date) => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
-  return { from: format(from), to: format(to) };
+/** Rentang periode (Senin sampai Minggu / bulan berjalan) dari tanggal server (Asia/Jakarta). */
+function periodRange(today: string, period: Period) {
+  if (period === 'all') return null;
+  const d = new Date(`${today}T12:00:00`);
+  const fmt = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  if (period === 'month') return { start: fmt(new Date(d.getFullYear(), d.getMonth(), 1, 12)), end: fmt(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12)) };
+  const monday = new Date(d);
+  monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  return { start: fmt(monday), end: fmt(sunday) };
 }
-
-const statusLabel: Record<WorkTaskStatus, string> = {
-  BELUM_MULAI: 'Belum dimulai',
-  BERJALAN: 'Berjalan',
-  SELESAI: 'Selesai',
-};
-
-type TaskDraft = Pick<TaskInput, 'title' | 'description'>;
-type SharedTaskSettings = Omit<TaskInput, 'title' | 'description'>;
-
-const TaskCreateDialog: React.FC<{
-  unitName: string;
-  members: { id: string; name: string }[];
-  milestones: Milestone[];
-  subdivisions: { id: string; name: string }[];
-  busy: boolean;
-  onSave: (tasks: TaskDraft[], settings: SharedTaskSettings) => Promise<void>;
-  onCancel: () => void;
-}> = ({ unitName, members, milestones, subdivisions, busy, onSave, onCancel }) => {
-  const [tasks, setTasks] = useState<TaskDraft[]>([{ title: '', description: '' }]);
-  const [picUserId, setPicUserId] = useState('');
-  const [supporterUserIds, setSupporterUserIds] = useState<string[]>([]);
-  const [milestoneId, setMilestoneId] = useState('');
-  const [subdivisionId, setSubdivisionId] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  const [status, setStatus] = useState<WorkTaskStatus>('BELUM_MULAI');
-
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
-    void onSave(tasks.map((task) => ({ title: task.title.trim(), description: task.description })), {
-      picUserId,
-      supporterUserIds,
-      milestoneId: milestoneId || null,
-      subdivisionId: subdivisionId || null,
-      dueDate: dueDate || null,
-      status,
-    });
-  };
-
-  const inputClass = 'mt-1 w-full rounded-xl border border-blue-100 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100';
-  const labelClass = 'block text-sm font-medium text-slate-700';
-
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-3 backdrop-blur-sm sm:p-6" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget && !busy) onCancel();
-    }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="create-task-title" className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
-            <div>
-              <h2 id="create-task-title" className="text-lg font-bold text-slate-900">Tambah tugas {unitName}</h2>
-              <p className="mt-1 text-xs text-slate-500">Tugas tambahan akan memakai pengaturan yang sama.</p>
-            </div>
-            <button type="button" onClick={onCancel} disabled={busy} aria-label="Tutup form" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50">
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
-            {tasks.map((task, index) => (
-              <div key={index} className="space-y-3">
-                {index > 0 && (
-                  <div className="flex items-center justify-between border-t border-slate-100 pt-4">
-                    <h3 className="text-sm font-bold text-slate-800">To-do {index + 1}</h3>
-                    <button type="button" onClick={() => setTasks((current) => current.filter((_, taskIndex) => taskIndex !== index))} aria-label={`Hapus to-do ${index + 1}`} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
-                <label className={labelClass}>
-                  {index === 0 ? 'Judul' : 'Judul to-do'}
-                  <input autoFocus={index === 0} required maxLength={200} value={task.title} onChange={(event) => setTasks((current) => current.map((item, taskIndex) => taskIndex === index ? { ...item, title: event.target.value } : item))} className={inputClass} />
-                </label>
-                <label className={labelClass}>
-                  Deskripsi (opsional)
-                  <textarea rows={2} value={task.description} onChange={(event) => setTasks((current) => current.map((item, taskIndex) => taskIndex === index ? { ...item, description: event.target.value } : item))} className={`${inputClass} resize-y`} />
-                </label>
-              </div>
-            ))}
-
-            <button type="button" onClick={() => setTasks((current) => [...current, { title: '', description: '' }])} className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-dashed border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700">
-              <Plus className="h-4 w-4" /> Tambah to-do lain dengan pengaturan sama
-            </button>
-
-            <label className={labelClass}>
-              PIC
-              <select required value={picUserId} onChange={(event) => setPicUserId(event.target.value)} className={inputClass}>
-                <option value="">Pilih PIC</option>
-                {members.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-              </select>
-            </label>
-            <label className={labelClass}>
-              Anggota pendukung (opsional)
-              <select multiple value={supporterUserIds} onChange={(event) => setSupporterUserIds(Array.from(event.target.selectedOptions, (option) => option.value))} className={`${inputClass} min-h-20`}>
-                {members.filter((person) => person.id !== picUserId).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-              </select>
-              <span className="mt-1 block text-xs font-normal text-slate-500">Gunakan Ctrl/Cmd untuk memilih beberapa anggota.</span>
-            </label>
-            {subdivisions.length > 0 && (
-              <label className={labelClass}>
-                Subdivisi (opsional)
-                <select value={subdivisionId} onChange={(event) => setSubdivisionId(event.target.value)} className={inputClass}>
-                  <option value="">Tanpa subdivisi</option>
-                  {subdivisions.map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
-                </select>
-              </label>
-            )}
-            <label className={labelClass}>
-              Milestone
-              <select value={milestoneId} onChange={(event) => setMilestoneId(event.target.value)} className={inputClass}>
-                <option value="">Pilih milestone</option>
-                {milestones.map((milestone) => <option key={milestone.id} value={milestone.id}>{milestone.title}</option>)}
-              </select>
-            </label>
-            <label className={labelClass}>
-              Tenggat
-              <input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className={inputClass} />
-            </label>
-            <label className={labelClass}>
-              Status
-              <select value={status} onChange={(event) => setStatus(event.target.value as WorkTaskStatus)} className={inputClass}>
-                <option value="BELUM_MULAI">Belum</option>
-                <option value="BERJALAN">Berjalan</option>
-                <option value="SELESAI">Selesai</option>
-              </select>
-            </label>
-          </div>
-
-          <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
-            <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>Batal</Button>
-            <Button type="submit" isLoading={busy}>Simpan</Button>
-          </div>
-        </form>
-      </section>
-    </div>
-  );
-};
-
-const TaskEditor: React.FC<{
-  task?: Task;
-  members: { id: string; name: string }[];
-  milestones: Milestone[];
-  subdivisions?: { id: string; name: string }[];
-  allowedFields?: TaskEditableField[];
-  busy: boolean;
-  onSave: (input: TaskInput | TaskPatch) => void;
-  onCancel: () => void;
-}> = ({ task, members, milestones, subdivisions = [], allowedFields, busy, onSave, onCancel }) => {
-  const [title, setTitle] = useState(task?.title ?? '');
-  const [description, setDescription] = useState(task?.description ?? '');
-  const [picUserId, setPicUserId] = useState(task?.pic.id ?? '');
-  const [supporterUserIds, setSupporterUserIds] = useState(task?.supporters.map((person) => person.id) ?? []);
-  const [dueDate, setDueDate] = useState(task?.due_date ?? '');
-  const [milestoneId, setMilestoneId] = useState(task?.milestone?.id ?? '');
-  const [subdivisionId, setSubdivisionId] = useState(task?.subdivision?.id ?? '');
-  const editable = (field: TaskEditableField) => !task || allowedFields?.includes(field);
-
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (task) {
-      const patch: TaskPatch = {};
-      if (editable('title')) patch.title = title.trim();
-      if (editable('description')) patch.description = description;
-      if (editable('picUserId')) patch.picUserId = picUserId;
-      if (editable('supporterUserIds')) patch.supporterUserIds = supporterUserIds;
-      if (editable('dueDate')) patch.dueDate = dueDate || null;
-      if (editable('milestoneId')) patch.milestoneId = milestoneId || null;
-      if (editable('subdivisionId') && (subdivisions.length > 0 || task.subdivision)) patch.subdivisionId = subdivisionId || null;
-      onSave(patch);
-    } else {
-      onSave({ title: title.trim(), description, picUserId, supporterUserIds, dueDate: dueDate || null, milestoneId: milestoneId || null, subdivisionId: subdivisionId || null });
-    }
-  };
-
-  return (
-    <form onSubmit={submit} className="space-y-3 rounded-xl border border-blue-100 bg-blue-50/50 p-4">
-      <h3 className="font-bold text-slate-900">{task ? 'Ubah tugas' : 'Tugas baru'}</h3>
-      {editable('title') && (
-        <label className="block text-xs font-semibold text-slate-600">
-          Judul
-          <input required value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" />
-        </label>
-      )}
-      {editable('description') ? (
-        <label className="block text-xs font-semibold text-slate-600">
-          Deskripsi
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" />
-        </label>
-      ) : task?.description ? <p className="whitespace-pre-wrap text-sm text-slate-600">{task.description}</p> : null}
-      {editable('picUserId') && (
-        <label className="block text-xs font-semibold text-slate-600">
-          PIC utama
-          <select required value={picUserId} onChange={(e) => setPicUserId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
-            <option value="">Pilih PIC</option>
-            {members.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-          </select>
-        </label>
-      )}
-      {editable('supporterUserIds') && (
-        <label className="block text-xs font-semibold text-slate-600">
-          Anggota pendukung
-          <select multiple value={supporterUserIds} onChange={(e) => setSupporterUserIds(Array.from(e.target.selectedOptions, (option) => option.value))} className="mt-1 min-h-20 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
-            {members.filter((person) => person.id !== picUserId).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-          </select>
-          <span className="mt-1 block font-normal">Gunakan Ctrl/Cmd untuk memilih beberapa orang.</span>
-        </label>
-      )}
-      {editable('dueDate') && (
-        <label className="block text-xs font-semibold text-slate-600">
-          Tenggat
-          <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" />
-        </label>
-      )}
-      {editable('milestoneId') && (
-        <label className="block text-xs font-semibold text-slate-600">
-          Milestone (opsional)
-          <select value={milestoneId} onChange={(e) => setMilestoneId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
-            <option value="">Tanpa milestone</option>
-            {milestones.map((milestone) => <option key={milestone.id} value={milestone.id}>{milestone.title}</option>)}
-          </select>
-        </label>
-      )}
-      {editable('subdivisionId') && (subdivisions.length > 0 || task?.subdivision) && (
-        <label className="block text-xs font-semibold text-slate-600">
-          Subdivisi (opsional)
-          <select value={subdivisionId} onChange={(e) => setSubdivisionId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
-            <option value="">Tanpa subdivisi</option>
-            {task?.subdivision && !subdivisions.some((unit) => unit.id === task.subdivision?.id) && <option value={task.subdivision.id}>{task.subdivision.name} (nonaktif)</option>}
-            {subdivisions.map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
-          </select>
-        </label>
-      )}
-      <div className="flex gap-2">
-        <Button type="submit" size="sm" isLoading={busy}>Simpan</Button>
-        <Button type="button" size="sm" variant="outline" onClick={onCancel}>Batal</Button>
-      </div>
-    </form>
-  );
-};
 
 export const TeamWorkspacePage: React.FC = () => {
   const { unitId = '' } = useParams<{ unitId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { access } = useAccess();
-  const headerQuery = useUnitHeader(unitId);
-  const membersQuery = useUnitMembers(unitId);
-  const milestoneQuery = useMilestones(unitId);
+  const boardQuery = useTeamBoard(unitId);
+  const board = boardQuery.data;
   const linksQuery = useLinks(unitId);
-  const unit = headerQuery.data;
-  const [search, setSearch] = useState('');
-  const [period, setPeriod] = useState<NonNullable<TaskListParams['period']>>('week');
-  const [status, setStatus] = useState<StatusFilter>('ALL');
-  const [mineOnly, setMineOnly] = useState(false);
-  const [milestoneFilter, setMilestoneFilter] = useState('');
-  const [editingTask, setEditingTask] = useState<Task | null | undefined>(undefined);
-  const [createTaskOpen, setCreateTaskOpen] = useState(false);
+  const teamsQuery = useMainUnitTeams(board?.unit.main_unit?.id);
+
+  const [period, setPeriod] = useState<Period>('all');
+  const [picId, setPicId] = useState('');
+  const [openPrograms, setOpenPrograms] = useState<Record<string, boolean>>({});
+  const [showDone, setShowDone] = useState<Record<string, boolean>>({});
+  const [timelineMode, setTimelineMode] = useState<'week' | 'month'>('week');
+  const [timelineAnchor, setTimelineAnchor] = useState<string | null>(null);
+  const [milestoneDialog, setMilestoneDialog] = useState<BoardMilestone | 'new' | null>(null);
+  const [reviseTarget, setReviseTarget] = useState<BoardMilestone | null>(null);
+  const [offer, setOffer] = useState<StageCompletionOffer | null>(null);
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const selectedTaskId = searchParams.get('task');
-  const selectedTaskQuery = useTask(selectedTaskId);
-  const myId = access?.user.id;
-  const taskQuery = useTasks(unitId, {
-    period,
-    search: search.trim() || undefined,
-    pic_user_id: mineOnly && myId ? myId : undefined,
-    milestone_id: milestoneFilter || undefined,
-    status: status === 'ALL' ? undefined : status,
-    sort: 'sort_order',
-    limit: 100,
-  });
-  const createTaskMutation = useCreateTask();
-  const updateTaskMutation = useUpdateTask();
-  const archiveTaskMutation = useArchiveTask();
-  const reorderTaskMutation = useReorderTasks();
-  const createMilestoneMutation = useCreateMilestone();
-  const updateMilestoneMutation = useUpdateMilestone();
-  const archiveMilestoneMutation = useArchiveMilestone();
-  const createLinkGroupMutation = useCreateLinkGroup();
-  const updateLinkGroupMutation = useUpdateLinkGroup();
-  const archiveLinkGroupMutation = useArchiveLinkGroup();
-  const createLinkMutation = useCreateLink();
-  const updateLinkMutation = useUpdateLink();
-  const archiveLinkMutation = useArchiveLink();
-  const [message, setMessage] = useState('');
-  const [messageIsError, setMessageIsError] = useState(false);
 
-  const selectTask = (taskId?: string) => {
-    const params = new URLSearchParams(searchParams);
-    if (taskId) params.set('task', taskId);
-    else params.delete('task');
-    setSearchParams(params);
-    setEditingTask(undefined);
-  };
-  // ?aksi=tambah-tugas (dari Akses cepat Beranda): buka form bila boleh, lalu hapus parameter dari URL.
-  const canCreateTask = !!unit?.capabilities.can_create_task;
-  useEffect(() => {
-    if (searchParams.get('aksi') !== 'tambah-tugas' || !unit) return;
-    if (canCreateTask) setCreateTaskOpen(true);
-    const params = new URLSearchParams(searchParams);
-    params.delete('aksi');
-    setSearchParams(params, { replace: true });
-  }, [searchParams, setSearchParams, unit, canCreateTask]);
-  // Tautan lama ?tab=milestone|kalender|tautan|todo: gulir ke bagian yang sesuai (tidak ada tab lagi).
-  const requestedTab = searchParams.get('tab');
-  useEffect(() => {
-    if (!unit || !requestedTab) return;
-    const target = document.getElementById(requestedTab);
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [unit, requestedTab]);
+  const updateTask = useUpdateTaskWithSync();
+  const createTask = useCreateMilestoneTask();
+  const assign = useAssignTask();
+  const completeStage = useCompleteStage();
+  const revise = useReviseStageDeadline();
+  const createMilestone = useCreateMilestone();
+  const updateMilestone = useUpdateMilestone();
+  const archiveMilestone = useArchiveMilestone();
+  const createLinkGroup = useCreateLinkGroup();
+  const updateLinkGroup = useUpdateLinkGroup();
+  const archiveLinkGroup = useArchiveLinkGroup();
+  const createLink = useCreateLink();
+  const updateLink = useUpdateLink();
+  const archiveLink = useArchiveLink();
+  const busy = updateTask.isPending || createTask.isPending || assign.isPending || completeStage.isPending;
 
-  const reportError = (error: unknown) => { setMessage(getErrorMessage(error)); setMessageIsError(true); };
-  const reportSuccess = (text: string) => { setMessage(text); setMessageIsError(false); };
-  /** Jalankan mutasi; true bila berhasil (dipakai dialog untuk menutup diri). */
+  const notify = (text: string, error = false) => setMessage({ text, error });
   const attempt = async (action: () => Promise<unknown>, success: string) => {
-    try { await action(); reportSuccess(success); return true; } catch (error) { reportError(error); return false; }
+    try { await action(); notify(success); return true; } catch (error) { notify(getErrorMessage(error), true); return false; }
   };
-  const members = membersQuery.data ?? [];
-  const milestones = milestoneQuery.data ?? [];
-  const tasks = taskQuery.data?.data ?? [];
-
-  const saveTask = (input: TaskInput | TaskPatch) => {
-    if (editingTask) {
-      updateTaskMutation.mutate({ taskId: editingTask.id, patch: input }, {
-        onSuccess: () => { setEditingTask(undefined); reportSuccess('Tugas berhasil diperbarui.'); },
-        onError: reportError,
-      });
-    }
-  };
-  const createTasks = async (drafts: TaskDraft[], settings: SharedTaskSettings) => {
-    let created = 0;
-    for (const draft of drafts) {
-      try {
-        await createTaskMutation.mutateAsync({ unitId, input: { ...draft, ...settings } });
-        created++;
-      } catch (error) {
-        if (created > 0) {
-          setCreateTaskOpen(false);
-          reportError(new Error(`${created} tugas berhasil dibuat, tetapi tugas berikutnya gagal: ${getErrorMessage(error)}`));
-        } else {
-          reportError(error);
-        }
-        return;
-      }
-    }
-    setCreateTaskOpen(false);
-    reportSuccess(`${created} tugas berhasil dibuat.`);
-  };
-  const toggleDone = (task: Task) => updateTaskMutation.mutate(
-    { taskId: task.id, patch: { status: task.status === 'SELESAI' ? 'BERJALAN' : 'SELESAI' } },
-    { onError: reportError },
-  );
-
-  // Timeline mingguan (Senin–Minggu), tanggal acuan dari ?date=.
-  const today = todayISO();
-  const calendarAnchor = searchParams.get('date') || today;
-  const range = calendarRange(calendarAnchor, 'minggu');
-  const calendarQuery = useCalendar(unitId, range.from, range.to, mineOnly && myId ? myId : undefined);
-  const setCalendarDate = (date: string) => {
+  const selectTask = (id?: string) => {
     const params = new URLSearchParams(searchParams);
-    if (date === today) params.delete('date'); else params.set('date', date);
-    setSearchParams(params, { replace: true });
+    if (id) params.set('task', id); else params.delete('task');
+    setSearchParams(params);
   };
 
-  if (headerQuery.isLoading) return <AppShell header={{ breadcrumb: ['Ruang Kerja'], title: 'Memuat tim...' }}><LoadingState /></AppShell>;
-  if (headerQuery.isError || !unit) return (
+  const onTaskStatus = (task: Task, status: WorkTaskStatus) => updateTask.mutate({ taskId: task.id, patch: { status } }, {
+    onSuccess: (result) => {
+      if (result.stage_started) notify('Tahap program dimulai karena to-do mulai dikerjakan.');
+      if (result.stage_completion_offer) setOffer(result.stage_completion_offer);
+    },
+    onError: (error) => notify(getErrorMessage(error), true),
+  });
+  const onCreateTask = (milestone: BoardMilestone, values: NewTaskValues) => attempt(async () => {
+    const created = await createTask.mutateAsync({ milestoneId: milestone.id, input: { ...values, unitId } });
+    if (created.warnings.length) notify(`To-do dibuat. ${created.warnings.join(' ')}`);
+  }, 'To-do berhasil dibuat.');
+  const onCompleteStage = (milestoneId: string) => attempt(() => completeStage.mutateAsync(milestoneId), 'Tahap program ditandai selesai.');
+
+  // Filter periode dan PIC (di klien, data board sudah lengkap).
+  const filtered = useMemo(() => {
+    if (!board) return null;
+    const range = periodRange(board.today, period);
+    const inRange = (date: string | null) => !range || (!!date && date >= range.start && date <= range.end);
+    const taskMatches = (t: Task) => (!picId || t.pic?.id === picId || t.supporters.some((s) => s.id === picId)) && (inRange(t.due_date) || t.is_late);
+    const milestoneFilter = (m: BoardMilestone): BoardMilestone | null => {
+      const tasks = m.tasks.filter(taskMatches);
+      const unfiltered = !range && !picId;
+      if (unfiltered || tasks.length || (!picId && (inRange(m.deadline) || m.is_late))) return { ...m, tasks: unfiltered ? m.tasks : tasks };
+      return null;
+    };
+    const groups: BoardProgramGroup[] = board.program_groups
+      .map((g) => ({ ...g, milestones: g.milestones.map(milestoneFilter).filter((m): m is BoardMilestone => !!m) }))
+      .filter((g) => g.milestones.length > 0);
+    return {
+      groups,
+      custom: board.custom_milestones.map(milestoneFilter).filter((m): m is BoardMilestone => !!m),
+      unassigned: board.unassigned_tasks.filter((t) => inRange(t.due_date) || t.is_late),
+    };
+  }, [board, period, picId]);
+
+  const timelineItems = useMemo<TimelineItem[]>(() => {
+    if (!board) return [];
+    const milestones = [...board.program_groups.flatMap((g) => g.milestones), ...board.custom_milestones];
+    return [
+      ...milestones.filter((m) => m.deadline).map((m) => ({ type: 'MILESTONE' as const, id: m.id, title: m.title, date: m.deadline as string, done: m.stage_done || m.progress.percent >= 100, late: m.is_late })),
+      ...milestones.flatMap((m) => m.tasks).filter((t) => t.own_team !== false && t.due_date && (!picId || t.pic?.id === picId))
+        .map((t) => ({ type: 'TASK' as const, id: t.id, title: t.title, date: t.due_date as string, done: t.status === 'SELESAI', late: t.is_late })),
+    ];
+  }, [board, picId]);
+
+  if (boardQuery.isLoading) return <AppShell header={{ breadcrumb: ['Ruang Kerja'], title: 'Memuat tim...' }}><LoadingState /></AppShell>;
+  if (boardQuery.isError || !board || !filtered) return (
     <AppShell header={{ breadcrumb: ['Ruang Kerja'], title: 'Tim tidak ditemukan' }}>
-      <ErrorState error={headerQuery.error ?? new Error('Unit tidak ditemukan.')} onRetry={() => void headerQuery.refetch()} />
+      <ErrorState error={boardQuery.error ?? new Error('Unit tidak ditemukan.')} onRetry={() => void boardQuery.refetch()} />
       <Link to="/ruang-kerja" className="text-sm font-semibold text-blue-700 hover:underline">Kembali ke Ruang Kerja</Link>
     </AppShell>
   );
 
-  const unitPath = unit.path ?? [];
-  const drawerOpen = editingTask !== undefined || !!selectedTaskId;
-  const closeDrawer = () => (editingTask !== undefined && selectedTaskId ? setEditingTask(undefined) : selectTask(undefined));
+  const { unit } = board;
+  const main = unit.main_unit;
+  const readOnly = !board.can.edit;
+  const otherTeams = (teamsQuery.data?.teams ?? []).map((t) => ({ id: t.id, name: t.name }));
+  const milestoneCard = (m: BoardMilestone) => (
+    <MilestoneCard
+      key={m.id}
+      milestone={m}
+      defaultOpen={m.kind === 'CUSTOM' || !!m.stage_completion_offer}
+      canCreateTask={board.can.create_task && (m.kind === 'CUSTOM' || !m.stage_done)}
+      picOptions={board.pic_options}
+      busy={busy}
+      onOpenTask={selectTask}
+      onTaskStatus={onTaskStatus}
+      onCreateTask={onCreateTask}
+      onCompleteStage={(x) => void onCompleteStage(x.id)}
+      onReviseDeadline={setReviseTarget}
+      onEditCustom={m.kind === 'CUSTOM' ? setMilestoneDialog : undefined}
+    />
+  );
 
   return (
     <AppShell
       header={{
-        breadcrumb: ['Ruang Kerja', ...unitPath.slice(1, -1).map((item) => item.name), unit.name],
+        breadcrumb: ['Ruang Kerja', ...(main ? [main.name] : []), unit.name],
         title: unit.name,
         description: (
           <>
-            {unit.access === 'READ' && <span className="mr-2 inline-flex rounded-full bg-amber-100 px-3 py-0.5 align-middle text-sm font-semibold text-amber-800">Hanya lihat</span>}
-            {unit.member_count} anggota
-            {unit.coordinators.length > 0 && <> · Koordinator {unit.coordinators.map((person) => person.name).join(', ')}</>}
-            {unit.progress.late > 0 && <> · <span className="font-semibold text-red-600">{unit.progress.late} tugas terlambat</span></>}
+            {readOnly && <span className="mr-2 inline-flex rounded-full bg-amber-100 px-3 py-0.5 align-middle text-sm font-semibold text-amber-800">Hanya lihat</span>}
+            {main && <Link to={`/ruang-kerja/unit/${main.id}`} className="font-semibold text-blue-700 hover:underline">{main.name}</Link>}
+            {' · '}{unit.member_count} anggota
+            {unit.coordinators.length > 0 && <> · Koordinator {unit.coordinators.map((p) => p.name).join(', ')}</>}
           </>
         ),
       }}
     >
       {message && (
-        <div role={messageIsError ? 'alert' : 'status'} className={`mb-6 flex items-center justify-between gap-3 rounded-2xl px-5 py-3.5 text-[15px] ${messageIsError ? 'bg-rose-50 text-rose-900' : 'bg-emerald-50 text-emerald-900'}`}>
-          {message}<button type="button" onClick={() => { setMessage(''); setMessageIsError(false); }} aria-label="Tutup notifikasi" className="text-lg leading-none">×</button>
+        <div role={message.error ? 'alert' : 'status'} className={`mb-6 flex items-center justify-between gap-3 rounded-2xl px-5 py-3.5 text-[15px] ${message.error ? 'bg-rose-50 text-rose-900' : 'bg-emerald-50 text-emerald-900'}`}>
+          {message.text}<button type="button" onClick={() => setMessage(null)} aria-label="Tutup notifikasi" className="text-lg leading-none">×</button>
         </div>
       )}
-      {membersQuery.isError && <ErrorState error={membersQuery.error} onRetry={() => void membersQuery.refetch()} />}
+      {offer && (
+        <div role="dialog" aria-label="Konfirmasi tahap selesai" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 px-5 py-4 text-emerald-900 ring-1 ring-emerald-200">
+          <span>To-do terakhir selesai. Tandai tahap <strong>{offer.stage_name}</strong> selesai?</span>
+          <span className="flex gap-2">
+            <Button size="sm" isLoading={completeStage.isPending} onClick={async () => { if (await onCompleteStage(offer.milestone_id)) setOffer(null); }}>Ya, tandai selesai</Button>
+            <Button size="sm" variant="outline" onClick={() => setOffer(null)}>Nanti</Button>
+          </span>
+        </div>
+      )}
 
       <div className="space-y-6">
-        <div className="grid items-start gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.9fr)]">
-          <TodoPanel
-            progress={unit.progress}
-            tasks={tasks}
-            loading={taskQuery.isLoading}
-            error={taskQuery.error}
-            onRetry={() => void taskQuery.refetch()}
-            status={status}
-            onStatus={setStatus}
-            mineOnly={mineOnly}
-            onMineOnly={setMineOnly}
-            milestones={milestones}
-            milestoneId={milestoneFilter}
-            onMilestone={setMilestoneFilter}
-            period={period}
-            onPeriod={setPeriod}
-            search={search}
-            onSearch={setSearch}
-            canCreate={canCreateTask}
-            onCreate={() => { selectTask(undefined); setCreateTaskOpen(true); }}
-            selectedId={selectedTaskId}
-            onSelect={selectTask}
-            onToggleDone={toggleDone}
-            canReorder={!!unit.capabilities.can_reorder && status === 'ALL' && !mineOnly && !milestoneFilter && !search.trim()}
-            onReorder={(taskIds) => reorderTaskMutation.mutate({ unitId, taskIds }, { onError: reportError })}
-          />
-          <MilestonePanel
-            milestones={milestones}
-            loading={milestoneQuery.isLoading}
-            error={milestoneQuery.error}
-            onRetry={() => void milestoneQuery.refetch()}
-            canManage={!!unit.capabilities.can_manage_milestones}
-            busy={createMilestoneMutation.isPending || updateMilestoneMutation.isPending || archiveMilestoneMutation.isPending}
-            subtitle={`Target ${unit.name}`}
-            onSave={(input, milestone) => attempt(
-              () => (milestone ? updateMilestoneMutation.mutateAsync({ id: milestone.id, patch: input }) : createMilestoneMutation.mutateAsync({ unitId, input })),
-              milestone ? 'Milestone berhasil diperbarui.' : 'Milestone berhasil dibuat.',
+        {/* a. Progres tim + filter */}
+        <section className="flex flex-wrap items-center gap-6 rounded-[32px] bg-white p-5 shadow-[0_12px_36px_-22px_rgba(30,90,230,0.35)] sm:p-7">
+          <div className="min-w-[220px] flex-1">
+            <p className="text-sm text-slate-500">Progres tim</p>
+            <p className="mt-1 text-3xl font-semibold text-[#0b2447]">{board.progress.percent}%</p>
+            <div className="mt-2 max-w-sm"><ProgressLine percent={board.progress.percent} /></div>
+            <p className="mt-2 text-sm text-slate-500">
+              {board.progress.done} dari {board.progress.total} to-do selesai
+              {board.progress.late > 0 && <> · <span className="font-semibold text-red-600">{board.progress.late} terlambat</span></>}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Segmented label="Periode" value={period} onChange={setPeriod} options={[{ value: 'week', label: 'Minggu ini' }, { value: 'month', label: 'Bulan ini' }, { value: 'all', label: 'Semua' }]} />
+            <select aria-label="Filter PIC" value={picId} onChange={(e) => setPicId(e.target.value)} className={`${softInput} w-auto`}>
+              <option value="">Semua PIC</option>
+              {access?.user.id && board.pic_options.some((p) => p.id === access.user.id) && <option value={access.user.id}>Saya</option>}
+              {board.pic_options.filter((p) => p.id !== access?.user.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+            {board.can.manage && (
+              <Button onClick={() => setMilestoneDialog('new')}><Plus className="mr-1 h-4 w-4" /> Milestone</Button>
             )}
-            onDelete={(milestone) => attempt(() => archiveMilestoneMutation.mutateAsync(milestone.id), 'Milestone berhasil diarsipkan.')}
-          />
-          <LinkPanel
-            data={linksQuery.data}
-            loading={linksQuery.isLoading}
-            error={linksQuery.error}
-            onRetry={() => void linksQuery.refetch()}
-            canManage={!!unit.capabilities.can_manage_links}
-            onCreateGroup={(name, editPolicy) => attempt(() => createLinkGroupMutation.mutateAsync({ unitId, input: { name, editPolicy } }), 'Grup tautan berhasil dibuat.')}
-            onUpdateGroup={(id, patch) => attempt(() => updateLinkGroupMutation.mutateAsync({ id, patch }), 'Grup tautan diperbarui.')}
-            onDeleteGroup={(id) => attempt(() => archiveLinkGroupMutation.mutateAsync(id), 'Grup tautan diarsipkan.')}
-            onCreateLink={(input) => attempt(() => createLinkMutation.mutateAsync({ unitId, input }), 'Tautan berhasil ditambahkan.')}
-            onUpdateLink={(id, patch) => attempt(() => updateLinkMutation.mutateAsync({ id, patch }), 'Tautan diperbarui.')}
-            onDeleteLink={(id) => attempt(() => archiveLinkMutation.mutateAsync(id), 'Tautan diarsipkan.')}
-          />
-        </div>
+          </div>
+        </section>
 
-        <TimelinePanel
-          from={range.from}
-          today={today}
-          events={calendarQuery.data ?? []}
-          loading={calendarQuery.isLoading}
-          error={calendarQuery.error}
-          onRetry={() => void calendarQuery.refetch()}
-          onShift={(direction) => setCalendarDate(moveDate(range.from, direction * 7))}
-          onToday={() => setCalendarDate(today)}
+        {/* b. Milestone program per program */}
+        <SoftPanel id="milestone-program" title="Milestone program" subtitle={main?.type === 'SEKRETARIAT' ? 'Tahap program yang to-do-nya dipegang tim ini' : `Tahap program ${main?.direktorat_code ?? ''} dan tahap proposal`}>
+          {filtered.groups.length === 0 ? (
+            <EmptyState label={period === 'all' && !picId ? 'Belum ada milestone program untuk tim ini.' : 'Tidak ada milestone program pada filter ini.'} />
+          ) : (
+            <div className="space-y-4">
+              {filtered.groups.map((group) => {
+                const open = openPrograms[group.program.id] ?? (filtered.groups.length === 1 || period !== 'all' || !!picId);
+                return (
+                  <div key={group.program.id} className="rounded-[28px] bg-white/60 p-3 sm:p-4">
+                    <button type="button" aria-expanded={open} onClick={() => setOpenPrograms((s) => ({ ...s, [group.program.id]: !open }))} className="flex w-full items-center gap-3 text-left">
+                      {open ? <ChevronDown className="h-5 w-5 text-slate-500" /> : <ChevronRight className="h-5 w-5 text-slate-500" />}
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-lg font-semibold text-[#0b2447]">{group.program.name}</span>
+                        <span className="text-sm text-slate-500">
+                          {group.program.direktorat} · {group.program.sumber_dana} · {group.stages_done} dari {group.stages_total} tahap selesai
+                          {group.late_count > 0 && <> · <span className="font-semibold text-red-600">{group.late_count} terlambat</span></>}
+                        </span>
+                      </span>
+                      <Link to={`/program/${group.program.id}`} onClick={(e) => e.stopPropagation()} className="shrink-0 text-sm font-semibold text-blue-700 hover:underline">Detail program</Link>
+                    </button>
+                    {open && (() => {
+                      // Tahap yang sudah selesai dilipat agar fokus pada tahap berjalan, terlambat, dan mendatang.
+                      const finished = group.milestones.filter((m) => m.stage_done && !m.reopened_note);
+                      const active = group.milestones.filter((m) => !finished.includes(m));
+                      const expanded = showDone[group.program.id];
+                      return (
+                        <div className="mt-3 space-y-3">
+                          {active.map(milestoneCard)}
+                          {finished.length > 0 && (
+                            <button type="button" onClick={() => setShowDone((s) => ({ ...s, [group.program.id]: !expanded }))} className="text-sm font-semibold text-blue-700 hover:underline">
+                              {expanded ? 'Sembunyikan tahap selesai' : `Tampilkan ${finished.length} tahap selesai`}
+                            </button>
+                          )}
+                          {expanded && finished.map(milestoneCard)}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </SoftPanel>
+
+        {/* b2. Milestone custom */}
+        <SoftPanel id="milestone-tim" title="Milestone tim" subtitle="Pekerjaan tim di luar program (harian, bulanan)">
+          {filtered.custom.length === 0 ? (
+            <EmptyState label={board.can.manage ? 'Belum ada milestone tim. Buat lewat tombol "+ Milestone".' : 'Belum ada milestone tim.'} />
+          ) : <div className="space-y-3">{filtered.custom.map(milestoneCard)}</div>}
+        </SoftPanel>
+
+        {/* c. To-do belum ada tim */}
+        <UnassignedTasks
+          tasks={filtered.unassigned}
+          teamId={unitId}
+          teamName={unit.name}
+          picOptions={board.pic_options}
+          otherTeams={otherTeams}
+          busy={assign.isPending}
+          onOpenTask={selectTask}
+          onAssign={(task, targetUnit, pic) => attempt(() => assign.mutateAsync({ taskId: task.id, input: { unitId: targetUnit, picUserId: pic } }), 'To-do berhasil di-assign.')}
+        />
+
+        {/* d. Timeline */}
+        <BoardTimeline
+          items={timelineItems}
+          today={board.today}
+          anchor={timelineAnchor ?? board.today}
+          mode={timelineMode}
+          onMode={setTimelineMode}
+          onAnchor={setTimelineAnchor}
           onSelectTask={selectTask}
+        />
+
+        {/* e. Tautan kerja */}
+        <LinkPanel
+          data={linksQuery.data}
+          loading={linksQuery.isLoading}
+          error={linksQuery.error}
+          onRetry={() => void linksQuery.refetch()}
+          canManage={!!unit.capabilities.can_manage_links}
+          onCreateGroup={(name, editPolicy) => attempt(() => createLinkGroup.mutateAsync({ unitId, input: { name, editPolicy } }), 'Grup tautan berhasil dibuat.')}
+          onUpdateGroup={(id, patch) => attempt(() => updateLinkGroup.mutateAsync({ id, patch }), 'Grup tautan diperbarui.')}
+          onDeleteGroup={(id) => attempt(() => archiveLinkGroup.mutateAsync(id), 'Grup tautan diarsipkan.')}
+          onCreateLink={(input) => attempt(() => createLink.mutateAsync({ unitId, input }), 'Tautan berhasil ditambahkan.')}
+          onUpdateLink={(id, patch) => attempt(() => updateLink.mutateAsync({ id, patch }), 'Tautan diperbarui.')}
+          onDeleteLink={(id) => attempt(() => archiveLink.mutateAsync(id), 'Tautan diarsipkan.')}
         />
       </div>
 
-      {drawerOpen && (
-        <SideDrawer label={editingTask !== undefined ? 'Ubah tugas' : 'Detail tugas'} onClose={closeDrawer}>
-          {editingTask !== undefined ? (
-            <TaskEditor
-              task={editingTask ?? undefined}
-              members={members}
-              milestones={milestones}
-              subdivisions={unit.subdivisions ?? []}
-              allowedFields={editingTask?.permissions.can_edit_fields}
-              busy={createTaskMutation.isPending || updateTaskMutation.isPending}
-              onSave={saveTask}
-              onCancel={() => setEditingTask(undefined)}
-            />
-          ) : (
-            <TaskDetailPanel
-              task={selectedTaskQuery.data}
-              isLoading={selectedTaskQuery.isLoading}
-              error={selectedTaskQuery.error}
-              canEdit={!!selectedTaskQuery.data?.permissions.can_edit_fields.some((field) => field !== 'status')}
-              canDelete={!!selectedTaskQuery.data?.permissions.can_delete}
-              onEdit={() => selectedTaskQuery.data && setEditingTask(selectedTaskQuery.data)}
-              onDelete={() => {
-                if (selectedTaskId && window.confirm('Arsipkan tugas ini?')) archiveTaskMutation.mutate(selectedTaskId, {
-                  onSuccess: () => { selectTask(undefined); reportSuccess('Tugas berhasil diarsipkan.'); },
-                  onError: reportError,
-                });
-              }}
-              onRetry={() => void selectedTaskQuery.refetch()}
-              onStatus={(next) => selectedTaskId && updateTaskMutation.mutate({ taskId: selectedTaskId, patch: { status: next } }, { onError: reportError })}
-            />
-          )}
-        </SideDrawer>
+      {selectedTaskId && (
+        <TaskDrawer
+          taskId={selectedTaskId}
+          customMilestones={board.custom_milestones}
+          onClose={() => selectTask(undefined)}
+          onMessage={notify}
+          onStageOffer={setOffer}
+        />
       )}
-
-      {createTaskOpen && (
-        <TaskCreateDialog
-          unitName={unit.name}
-          members={members}
-          milestones={milestones}
-          subdivisions={unit.subdivisions ?? []}
-          busy={createTaskMutation.isPending}
-          onSave={createTasks}
-          onCancel={() => { if (!createTaskMutation.isPending) setCreateTaskOpen(false); }}
+      {milestoneDialog && (
+        <CustomMilestoneDialog
+          milestone={milestoneDialog === 'new' ? undefined : milestoneDialog}
+          busy={createMilestone.isPending || updateMilestone.isPending}
+          onClose={() => setMilestoneDialog(null)}
+          onSave={(values) => attempt(
+            () => (milestoneDialog === 'new'
+              ? createMilestone.mutateAsync({ unitId, input: values })
+              : updateMilestone.mutateAsync({ id: milestoneDialog.id, patch: values })),
+            milestoneDialog === 'new' ? 'Milestone berhasil dibuat.' : 'Milestone diperbarui.',
+          )}
+          onArchive={milestoneDialog === 'new' ? undefined : () => attempt(() => archiveMilestone.mutateAsync(milestoneDialog.id), 'Milestone diarsipkan.')}
+        />
+      )}
+      {reviseTarget && (
+        <ReviseDeadlineDialog
+          milestone={reviseTarget}
+          busy={revise.isPending}
+          onClose={() => setReviseTarget(null)}
+          onSave={(targetDate, reason) => attempt(() => revise.mutateAsync({ milestoneId: reviseTarget.id, targetDate, reason }), 'Deadline tahap direvisi.')}
         />
       )}
     </AppShell>
-  );
-};
-
-const TaskDetailPanel: React.FC<{
-  task?: Task & { activity?: { id: string; summary: string; created_at: string }[] };
-  isLoading: boolean;
-  error: unknown;
-  canEdit: boolean;
-  canDelete: boolean;
-  onEdit: () => void;
-  onDelete: () => void;
-  onRetry: () => void;
-  onStatus: (status: WorkTaskStatus) => void;
-}> = ({ task, isLoading, error, canEdit, canDelete, onEdit, onDelete, onRetry, onStatus }) => {
-  if (isLoading) return <LoadingState label="Memuat detail tugas..." />;
-  if (error) return <ErrorState error={error} onRetry={onRetry} />;
-  if (!task) return <EmptyState label="Tugas tidak ditemukan." />;
-  return (
-    <div className="space-y-4">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-blue-700">Detail tugas</p>
-        <h2 className="mt-1 text-lg font-bold text-slate-900">{task.title}</h2>
-        <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{task.description || 'Tidak ada deskripsi.'}</p>
-      </div>
-      <dl className="grid grid-cols-2 gap-3 text-sm">
-        <div><dt className="text-xs text-slate-500">Status</dt><dd className="font-semibold">{statusLabel[task.status]}</dd></div>
-        <div><dt className="text-xs text-slate-500">PIC utama</dt><dd className="font-semibold">{task.pic.name}</dd></div>
-        <div><dt className="text-xs text-slate-500">Tenggat</dt><dd className="font-semibold">{task.due_date ? dateLabel(task.due_date) : 'Belum ditentukan'}</dd></div>
-        <div><dt className="text-xs text-slate-500">Milestone</dt><dd className="font-semibold">{task.milestone?.title ?? '—'}</dd></div>
-        {task.subdivision && <div><dt className="text-xs text-slate-500">Subdivisi</dt><dd className="font-semibold">{task.subdivision.name}</dd></div>}
-      </dl>
-      {task.supporters.length > 0 && <p className="text-sm text-slate-600">Pendukung: {task.supporters.map((person) => person.name).join(', ')}</p>}
-      {task.permissions.can_edit_fields.includes('status') && (
-        <label className="block text-xs font-semibold text-slate-600">
-          Perbarui status
-          <select value={task.status} onChange={(event) => onStatus(event.target.value as WorkTaskStatus)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
-            {Object.entries(statusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-      )}
-      {(canEdit || canDelete) && (
-        <div className="flex flex-wrap gap-2">
-          {canEdit && <Button size="sm" variant="outline" onClick={onEdit}>Ubah</Button>}
-          {canDelete && <Button size="sm" variant="outline" className="text-rose-700" onClick={onDelete}><Trash2 className="mr-1 h-4 w-4" /> Arsipkan</Button>}
-        </div>
-      )}
-      {!!task.activity?.length && (
-        <div className="border-t border-slate-100 pt-3">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Aktivitas terbaru</h3>
-          <ul className="mt-2 space-y-2">{task.activity.map((item) => <li key={item.id} className="text-xs text-slate-600">{item.summary}<span className="ml-1 text-slate-400">{new Date(item.created_at).toLocaleString('id-ID')}</span></li>)}</ul>
-        </div>
-      )}
-    </div>
   );
 };

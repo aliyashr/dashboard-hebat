@@ -5,6 +5,7 @@ import { RequireAccess } from '../components/auth/RequireAccess';
 import { LoginPage } from '../features/auth/LoginPage';
 import { HomePage } from '../features/home/HomePage';
 import { WorkspaceHomePage } from '../features/workspace/WorkspaceHomePage';
+import { WorkspaceUnitPage } from '../features/workspace/WorkspaceUnitPage';
 import { TeamWorkspacePage } from '../features/workspace/TeamWorkspacePage';
 import { ProgramQueuePage } from '../features/program-queue/ProgramQueuePage';
 import { ProgramProposalPage } from '../features/programs/ProgramProposalPage';
@@ -64,6 +65,7 @@ export const AppRoutes: React.FC = () => (
     <Route element={<RequireAccess />}>
       <Route path="/" element={<HomeRoute />} />
       <Route path="/ruang-kerja" element={<WorkspaceHomePage />} />
+      <Route path="/ruang-kerja/unit/:unitId" element={<WorkspaceUnitPage />} />
       <Route path="/ruang-kerja/tugas-saya" element={<MyTasksPage />} />
       <Route path="/ruang-kerja/tim/:unitId" element={<TeamWorkspacePage />} />
       <Route path="/ruang-kerja/program/:direktorat" element={<ProgramQueueRoute />} />
