@@ -1,4 +1,4 @@
-// Kontrak GET /api/me/access (ARSITEKTUR.md 5.2). File bersama, beku setelah Tahap 0.
+// Kontrak GET /api/me/access (ARSITEKTUR.md 5.2; model akses redesign-milestone.md bagian 4).
 
 export type Direktorat = 'DPPM' | 'DHK' | 'DBTPP';
 export const DIREKTORATS: Direktorat[] = ['DPPM', 'DHK', 'DBTPP'];
@@ -35,11 +35,24 @@ export interface AccessMembership {
   has_workspace: boolean;
   role: UnitMemberRole;
   direktorat_code: Direktorat | null;
+  /** Unit utama tim ini (DIREKTORAT atau SEKRETARIAT). */
+  main_unit_id: string | null;
   path: UnitRef[];
+}
+
+/** Unit utama pengguna non-admin: DPPM, DHK, DBTPP, atau Setditjen. */
+export interface MainUnit {
+  id: string;
+  name: string;
+  code: string;
+  type: 'DIREKTORAT' | 'SEKRETARIAT';
+  direktorat_code: Direktorat | null;
 }
 
 export interface ProgramScopes {
   view: DirektoratScope;
+  /** Hak ubah program (diturunkan dari unit utama). Kunci di bawah bernilai sama selama transisi. */
+  write: DirektoratScope;
   manage: DirektoratScope;
   stage_update: DirektoratScope;
   proposal_upload: DirektoratScope;
@@ -67,7 +80,7 @@ export interface MyAccess {
     legacy_role: 'SUPERVISOR' | 'UPDATER' | 'OPERATOR' | null;
     legacy_operator_direktorat: Direktorat | null;
   };
-  permissions: { permission: AppPermission; scope: Direktorat | null }[];
+  main_unit: MainUnit | null;
   program_scope: ProgramScopes;
   can_view_knowledge: boolean;
   memberships: AccessMembership[];

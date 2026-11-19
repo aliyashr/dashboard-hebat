@@ -21,13 +21,20 @@ jest.mock('../backend/src/middlewares/access.middleware', () => ({
     req.unitId = req.params.unitId;
     next();
   }),
+  requireSystemAdmin: (req, res) => res.status(403).json({ message: 'Akses ditolak. Hanya admin sistem.' }),
 }));
+
+jest.mock('../backend/src/modules/milestone/milestone.services', () => ({ completeStage: jest.fn() }));
 
 jest.mock('../backend/src/modules/workspace/workspace.services', () => ({
   listUnits: jest.fn(),
   listUpcomingMilestones: jest.fn(),
   getUnitHeader: jest.fn(),
   listMembers: jest.fn(),
+  listPicOptions: jest.fn(),
+  createTaskInMilestone: jest.fn(),
+  assignTask: jest.fn(),
+  getMilestoneDetail: jest.fn(),
   listTasks: jest.fn(),
   createTask: jest.fn(),
   reorderTasks: jest.fn(),
@@ -52,6 +59,7 @@ jest.mock('../backend/src/modules/workspace/workspace.services', () => ({
 const express = require('express');
 const controller = require('../backend/src/modules/workspace/workspace.services');
 const { requireUnitAccess } = require('../backend/src/middlewares/access.middleware');
+const milestoneService = require('../backend/src/modules/milestone/milestone.services');
 const router = require('../backend/src/modules/workspace/workspace.route');
 const unitGuardCount = requireUnitAccess.mock.calls.length;
 
@@ -128,6 +136,33 @@ describe('kontrak endpoint /api/workspace', () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ message: 'Unit tidak ditemukan.' });
+  });
+
+  it('to-do dibuat di milestone (201), assign dan konfirmasi tahap diteruskan ke service', async () => {
+    controller.createTaskInMilestone.mockResolvedValue({ id: 'task-3', warnings: [] });
+    const created = await fetch(`${baseUrl}/milestones/m-1/tasks`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Cek KAK', dueDate: '2026-11-30' }),
+    });
+    expect(created.status).toBe(201);
+    expect(controller.createTaskInMilestone).toHaveBeenCalledWith('m-1', expect.objectContaining({ userId: 'user-1' }), { title: 'Cek KAK', dueDate: '2026-11-30' });
+
+    controller.assignTask.mockResolvedValue({ id: 'task-3', unit_id: 'unit-1' });
+    const assigned = await fetch(`${baseUrl}/tasks/task-3/assign`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unitId: 'unit-1' }),
+    });
+    expect(assigned.status).toBe(200);
+
+    milestoneService.completeStage.mockResolvedValue({ id: 'm-1', stage_done: true });
+    const done = await fetch(`${baseUrl}/milestones/m-1/complete-stage`, { method: 'POST' });
+    expect(done.status).toBe(200);
+    expect(milestoneService.completeStage).toHaveBeenCalledWith('m-1', expect.objectContaining({ userId: 'user-1' }));
+  });
+
+  it('daftar anggota lengkap khusus admin; picker PIC terbuka bagi yang melihat tim', async () => {
+    expect((await fetch(`${baseUrl}/units/unit-1/members`)).status).toBe(403);
+    controller.listPicOptions.mockResolvedValue([{ id: 'u1', name: 'Budi' }]);
+    const picker = await fetch(`${baseUrl}/units/unit-1/pic-options`);
+    expect(await picker.json()).toEqual({ data: [{ id: 'u1', name: 'Budi' }] });
   });
 
   it('memasang guard visibilitas unit pada endpoint yang membaca atau mengubah data', () => {

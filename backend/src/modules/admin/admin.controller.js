@@ -8,6 +8,7 @@
 const path = require('path');
 const prisma = require('../../config/prisma');
 const adminService = require('./admin.services');
+const milestoneService = require('../milestone/milestone.services');
 const { removeUploadedFile } = require('../../middlewares/upload.middleware');
 const { toServiceActor, permissionScope, DIREKTORATS } = require('../../middlewares/access.middleware');
 const { scopeIncludes } = require('../access/access.services');
@@ -227,6 +228,14 @@ async function uploadProposals(req, res) {
 
     // Meneruskan filename dan uploadedById ke services
     const result = await adminService.uploadProposals(programId, fileBuffer, { filename, uploadedById });
+    // Keputusan Q4: proposal pertama masuk Kontrak Pendanaan memulai tahap Pelaksanaan Program (bila kosong).
+    if (result?.jumlahDiimpor > 0) {
+      try {
+        await milestoneService.onProposalsUploaded(programId, uploadedById);
+      } catch (hookError) {
+        console.error('[milestone] gagal memulai tahap Pelaksanaan:', hookError.message);
+      }
+    }
     res.status(200).json({ message: 'Upload proposal berhasil', data: result });
     programLog(req, programId, 'proposal.upload', (p) => `mengunggah ${result.jumlahDiimpor} proposal ke program "${p.name}"`, {
       metadata: { importId: result.importId, berhasil: result.jumlahDiimpor, gagal: result.jumlahGagal, filename },

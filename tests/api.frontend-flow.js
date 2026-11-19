@@ -58,13 +58,14 @@ async function main() {
 
   const supervisor = await call(baseUrl, '/login', {
     method: 'POST',
-    json: { email: 'supervisor@gmail.com', password: 'supervisor123' },
+    // Model baru: supervisor kini admin; pembanding "tanpa hak ubah" memakai pengguna DHK pada program DPPM.
+    json: { email: 'dhk@gmail.com', password: 'dhk123456789' },
   });
   const supToken = supervisor.data.token;
-  const forbidden = await call(baseUrl, '/admin/stage-masters', { token: supToken });
-  assert(forbidden.status === 403, 'supervisor tidak boleh akses admin', forbidden);
+  const dirMasters = await call(baseUrl, '/admin/stage-masters', { token: supToken });
+  assert(dirMasters.status === 200, 'pengguna direktorat boleh membuka master tahap', dirMasters);
   const supRead = await call(baseUrl, '/programs', { token: supToken });
-  assert(supRead.status === 200, 'supervisor boleh baca program', supRead.status);
+  assert(supRead.status === 200, 'pengguna DHK boleh baca semua program', supRead.status);
 
   // --- Master tahap
   const masters = await call(baseUrl, '/admin/stage-masters?scope=PROGRAM', { token });
@@ -139,7 +140,7 @@ async function main() {
   const badEdit = await call(baseUrl, `/admin/programs/${programId}`, { method: 'PATCH', token, json: { name: '  ' } });
   assert(badEdit.status === 400, 'validasi edit program', badEdit);
   const supEdit = await call(baseUrl, `/admin/programs/${programId}`, { method: 'PATCH', token: supToken, json: { name: 'x' } });
-  assert(supEdit.status === 403, 'supervisor tidak boleh edit program', supEdit);
+  assert(supEdit.status === 403, 'pengguna DHK tidak boleh edit program DPPM (403)', supEdit);
 
   let timeline = await call(baseUrl, `/programs/${programId}/stages`, { token });
   assert(timeline.data.length === 16, 'timeline 16 tahap', timeline.data.length);

@@ -481,3 +481,23 @@ CLAUDE.md bagian 8 butir 2 ("test:access wajib SAMA terhadap 7cd9ba7") diubah me
 **Q15. Halaman "Tugas saya".** Dihapus dan digantikan timeline to-do di Beranda?
 
 **Q16. Pembaruan dokumen di luar R7.** File prompt bernama `prompt-redesign-milestone.md .md` (ada spasi dan `.md` ganda) dan belum di-commit. Rapikan namanya saat commit R1?
+
+---
+
+## 12. Catatan implementasi
+
+### R1 (commit `4ac4c4a`)
+
+- Migration `20261120090000_milestone_redesign` ditulis manual dan backfill berjalan di dalamnya. Pembentukan milestone program untuk data baru memakai `modules/milestone/milestone.sync.js` (idempoten, dipanggil seed dan hook program).
+- Seed: supervisor menjadi admin, keanggotaan PIMPINAN dihapus, akun pimpinan menjadi Koordinator tim Sespim di unitnya, akun `@lpdp.go.id` dinonaktifkan.
+
+### R2
+
+- **Deadline milestone TAHAP_PROPOSAL**: `plannedEnd` terakhir jadwal tahap itu (`ProposalStageSchedule`) di antara proposal aktif program. Bila belum ada jadwal, milestone tidak punya deadline dan tidak pernah dihitung terlambat.
+- **Tombol cepat pencairan** dikenali dari nama tahap proposal ("Pencairan Tahap I" = TAHAP_1, "Pencairan Tahap II" = TAHAP_2).
+- **Sinkron actualStart** dipicu saat to-do berubah ke BERJALAN **atau langsung ke SELESAI** (to-do yang dicentang selesai tanpa melewati BERJALAN juga berarti tahap sudah dimulai).
+- **To-do otomatis tahap tidak bisa dihapus**. Koordinator bisa mengambil, meng-assign, dan mengubah deadline-nya (sejak itu deadline-nya tidak lagi mengikuti `plannedEnd`).
+- **Assign**: koordinator tim mana pun yang memenuhi syarat (tim di direktorat pemilik atau tim Setditjen) dan admin boleh mengambil atau meng-assign to-do milestone program. Koordinator tim pemegang boleh melepasnya.
+- Migration `20261120100000_work_task_milestone_cascade`: FK `work_tasks.milestoneId` menjadi `ON DELETE CASCADE`. Aplikasi tetap memakai soft delete; cascade hanya berlaku saat program dihapus permanen (pembersihan data uji).
+- `test:regression` tetap dibandingkan dengan Git `7cd9ba7`, kini hanya dengan akun UPDATER (pengguna Setditjen) yang haknya sama di kedua model. Hasil: SAMA, 51 langkah. Hak akses akun lain diuji di `test:milestone` dan `tests/access.services.test.js`.
+- Test model lama dihapus: `access.equivalence.test.js`, `helpers/legacyAccess.js`, `home.services.test.js`, `program-queue.test.js`, `monitoring.test.js`. Pengganti Beranda dan Monitoring ditulis di R4 dan R6. `test:access` dan `test:leak` ditulis ulang di R7.

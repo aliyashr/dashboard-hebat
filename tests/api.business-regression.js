@@ -12,8 +12,11 @@
  *
  * Cakupan: tahapan (15 tahap DAPT, tahap kustom), fase & tahap aktif (recomputeProgramState),
  * overdue/status timeline, revisi target/NCE, dokumen tahap & proteksi /uploads, impor Excel per baris,
- * riwayat tahap proposal, pindah tahap satuan & massal (atomik), pencairan 70/30, arsip proposal & program,
- * dengan akun UPDATER, OPERATOR DPPM/DHK/DBTPP, dan SUPERVISOR.
+ * riwayat tahap proposal, pindah tahap satuan & massal (atomik), pencairan 70/30, arsip proposal & program.
+ *
+ * Sejak redesign milestone (19 November 2026, redesign-milestone.md bagian 9) skenario hanya memakai akun
+ * UPDATER (pengguna Setditjen), yang haknya SAMA di kedua model (ubah semua program). Hak akses OPERATOR dan
+ * SUPERVISOR sengaja berubah dan diuji di test:milestone dan tests/access.services.test.js, bukan di sini.
  *
  * Perbedaan yang DISENGAJA dan terdokumentasi (dikecualikan dari pembandingan):
  *   - field aditif Jalur D pada objek program (punya nama_program): total_realisasi, serapan_percent;
@@ -28,10 +31,6 @@ const { createLegacyApp } = require('./helpers/legacyApp');
 
 const ACCOUNTS = {
   UPDATER: ['updater@gmail.com', 'updater123'],
-  SUPERVISOR: ['supervisor@gmail.com', 'supervisor123'],
-  OPERATOR_DPPM: ['dppm@gmail.com', 'dppm12345678'],
-  OPERATOR_DHK: ['dhk@gmail.com', 'dhk123456789'],
-  OPERATOR_DBTPP: ['dbtpp@gmail.com', 'dbtpp1234567'],
 };
 const NAME_PREFIX = 'Regresi Tahap 3';
 const PT_NAME = 'Universitas Regresi Tahap 3';
@@ -155,9 +154,6 @@ async function scenario(origin) {
   const created = rec('create program [UPDATER]', await call(api, '/admin/programs', { method: 'POST', token: U, json: programBody(`${NAME_PREFIX} A`, 'DPPM') }));
   const programId = created.data?.data?.id;
   if (!programId) throw new Error(`Program uji gagal dibuat di ${origin}: ${JSON.stringify(created.data)}`);
-  for (const key of ['OPERATOR_DPPM', 'OPERATOR_DHK', 'SUPERVISOR']) {
-    rec(`create program DHK [${key}]`, await call(api, '/admin/programs', { method: 'POST', token: tokens[key], json: programBody(`${NAME_PREFIX} ${key}`, 'DHK') }));
-  }
   rec('create program invalid [UPDATER]', await call(api, '/admin/programs', { method: 'POST', token: U, json: { name: '', direktorat: 'DPPM', sumberDana: 'XXX', tahunAnggaran: 2026, stages: [] } }));
   const createdB = rec('create program B DHK [UPDATER]', await call(api, '/admin/programs', { method: 'POST', token: U, json: programBody(`${NAME_PREFIX} B`, 'DHK') }));
   const programB = createdB.data?.data?.id;
@@ -174,7 +170,7 @@ async function scenario(origin) {
   // --- Tahapan: realisasi tahap 1 (operator DPPM), tahap aktif & fase dihitung ulang
   const timeline = await call(api, `/programs/${programId}/stages`, { token: U });
   const [s1, s2] = timeline.data;
-  for (const key of ['OPERATOR_DHK', 'SUPERVISOR', 'OPERATOR_DPPM']) {
+  for (const key of ['UPDATER']) {
     rec(`realisasi tahap 1 [${key}]`, await call(api, `/admin/programs/${programId}/schedules/${s1.schedule_id}`, { method: 'PUT', token: tokens[key], json: { actualEnd: '2026-01-10' } }));
   }
   rec('stages A setelah realisasi', await call(api, `/programs/${programId}/stages`, { token: U }));
@@ -210,7 +206,7 @@ async function scenario(origin) {
   }
 
   // --- Impor Excel per baris (UPDATER boleh; lainnya sesuai aturan lama)
-  for (const key of ['SUPERVISOR', 'OPERATOR_DPPM', 'UPDATER']) {
+  for (const key of ['UPDATER']) {
     rec(`impor excel [${key}]`, await call(api, `/admin/programs/${programId}/proposals/upload`, { method: 'POST', token: tokens[key], form: excelForm() }));
   }
   const list = rec('proposal program A', await call(api, `/proposals?program_id=${programId}&limit=100`, { token: U }));
@@ -224,14 +220,14 @@ async function scenario(origin) {
     rec('pindah ke tahap PROGRAM ditolak', await call(api, `/admin/proposals/${one.id}/stage`, { method: 'PUT', token: U, json: { newStageMasterId: masters.data.data[0].id } }));
     rec('bulk dengan id salah (atomik)', await call(api, '/admin/proposals/bulk-stage', { method: 'PUT', token: U, json: { proposalIds: [...ids, '00000000-0000-0000-0000-000000000000'], newStageMasterId: second.id } }));
     rec('proposal setelah bulk gagal', await call(api, `/proposals?program_id=${programId}&limit=100`, { token: U }));
-    for (const key of ['SUPERVISOR', 'OPERATOR_DHK', 'OPERATOR_DPPM', 'UPDATER']) {
+    for (const key of ['UPDATER']) {
       rec(`bulk pindah tahap [${key}]`, await call(api, '/admin/proposals/bulk-stage', { method: 'PUT', token: tokens[key], json: { proposalIds: ids, newStageMasterId: second.id } }));
     }
     rec('pindah tahap satuan', await call(api, `/admin/proposals/${one.id}/stage`, { method: 'PUT', token: U, json: { newStageMasterId: third.id } }));
     await each('detail proposal (riwayat tahap)', `/proposals/${one.id}/detail`);
 
     // --- Pencairan 70/30
-    for (const key of ['SUPERVISOR', 'OPERATOR_DHK', 'UPDATER']) {
+    for (const key of ['UPDATER']) {
       rec(`pencairan tahap 1 [${key}]`, await call(api, `/admin/proposals/${one.id}/pencairan/TAHAP_1`, { method: 'PUT', token: tokens[key], json: { status: 'CAIR_KE_PT' } }));
     }
     rec('pencairan tahap 2', await call(api, `/admin/proposals/${one.id}/pencairan/TAHAP_2`, { method: 'PUT', token: U, json: { status: 'MENUNGGU_PENCAIRAN' } }));
@@ -240,7 +236,7 @@ async function scenario(origin) {
     await each('ringkasan proposal program A', `/proposals/summary?program_id=${programId}`);
 
     // --- Arsip proposal
-    for (const key of ['SUPERVISOR', 'OPERATOR_DHK', 'UPDATER']) {
+    for (const key of ['UPDATER']) {
       rec(`arsip proposal [${key}]`, await call(api, `/admin/proposals/${one.id}`, { method: 'DELETE', token: tokens[key] }));
     }
     rec('proposal setelah arsip', await call(api, `/proposals?program_id=${programId}&limit=100`, { token: U }));
@@ -248,7 +244,7 @@ async function scenario(origin) {
   }
 
   // --- Arsip program B (DHK): operator DPPM/DBTPP ditolak, UPDATER boleh, lalu hilang dari daftar
-  for (const key of ['SUPERVISOR', 'OPERATOR_DPPM', 'OPERATOR_DBTPP', 'UPDATER']) {
+  for (const key of ['UPDATER']) {
     rec(`arsip program B [${key}]`, await call(api, `/admin/programs/${programB}`, { method: 'DELETE', token: tokens[key] }));
   }
   await each('detail B setelah arsip', `/programs/${programB}/detail`);
@@ -262,6 +258,9 @@ async function cleanup() {
   const programs = await prisma.program.findMany({ where: { name: { startsWith: NAME_PREFIX } }, select: { id: true } });
   const ids = programs.map((p) => p.id);
   if (ids.length) {
+    // Milestone program dan to-do-nya (redesign milestone) dihapus lebih dulu (FK work_tasks -> milestones).
+    await prisma.workTask.deleteMany({ where: { milestone: { programId: { in: ids } } } });
+    await prisma.milestone.deleteMany({ where: { programId: { in: ids } } });
     await prisma.activityLog.deleteMany({ where: { programId: { in: ids } } });
     await prisma.dataImport.deleteMany({ where: { programId: { in: ids } } });
     await prisma.program.deleteMany({ where: { id: { in: ids } } });

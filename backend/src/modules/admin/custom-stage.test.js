@@ -1,6 +1,13 @@
 const adminService = require('./admin.services');
 const prisma = require('../../config/prisma');
 
+// Hook milestone diuji terpisah (tests/milestone.*); di sini cukup dipastikan aturan bisnis program tetap sama.
+jest.mock('../milestone/milestone.sync', () => ({
+  ensureProgramMilestones: jest.fn(),
+  ensureStageMilestone: jest.fn(),
+  archiveProgramMilestones: jest.fn(),
+  archiveStageMilestone: jest.fn(),
+}));
 jest.mock('../../config/prisma', () => ({
   $transaction: jest.fn(),
   stageMaster: { findMany: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn() },
@@ -12,6 +19,7 @@ jest.mock('../../config/prisma', () => ({
 describe('Custom Stage Admin Services Testing', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    prisma.$transaction.mockImplementation((callback) => callback(prisma));
   });
 
   describe('createProgram with custom stages', () => {

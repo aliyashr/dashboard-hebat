@@ -4,6 +4,13 @@ const prisma = require('../../config/prisma');
 const XLSX = require('xlsx');
 
 // --- MOCKING PRISMA & DEPENDENCIES ---
+// Hook milestone diuji terpisah (tests/milestone.*); di sini cukup dipastikan aturan bisnis program tetap sama.
+jest.mock('../milestone/milestone.sync', () => ({
+  ensureProgramMilestones: jest.fn(),
+  ensureStageMilestone: jest.fn(),
+  archiveProgramMilestones: jest.fn(),
+  archiveStageMilestone: jest.fn(),
+}));
 jest.mock('../../config/prisma', () => ({
   $transaction: jest.fn(),
   stageMaster: { findMany: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn() },

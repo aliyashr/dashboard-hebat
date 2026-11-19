@@ -1,5 +1,7 @@
 const prisma = require('../../config/prisma');
 const { logActivity } = require('../../lib/activityLog');
+const ms = require('../milestone/milestone.services');
+const rules = require('../milestone/milestone.rules');
 
 const userRef = (u) => u && ({ id: u.id, name: u.name });
 const jakartaToday = () => new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date()) + 'T00:00:00.000Z');
@@ -29,18 +31,60 @@ async function getUnit(id, a, status = 404) {
   if (!unit || !visible(a, id)) throw fail('Unit tidak ditemukan.', status);
   return unit;
 }
-function lateTask(t) { return t.status !== 'SELESAI' && t.dueDate && t.dueDate < jakartaToday(); }
+/** Deadline efektif: to-do otomatis tahap (followsStage) memakai plannedEnd tahap selama belum diisi manual. */
+function effectiveDue(t) { return t.dueDate || (t.followsStage ? t.milestone?.stageSchedule?.plannedEnd : null) || null; }
+function lateTask(t) { const d = effectiveDue(t); return t.status !== 'SELESAI' && d && new Date(d) < jakartaToday(); }
+/** Filter Prisma tenggat (dueDate, atau plannedEnd tahap untuk to-do otomatis). */
+const dueWhere = (range) => ({ OR: [{ dueDate: range }, { dueDate: null, followsStage: true, milestone: { stageSchedule: { plannedEnd: range } } }] });
+const isSystemTask = (t) => t.followsStage && !t.createdById;
+/** To-do terlihat bila timnya terlihat, atau milestone-nya terlihat (to-do program tanpa tim / tim lain). */
+function taskVisible(t, a) {
+  if (!t) return false;
+  if (a.isSystemAdmin) return true;
+  if (t.unitId && visible(a, t.unitId)) return true;
+  return ms.canViewMilestone(a, t.milestone);
+}
 function taskPermissions(t, a) {
+  const m = t.milestone;
+  const programTask = m && m.kind !== 'CUSTOM';
+  const canAssign = Boolean(programTask && (ms.isEligibleCoordinator(a, m) || (t.unitId && coordinator(a, t.unitId))));
+  if (!t.unitId) return { can_edit_fields: [], can_delete: false, can_assign: canAssign, roles: [] };
   const roles = unitRoles(a, t.unitId);
   const own = t.createdById === a.userId;
-  const assigned = t.picUserId === a.userId || t.supporters?.some((s) => s.userId === a.userId);
-  return { can_edit_fields: coordinator(a, t.unitId) ? ['title','description','picUserId','supporterUserIds','dueDate','milestoneId','subdivisionId','status'] : own ? ['title','description','picUserId','supporterUserIds','dueDate','milestoneId','subdivisionId','status'] : assigned ? ['description','status'] : [], can_delete: coordinator(a, t.unitId) || own, roles };
+  const assigned = t.picUserId === a.userId || t.supporters?.some((x) => x.userId === a.userId);
+  const full = ['title', 'description', 'picUserId', 'supporterUserIds', 'dueDate', 'subdivisionId', 'status', ...(programTask ? [] : ['milestoneId'])];
+  const fields = coordinator(a, t.unitId) || own ? full : assigned ? ['description', 'status'] : [];
+  return { can_edit_fields: fields, can_delete: (coordinator(a, t.unitId) || own) && !isSystemTask(t), can_assign: canAssign, roles };
 }
 function taskOut(t, a) {
   const p = taskPermissions(t, a);
-  return { id:t.id, unit_id:t.unitId, title:t.title, description:t.description, status:t.status, pic:userRef(t.pic), supporters:(t.supporters||[]).map(x=>userRef(x.user)), due_date:isoDate(t.dueDate), is_late:Boolean(lateTask(t)), milestone:t.milestone?{id:t.milestone.id,title:t.milestone.title,is_archived:Boolean(t.milestone.archivedAt)}:null, subdivision:t.subdivision?{id:t.subdivision.id,name:t.subdivision.name}:null, sort_order:t.sortOrder, completed_at:t.completedAt?.toISOString()||null, created_by:userRef(t.createdBy), created_at:t.createdAt.toISOString(), updated_at:t.updatedAt.toISOString(), permissions:{can_edit_fields:p.can_edit_fields,can_delete:p.can_delete} };
+  const m = t.milestone;
+  return {
+    id: t.id, unit_id: t.unitId, unit: t.unit ? { id: t.unit.id, name: t.unit.name } : null,
+    title: t.title, description: t.description, status: t.status, pic: userRef(t.pic),
+    supporters: (t.supporters || []).map((x) => userRef(x.user)),
+    due_date: isoDate(effectiveDue(t)), follows_stage: Boolean(t.followsStage), is_late: Boolean(lateTask(t)),
+    milestone: m ? { id: m.id, title: m.title, kind: m.kind, program_id: m.programId || null, is_archived: Boolean(m.archivedAt) } : null,
+    subdivision: t.subdivision ? { id: t.subdivision.id, name: t.subdivision.name } : null,
+    sort_order: t.sortOrder, completed_at: t.completedAt?.toISOString() || null, created_by: userRef(t.createdBy),
+    created_at: t.createdAt.toISOString(), updated_at: t.updatedAt.toISOString(),
+    permissions: { can_edit_fields: p.can_edit_fields, can_delete: p.can_delete, can_assign: p.can_assign },
+  };
 }
-const taskInclude = { pic:{select:{id:true,name:true}}, supporters:{include:{user:{select:{id:true,name:true}}}}, milestone:{select:{id:true,title:true,archivedAt:true}}, subdivision:{select:{id:true,name:true}}, createdBy:{select:{id:true,name:true}} };
+const taskInclude = {
+  unit: { select: { id: true, name: true } },
+  pic: { select: { id: true, name: true } },
+  supporters: { include: { user: { select: { id: true, name: true } } } },
+  milestone: {
+    select: {
+      id: true, title: true, kind: true, unitId: true, programId: true, archivedAt: true,
+      program: { select: { direktorat: true, archivedAt: true } },
+      stageSchedule: { select: { plannedEnd: true } },
+    },
+  },
+  subdivision: { select: { id: true, name: true } },
+  createdBy: { select: { id: true, name: true } },
+};
 async function unitProgress(unitIds) {
   const rows = await prisma.workTask.findMany({ where:{unitId:{in:unitIds},archivedAt:null}, select:{unitId:true,status:true,dueDate:true} });
   const map = new Map(unitIds.map(id=>[id,{total:0,done:0,percent:0,late:0}]));
@@ -153,7 +197,26 @@ async function getUnitHeader(id,a){
   }
   return {...unitCard(u,a,progress),path:[...path,{id:u.id,name:u.name}],coordinators:members.filter(m=>m.role==='KOORDINATOR').map(m=>userRef(m.user)),member_count:members.length,subdivisions:subdivisions.map(x=>({id:x.id,name:x.name})),capabilities:{can_create_task:coordinator(a,id)||(member(a,id)&&u.taskCreatePolicy==='SEMUA_ANGGOTA'),can_manage_milestones:coordinator(a,id),can_manage_links:coordinator(a,id),can_reorder:coordinator(a,id)||(member(a,id)&&u.taskCreatePolicy==='SEMUA_ANGGOTA')}};
 }
-async function listMembers(id,a){await getUnit(id,a);return (await prisma.unitMembership.findMany({where:{unitId:id,user:{isActive:true}},include:{user:{select:{id:true,name:true}}},orderBy:{user:{name:'asc'}}})).map(m=>({...userRef(m.user),role:m.role}));}
+/** Daftar anggota lengkap (khusus admin, dijaga route). */
+async function listMembers(id, a) {
+  await getUnit(id, a);
+  const rows = await prisma.unitMembership.findMany({
+    where: { unitId: id, role: { in: ['KOORDINATOR', 'ANGGOTA'] }, user: { isActive: true } },
+    include: { user: { select: { id: true, name: true } } },
+    orderBy: { user: { name: 'asc' } },
+  });
+  return rows.map((m) => ({ ...userRef(m.user), role: m.role }));
+}
+/** Picker PIC: hanya id dan nama anggota aktif tim itu (redesign-milestone.md 4.2). */
+async function listPicOptions(id, a) {
+  await getUnit(id, a);
+  const rows = await prisma.unitMembership.findMany({
+    where: { unitId: id, role: { in: ['KOORDINATOR', 'ANGGOTA'] }, user: { isActive: true } },
+    select: { user: { select: { id: true, name: true } } },
+    orderBy: { user: { name: 'asc' } },
+  });
+  return rows.map((m) => ({ id: m.user.id, name: m.user.name }));
+}
 function periodBounds(period='week'){
   if(period==='all')return {};
   const now=jakartaToday();
@@ -164,115 +227,338 @@ function periodBounds(period='week'){
   if(period==='week')end.setUTCDate(start.getUTCDate()+6);
   return {gte:start,lte:end};
 }
-async function listTasks(id,a,q={}){
-  await getUnit(id,a);
-  const period=q.period||'week';
-  if(!['week','month','all'].includes(period))throw fail('Periode tugas tidak valid.');
-  if(q.sort&&!['sort_order','due_date','status'].includes(q.sort))throw fail('Pengurutan tugas tidak valid.');
-  if(q.status&&!['BELUM_MULAI','BERJALAN','SELESAI'].includes(q.status))throw fail('Status tugas tidak valid.');
-  const where={unitId:id,archivedAt:null};
-  if(period!=='all')where.dueDate=periodBounds(period);
-  if(q.pic_user_id)where.OR=[{picUserId:q.pic_user_id},{supporters:{some:{userId:q.pic_user_id}}}];
-  if(q.milestone_id)where.milestoneId=q.milestone_id;
-  if(q.status)where.status=q.status;
-  if(q.search){
-    const search=String(q.search).trim();
-    if(search)where.AND=[{OR:[{title:{contains:search,mode:'insensitive'}},{description:{contains:search,mode:'insensitive'}}]}];
+async function listTasks(id, a, q = {}) {
+  await getUnit(id, a);
+  const period = q.period || 'week';
+  if (!['week', 'month', 'all'].includes(period)) throw fail('Periode tugas tidak valid.');
+  if (q.sort && !['sort_order', 'due_date', 'status'].includes(q.sort)) throw fail('Pengurutan tugas tidak valid.');
+  if (q.status && !rules.TASK_STATUSES.includes(q.status)) throw fail('Status tugas tidak valid.');
+  const and = [];
+  if (period !== 'all') and.push(dueWhere(periodBounds(period)));
+  if (q.pic_user_id) and.push({ OR: [{ picUserId: q.pic_user_id }, { supporters: { some: { userId: q.pic_user_id } } }] });
+  if (q.search) {
+    const search = String(q.search).trim();
+    if (search) and.push({ OR: [{ title: { contains: search, mode: 'insensitive' } }, { description: { contains: search, mode: 'insensitive' } }] });
   }
-  const page=Math.max(1,Number.parseInt(q.page,10)||1);
-  const limit=Math.min(Math.max(1,Number.parseInt(q.limit,10)||50),100);
-  const [rows,total,done,late]=await Promise.all([
-    prisma.workTask.findMany({where,include:taskInclude,orderBy:q.sort==='due_date'?[{dueDate:'asc'},{sortOrder:'asc'}]:q.sort==='status'?[{status:'asc'},{sortOrder:'asc'}]:[{sortOrder:'asc'},{createdAt:'desc'}],skip:(page-1)*limit,take:limit}),
-    prisma.workTask.count({where}),
-    prisma.workTask.count({where:{...where,status:'SELESAI'}}),
-    prisma.workTask.count({where:{...where,status:{not:'SELESAI'},dueDate:{lt:jakartaToday()}}}),
+  const where = {
+    unitId: id,
+    archivedAt: null,
+    ...(q.milestone_id ? { milestoneId: q.milestone_id } : {}),
+    ...(q.status ? { status: q.status } : {}),
+    ...(and.length ? { AND: and } : {}),
+  };
+  const page = Math.max(1, Number.parseInt(q.page, 10) || 1);
+  const limit = Math.min(Math.max(1, Number.parseInt(q.limit, 10) || 50), 100);
+  const orderBy = q.sort === 'due_date' ? [{ dueDate: 'asc' }, { sortOrder: 'asc' }]
+    : q.sort === 'status' ? [{ status: 'asc' }, { sortOrder: 'asc' }]
+      : [{ sortOrder: 'asc' }, { createdAt: 'desc' }];
+  const [rows, total, done, late] = await Promise.all([
+    prisma.workTask.findMany({ where, include: taskInclude, orderBy, skip: (page - 1) * limit, take: limit }),
+    prisma.workTask.count({ where }),
+    prisma.workTask.count({ where: { ...where, status: 'SELESAI' } }),
+    prisma.workTask.count({ where: { ...where, status: { not: 'SELESAI' }, AND: [...and, dueWhere({ lt: jakartaToday() })] } }),
   ]);
-  return {data:rows.map(t=>taskOut(t,a)),meta:{page,limit,total},counts:{total,done,late}};
+  return { data: rows.map((t) => taskOut(t, a)), meta: { page, limit, total }, counts: { total, done, late } };
 }
-async function assertMembers(unitId, ids){
-  if(!Array.isArray(ids))throw fail('Daftar anggota tidak valid.');
-  const unique=[...new Set(ids)];
-  if(unique.length!==ids.length)throw fail('Anggota pendukung tidak boleh duplikat.');
-  const rows=await prisma.unitMembership.findMany({where:{unitId,userId:{in:unique},role:{in:['KOORDINATOR','ANGGOTA']},user:{isActive:true}},select:{userId:true}});
-  if(rows.length!==unique.length)throw fail('PIC dan anggota pendukung harus anggota aktif unit.');
+async function assertMembers(unitId, ids) {
+  if (!Array.isArray(ids)) throw fail('Daftar anggota tidak valid.');
+  const unique = [...new Set(ids)];
+  if (unique.length !== ids.length) throw fail('Anggota pendukung tidak boleh duplikat.');
+  const rows = await prisma.unitMembership.findMany({
+    where: { unitId, userId: { in: unique }, role: { in: ['KOORDINATOR', 'ANGGOTA'] }, user: { isActive: true } },
+    select: { userId: true },
+  });
+  if (rows.length !== unique.length) throw fail('PIC dan anggota pendukung harus anggota aktif unit.');
 }
 // Subdivisi = unit anak langsung yang aktif dari unit pemilik tugas (Tahap 3).
-async function assertSubdivision(unitId,subdivisionId){
-  if(subdivisionId===null||subdivisionId===undefined||subdivisionId==='')return null;
-  if(typeof subdivisionId!=='string')throw fail('Subdivisi tidak valid.');
-  const s=await prisma.orgUnit.findFirst({where:{id:subdivisionId,parentId:unitId,isActive:true},select:{id:true}});
-  if(!s)throw fail('Subdivisi tidak valid untuk unit ini.');
-  return s.id;
+async function assertSubdivision(unitId, subdivisionId) {
+  if (subdivisionId === null || subdivisionId === undefined || subdivisionId === '') return null;
+  if (typeof subdivisionId !== 'string') throw fail('Subdivisi tidak valid.');
+  const sub = await prisma.orgUnit.findFirst({ where: { id: subdivisionId, parentId: unitId, isActive: true }, select: { id: true } });
+  if (!sub) throw fail('Subdivisi tidak valid untuk unit ini.');
+  return sub.id;
 }
-async function loadTask(id,a){const t=await prisma.workTask.findFirst({where:{id,archivedAt:null},include:taskInclude});if(!t||!visible(a,t.unitId))throw fail('Tugas tidak ditemukan.',404);return t;}
-async function createTask(id,a,b){
-  b=assertObject(b);
-  const u=await getUnit(id,a);
-  if(!coordinator(a,id)&&!(member(a,id)&&u.taskCreatePolicy==='SEMUA_ANGGOTA'))throw fail('Anda tidak berwenang membuat tugas.',403);
-  if(!b.title?.trim()||!b.picUserId)throw fail('Judul dan PIC utama wajib diisi.');
-  if(b.status!==undefined&&!['BELUM_MULAI','BERJALAN','SELESAI'].includes(b.status))throw fail('Status tugas tidak valid.');
-  const supporters=b.supporterUserIds??[];
-  await assertMembers(id,[b.picUserId,...supporters]);
-  if(b.milestoneId){
-    const m=await prisma.milestone.findFirst({where:{id:b.milestoneId,unitId:id,archivedAt:null}});
-    if(!m)throw fail('Milestone tidak ditemukan.');
+async function loadTask(id, a) {
+  const t = await prisma.workTask.findFirst({ where: { id: String(id), archivedAt: null }, include: taskInclude });
+  if (!taskVisible(t, a)) throw fail('Tugas tidak ditemukan.', 404);
+  return t;
+}
+const activityScope = (m, unitId) => ({ unitId: unitId || null, direktorat: m?.program?.direktorat || null, programId: m?.programId || null });
+async function milestoneDeadline(m, a) { return (await ms.describeMany([m], a))[0].deadline; }
+
+/** POST /units/:unitId/tasks (kompatibilitas): milestone wajib. */
+async function createTask(unitId, a, b) {
+  b = assertObject(b);
+  if (!b.milestoneId) throw fail('Milestone wajib dipilih. Setiap to-do harus melekat ke satu milestone.');
+  return createTaskInMilestone(b.milestoneId, a, { ...b, unitId });
+}
+
+/**
+ * POST /milestones/:id/tasks.
+ * - Milestone CUSTOM: hanya tim pemilik milestone.
+ * - Milestone program direktorat D: tim di bawah D atau tim Setditjen (lintas direktorat ditolak).
+ *   Tanpa tim = "belum ada tim" (pemegang hak ubah program atau koordinator tim yang memenuhi syarat).
+ */
+async function createTaskInMilestone(milestoneId, a, b) {
+  b = assertObject(b);
+  const m = await ms.loadMilestone(milestoneId, a);
+  const isCustom = m.kind === 'CUSTOM';
+  if (isCustom && b.unitId && b.unitId !== m.unitId) throw fail('To-do milestone custom hanya untuk tim pemilik milestone.');
+  const unitId = isCustom ? m.unitId : (b.unitId || null);
+  if (!b.title?.trim()) throw fail('Judul to-do wajib diisi.');
+  const dueDate = dateOnly(b.dueDate);
+  if (!dueDate) throw fail('Deadline to-do wajib diisi.');
+  if (b.status !== undefined && !rules.TASK_STATUSES.includes(b.status)) throw fail('Status tugas tidak valid.');
+  const supporters = b.supporterUserIds ?? [];
+  let subdivisionId = null;
+  if (unitId) {
+    const team = await ms.loadTeam(unitId);
+    if (!team || !rules.teamEligible(ms.ruleMilestone(m), team)) throw fail('Tim ini tidak boleh memegang to-do milestone ini.');
+    if (!coordinator(a, unitId) && !(member(a, unitId) && team.taskCreatePolicy === 'SEMUA_ANGGOTA')) {
+      throw fail('Anda tidak berwenang membuat to-do di tim ini.', 403);
+    }
+    if (!b.picUserId) throw fail('PIC wajib dipilih dari anggota tim.');
+    await assertMembers(unitId, [b.picUserId, ...supporters]);
+    subdivisionId = await assertSubdivision(unitId, b.subdivisionId);
+  } else {
+    if (!rules.canWriteProgram(a, m.program?.direktorat) && !ms.isEligibleCoordinator(a, m)) {
+      throw fail('Anda tidak berwenang membuat to-do di milestone ini.', 403);
+    }
+    if (b.picUserId || supporters.length) throw fail('Pilih tim terlebih dahulu sebelum memilih PIC.');
   }
-  const subdivisionId=await assertSubdivision(id,b.subdivisionId);
-  const sort=await prisma.workTask.aggregate({where:{unitId:id,archivedAt:null},_max:{sortOrder:true}});
-  const t=await prisma.workTask.create({
-    data:{unitId:id,title:b.title.trim(),description:b.description||null,picUserId:b.picUserId,dueDate:dateOnly(b.dueDate),milestoneId:b.milestoneId||null,subdivisionId,status:b.status||'BELUM_MULAI',completedAt:b.status==='SELESAI'?new Date():null,createdById:a.userId,sortOrder:(sort._max.sortOrder||0)+1,supporters:{create:supporters.map(userId=>({userId}))}},
-    include:taskInclude,
+  const sort = await prisma.workTask.aggregate({ where: { milestoneId: m.id, archivedAt: null }, _max: { sortOrder: true } });
+  const t = await prisma.workTask.create({
+    data: {
+      unitId,
+      milestoneId: m.id,
+      title: b.title.trim(),
+      description: b.description || null,
+      picUserId: unitId ? b.picUserId : null,
+      dueDate,
+      subdivisionId,
+      status: b.status || 'BELUM_MULAI',
+      completedAt: b.status === 'SELESAI' ? new Date() : null,
+      createdById: a.userId,
+      sortOrder: (sort._max.sortOrder || 0) + 1,
+      supporters: { create: unitId ? supporters.map((userId) => ({ userId })) : [] },
+    },
+    include: taskInclude,
   });
-  await logActivity({actorId:a.userId,action:'task.create',entityType:'WorkTask',entityId:t.id,unitId:id,summary:`membuat tugas "${t.title}"`});
-  return taskOut(t,a);
+  await logActivity({
+    actorId: a.userId, action: 'task.create', entityType: 'WorkTask', entityId: t.id, ...activityScope(m, unitId),
+    summary: `membuat to-do "${t.title}" di milestone "${m.title}"`,
+  });
+  return { ...taskOut(t, a), warnings: rules.dueDateWarnings(isoDate(dueDate), await milestoneDeadline(m, a)) };
 }
-async function getTask(id,a){const t=await loadTask(id,a);const activity=await prisma.activityLog.findMany({where:{entityType:'WorkTask',entityId:id,unitId:t.unitId},include:{actor:{select:{id:true,name:true}}},orderBy:{createdAt:'desc'},take:10});return {...taskOut(t,a),activity:activity.map(x=>({id:x.id,actor:userRef(x.actor),summary:x.summary,created_at:x.createdAt.toISOString()}))};}
-async function updateTask(id,a,b){
-  b=assertObject(b);
-  const t=await loadTask(id,a);
-  const p=taskPermissions(t,a);
-  const map={title:'title',description:'description',picUserId:'picUserId',supporterUserIds:'supporterUserIds',dueDate:'dueDate',milestoneId:'milestoneId',subdivisionId:'subdivisionId',status:'status'};
-  const submitted=Object.keys(map).filter(k=>Object.hasOwn(b,k));
-  const denied=submitted.filter(k=>!p.can_edit_fields.includes(k));
-  if(denied.length)throw fail(`Anda tidak berwenang mengubah field: ${denied.join(', ')}.`,403);
-  if(submitted.length===0)throw fail('Tidak ada perubahan yang dikirim.');
-  if(b.title!==undefined&&!String(b.title).trim())throw fail('Judul tugas wajib diisi.');
-  if(b.status!==undefined&&!['BELUM_MULAI','BERJALAN','SELESAI'].includes(b.status))throw fail('Status tugas tidak valid.');
-  if(b.picUserId!==undefined||b.supporterUserIds!==undefined){
-    await assertMembers(t.unitId,[b.picUserId||t.picUserId,...(b.supporterUserIds??t.supporters.map(s=>s.userId))]);
+
+/** POST /tasks/:id/assign: ambil, assign, atau lepas to-do milestone program. */
+async function assignTask(id, a, b) {
+  b = assertObject(b);
+  const t = await loadTask(id, a);
+  const m = t.milestone;
+  if (m.kind === 'CUSTOM') throw fail('To-do milestone custom tidak bisa dipindah ke tim lain.');
+  if (!taskPermissions(t, a).can_assign) throw fail('Hanya koordinator yang dapat mengambil atau meng-assign to-do.', 403);
+  const unitId = b.unitId || null;
+  const supporters = b.supporterUserIds ?? [];
+  if (unitId) {
+    const team = await ms.loadTeam(unitId);
+    if (!team || !rules.teamEligible(ms.ruleMilestone(m), team)) throw fail('Tim ini tidak boleh memegang to-do milestone ini.');
+    if (b.picUserId) await assertMembers(unitId, [b.picUserId, ...supporters]);
+    else if (supporters.length) throw fail('Pilih PIC sebelum anggota pendukung.');
+  } else if (b.picUserId || supporters.length) {
+    throw fail('Pilih tim terlebih dahulu sebelum memilih PIC.');
   }
-  if(b.milestoneId){
-    const m=await prisma.milestone.findFirst({where:{id:b.milestoneId,unitId:t.unitId,archivedAt:null}});
-    if(!m)throw fail('Milestone tidak ditemukan.');
-  }
-  if(Object.hasOwn(b,'subdivisionId'))b.subdivisionId=await assertSubdivision(t.unitId,b.subdivisionId);
-  const data={updatedById:a.userId};
-  for(const k of submitted){
-    if(k==='supporterUserIds')continue;
-    data[map[k]]=k==='dueDate'?dateOnly(b[k]):(k==='milestoneId'||k==='subdivisionId')?(b[k]||null):k==='title'?String(b[k]).trim():b[k];
-  }
-  if(b.status!==undefined)data.completedAt=b.status==='SELESAI'?new Date():null;
-  const updated=await prisma.$transaction(async tx=>{
-    if(submitted.includes('supporterUserIds'))await tx.workTaskSupporter.deleteMany({where:{taskId:id}});
+  const updated = await prisma.$transaction(async (tx) => {
+    await tx.workTaskSupporter.deleteMany({ where: { taskId: t.id } });
     return tx.workTask.update({
-      where:{id},
-      data:{...data,...(submitted.includes('supporterUserIds')?{supporters:{create:b.supporterUserIds.map(userId=>({userId}))}}:{})},
-      include:taskInclude,
+      where: { id: t.id },
+      data: {
+        unitId,
+        picUserId: unitId ? (b.picUserId || null) : null,
+        subdivisionId: null,
+        updatedById: a.userId,
+        supporters: { create: unitId && b.picUserId ? supporters.map((userId) => ({ userId })) : [] },
+      },
+      include: taskInclude,
     });
   });
-  const action=b.status!==undefined?'task.status':'task.update';
-  await logActivity({actorId:a.userId,action,entityType:'WorkTask',entityId:id,unitId:t.unitId,summary:`memperbarui tugas "${t.title}"`,metadata:{fields:submitted}});
-  return taskOut(updated,a);
+  const team = unitId ? await prisma.orgUnit.findUnique({ where: { id: unitId }, select: { name: true } }) : null;
+  await logActivity({
+    actorId: a.userId, action: 'task.assign', entityType: 'WorkTask', entityId: t.id, ...activityScope(m, unitId || t.unitId),
+    summary: team ? `meng-assign to-do "${t.title}" ke ${team.name}` : `melepas to-do "${t.title}" dari tim`,
+  });
+  return taskOut(updated, a);
 }
-async function archiveTask(id,a){const t=await loadTask(id,a);if(!taskPermissions(t,a).can_delete)throw fail('Anda tidak berwenang menghapus tugas.',403);const now=new Date();await prisma.workTask.update({where:{id},data:{archivedAt:now,archivedById:a.userId}});await logActivity({actorId:a.userId,action:'task.archive',entityType:'WorkTask',entityId:id,unitId:t.unitId,summary:`mengarsipkan tugas "${t.title}"`});return{id,archived_at:now.toISOString()};}
-function milestoneOut(m){const ts=m.tasks||[];const total=ts.length,done=ts.filter(t=>t.status==='SELESAI').length,percent=total?Math.round(done*100/total):0;return{id:m.id,unit_id:m.unitId,title:m.title,description:m.description,target_date:isoDate(m.targetDate),sort_order:m.sortOrder,progress:{total,done,percent},is_late:m.targetDate<jakartaToday()&&percent<100,active_task_count:ts.filter(t=>t.status!=='SELESAI').length,can_delete:!ts.some(t=>t.status!=='SELESAI')};}
-const milestoneInclude={tasks:{where:{archivedAt:null},select:{status:true}}};
-async function listMilestones(id,a,includeArchived){await getUnit(id,a);return(await prisma.milestone.findMany({where:{unitId:id,...(includeArchived?{}:{archivedAt:null})},include:milestoneInclude,orderBy:[{sortOrder:'asc'},{targetDate:'asc'}]})).map(milestoneOut);}
-async function createMilestone(id,a,b){b=assertObject(b);await getUnit(id,a);if(!coordinator(a,id))throw fail('Hanya koordinator yang dapat mengelola milestone.',403);if(!b.title?.trim()||!b.targetDate)throw fail('Judul dan tanggal target wajib diisi.');const targetDate=dateOnly(b.targetDate);const max=await prisma.milestone.aggregate({where:{unitId:id,archivedAt:null},_max:{sortOrder:true}});const m=await prisma.milestone.create({data:{unitId:id,title:b.title.trim(),description:b.description||null,targetDate,sortOrder:b.sortOrder??((max._max.sortOrder||0)+1),createdById:a.userId},include:milestoneInclude});await logActivity({actorId:a.userId,action:'milestone.create',entityType:'Milestone',entityId:m.id,unitId:id,summary:`membuat milestone "${m.title}"`});return milestoneOut(m);}
-async function loadMilestone(id,a){const m=await prisma.milestone.findFirst({where:{id,archivedAt:null},include:milestoneInclude});if(!m||!visible(a,m.unitId))throw fail('Milestone tidak ditemukan.',404);return m;}
-async function updateMilestone(id,a,b){b=assertObject(b);const m=await loadMilestone(id,a);if(!coordinator(a,m.unitId))throw fail('Hanya koordinator yang dapat mengelola milestone.',403);const data={};if(b.title!==undefined){data.title=String(b.title).trim();if(!data.title)throw fail('Judul milestone wajib diisi.');}if(b.description!==undefined)data.description=b.description||null;if(b.targetDate!==undefined){data.targetDate=dateOnly(b.targetDate);if(!data.targetDate)throw fail('Tanggal target wajib diisi.');}if(b.sortOrder!==undefined){data.sortOrder=Number(b.sortOrder);if(!Number.isInteger(data.sortOrder)||data.sortOrder<0)throw fail('Urutan milestone tidak valid.');}if(!Object.keys(data).length)throw fail('Tidak ada perubahan yang dikirim.');const u=await prisma.milestone.update({where:{id},data,include:milestoneInclude});await logActivity({actorId:a.userId,action:'milestone.update',entityType:'Milestone',entityId:id,unitId:m.unitId,summary:`memperbarui milestone "${m.title}"`});return milestoneOut(u);}
-async function archiveMilestone(id,a){const m=await loadMilestone(id,a);if(!coordinator(a,m.unitId))throw fail('Hanya koordinator yang dapat mengelola milestone.',403);if(m.tasks.some(t=>t.status!=='SELESAI'))throw fail('Milestone masih memiliki tugas aktif.',409);const now=new Date();await prisma.milestone.update({where:{id},data:{archivedAt:now,archivedById:a.userId}});await logActivity({actorId:a.userId,action:'milestone.archive',entityType:'Milestone',entityId:id,unitId:m.unitId,summary:`mengarsipkan milestone "${m.title}"`});return{id,archived_at:now.toISOString()};}
-async function getCalendar(id,a,q){await getUnit(id,a);const from=dateOnly(q.from),to=dateOnly(q.to);if(!from||!to||to<from||((to-from)/86400000)>61)throw fail('Rentang kalender wajib valid dan maksimal 62 hari.');const [tasks,miles]=await Promise.all([prisma.workTask.findMany({where:{unitId:id,archivedAt:null,dueDate:{gte:from,lte:to},...(q.pic_user_id?{OR:[{picUserId:q.pic_user_id},{supporters:{some:{userId:q.pic_user_id}}}]}:{})},include:taskInclude}),prisma.milestone.findMany({where:{unitId:id,archivedAt:null,targetDate:{gte:from,lte:to}},include:milestoneInclude})]);return [...tasks.map(t=>({type:'TASK',id:t.id,title:t.title,date:isoDate(t.dueDate),status:t.status,is_late:Boolean(lateTask(t)),pic:userRef(t.pic)})),...miles.map(m=>({type:'MILESTONE',id:m.id,title:m.title,date:isoDate(m.targetDate),status:null,is_late:milestoneOut(m).is_late}))].sort((x,y)=>x.date.localeCompare(y.date));}
+
+async function getTask(id, a) {
+  const t = await loadTask(id, a);
+  const activity = await prisma.activityLog.findMany({
+    where: { entityType: 'WorkTask', entityId: t.id },
+    include: { actor: { select: { id: true, name: true } } },
+    orderBy: { createdAt: 'desc' },
+    take: 10,
+  });
+  return { ...taskOut(t, a), activity: activity.map((x) => ({ id: x.id, actor: userRef(x.actor), summary: x.summary, created_at: x.createdAt.toISOString() })) };
+}
+
+async function updateTask(id, a, b) {
+  b = assertObject(b);
+  const t = await loadTask(id, a);
+  const p = taskPermissions(t, a);
+  const map = { title: 'title', description: 'description', picUserId: 'picUserId', supporterUserIds: 'supporterUserIds', dueDate: 'dueDate', milestoneId: 'milestoneId', subdivisionId: 'subdivisionId', status: 'status' };
+  const submitted = Object.keys(map).filter((k) => Object.hasOwn(b, k));
+  const denied = submitted.filter((k) => !p.can_edit_fields.includes(k));
+  if (denied.length) throw fail(`Anda tidak berwenang mengubah field: ${denied.join(', ')}.`, 403);
+  if (submitted.length === 0) throw fail('Tidak ada perubahan yang dikirim.');
+  if (b.title !== undefined && !String(b.title).trim()) throw fail('Judul tugas wajib diisi.');
+  if (b.status !== undefined && !rules.TASK_STATUSES.includes(b.status)) throw fail('Status tugas tidak valid.');
+  if (b.dueDate !== undefined && !b.dueDate) throw fail('Deadline to-do wajib diisi.');
+  if (b.picUserId !== undefined && !b.picUserId) throw fail('PIC wajib dipilih dari anggota tim.');
+  if (b.picUserId !== undefined || b.supporterUserIds !== undefined) {
+    const ids = [b.picUserId || t.picUserId, ...(b.supporterUserIds ?? t.supporters.map((x) => x.userId))].filter(Boolean);
+    await assertMembers(t.unitId, ids);
+  }
+  if (b.milestoneId !== undefined) {
+    const target = b.milestoneId
+      ? await prisma.milestone.findFirst({ where: { id: b.milestoneId, kind: 'CUSTOM', unitId: t.unitId, archivedAt: null } })
+      : null;
+    if (!target) throw fail('To-do hanya bisa dipindah ke milestone custom lain di tim yang sama.');
+  }
+  if (Object.hasOwn(b, 'subdivisionId')) b.subdivisionId = await assertSubdivision(t.unitId, b.subdivisionId);
+  const data = { updatedById: a.userId };
+  for (const k of submitted) {
+    if (k === 'supporterUserIds') continue;
+    data[map[k]] = k === 'dueDate' ? dateOnly(b[k]) : k === 'subdivisionId' ? (b[k] || null) : k === 'title' ? String(b[k]).trim() : b[k];
+  }
+  // Deadline diisi manual: to-do otomatis tidak lagi mengikuti plannedEnd tahap.
+  if (b.dueDate !== undefined && t.followsStage) data.followsStage = false;
+  const statusChanged = b.status !== undefined && b.status !== t.status;
+  if (b.status !== undefined) data.completedAt = b.status === 'SELESAI' ? (t.status === 'SELESAI' ? t.completedAt : new Date()) : null;
+  const updated = await prisma.$transaction(async (tx) => {
+    if (submitted.includes('supporterUserIds')) await tx.workTaskSupporter.deleteMany({ where: { taskId: t.id } });
+    return tx.workTask.update({
+      where: { id: t.id },
+      data: { ...data, ...(submitted.includes('supporterUserIds') ? { supporters: { create: b.supporterUserIds.map((userId) => ({ userId })) } } : {}) },
+      include: taskInclude,
+    });
+  });
+  await logActivity({
+    actorId: a.userId, action: b.status !== undefined ? 'task.status' : 'task.update', entityType: 'WorkTask', entityId: t.id,
+    ...activityScope(t.milestone, t.unitId),
+    summary: b.status !== undefined ? `mengubah status to-do "${t.title}" menjadi ${b.status}` : `memperbarui to-do "${t.title}"`,
+    metadata: { fields: submitted },
+  });
+  // Sinkron tahap program (to-do mulai -> actualStart; progres 100 -> tawaran konfirmasi tahap selesai).
+  const sync = statusChanged
+    ? await ms.afterTaskStatusChange(t.milestoneId, b.status, a)
+    : { stage_started: false, stage_completion_offer: null };
+  const warnings = b.dueDate
+    ? rules.dueDateWarnings(isoDate(data.dueDate), await milestoneDeadline(await ms.loadMilestone(t.milestoneId, a), a))
+    : [];
+  return { ...taskOut(updated, a), warnings, ...sync };
+}
+
+async function archiveTask(id, a) {
+  const t = await loadTask(id, a);
+  if (!taskPermissions(t, a).can_delete) {
+    throw fail(isSystemTask(t) ? 'To-do otomatis tahap program tidak bisa dihapus.' : 'Anda tidak berwenang menghapus tugas.', 403);
+  }
+  const now = new Date();
+  await prisma.workTask.update({ where: { id: t.id }, data: { archivedAt: now, archivedById: a.userId } });
+  await logActivity({
+    actorId: a.userId, action: 'task.archive', entityType: 'WorkTask', entityId: t.id, ...activityScope(t.milestone, t.unitId),
+    summary: `mengarsipkan to-do "${t.title}"`,
+  });
+  return { id: t.id, archived_at: now.toISOString() };
+}
+
+// ---------------------------------------------------------------------------
+// Milestone CUSTOM milik tim (milestone program dikelola engine di modules/milestone)
+// ---------------------------------------------------------------------------
+async function listMilestones(id, a, includeArchived) {
+  await getUnit(id, a);
+  const rows = await prisma.milestone.findMany({
+    where: { unitId: id, kind: 'CUSTOM', ...(includeArchived ? {} : { archivedAt: null }) },
+    include: ms.milestoneInclude,
+    orderBy: [{ sortOrder: 'asc' }, { targetDate: 'asc' }],
+  });
+  return ms.describeMany(rows, a);
+}
+async function createMilestone(id, a, b) {
+  b = assertObject(b);
+  await getUnit(id, a);
+  if (!coordinator(a, id)) throw fail('Hanya koordinator yang dapat mengelola milestone.', 403);
+  if (!b.title?.trim()) throw fail('Judul milestone wajib diisi.');
+  const targetDate = dateOnly(b.targetDate);
+  if (!targetDate) throw fail('Deadline milestone wajib diisi.');
+  const max = await prisma.milestone.aggregate({ where: { unitId: id, archivedAt: null }, _max: { sortOrder: true } });
+  const m = await prisma.milestone.create({
+    data: { kind: 'CUSTOM', unitId: id, title: b.title.trim(), description: b.description || null, targetDate, sortOrder: b.sortOrder ?? ((max._max.sortOrder || 0) + 1), createdById: a.userId },
+    include: ms.milestoneInclude,
+  });
+  await logActivity({ actorId: a.userId, action: 'milestone.create', entityType: 'Milestone', entityId: m.id, unitId: id, summary: `membuat milestone "${m.title}"` });
+  return (await ms.describeMany([m], a))[0];
+}
+/** CUSTOM: koordinator tim. TAHAP_PROGRAM: hanya deadline, lewat revisi plannedEnd (alasan NCE wajib). */
+async function updateMilestone(id, a, b) {
+  b = assertObject(b);
+  const m = await ms.loadMilestone(id, a);
+  if (m.kind === 'TAHAP_PROGRAM') {
+    const other = Object.keys(b).filter((k) => !['targetDate', 'reason'].includes(k));
+    if (other.length) throw fail('Milestone tahap program dibuat otomatis. Hanya deadline yang bisa direvisi.');
+    return ms.reviseStageDeadline(id, a, { targetDate: b.targetDate, reason: b.reason });
+  }
+  if (m.kind !== 'CUSTOM') throw fail('Milestone tahap proposal dibuat otomatis dan tidak bisa diubah.');
+  if (!coordinator(a, m.unitId)) throw fail('Hanya koordinator yang dapat mengelola milestone.', 403);
+  const data = {};
+  if (b.title !== undefined) { data.title = String(b.title).trim(); if (!data.title) throw fail('Judul milestone wajib diisi.'); }
+  if (b.description !== undefined) data.description = b.description || null;
+  if (b.targetDate !== undefined) { data.targetDate = dateOnly(b.targetDate); if (!data.targetDate) throw fail('Deadline milestone wajib diisi.'); }
+  if (b.sortOrder !== undefined) {
+    data.sortOrder = Number(b.sortOrder);
+    if (!Number.isInteger(data.sortOrder) || data.sortOrder < 0) throw fail('Urutan milestone tidak valid.');
+  }
+  if (!Object.keys(data).length) throw fail('Tidak ada perubahan yang dikirim.');
+  const u = await prisma.milestone.update({ where: { id: m.id }, data, include: ms.milestoneInclude });
+  await logActivity({ actorId: a.userId, action: 'milestone.update', entityType: 'Milestone', entityId: m.id, unitId: m.unitId, summary: `memperbarui milestone "${m.title}"` });
+  return (await ms.describeMany([u], a))[0];
+}
+async function archiveMilestone(id, a) {
+  const m = await ms.loadMilestone(id, a);
+  if (m.kind !== 'CUSTOM') throw fail('Milestone program diarsipkan otomatis bersama programnya.');
+  if (!coordinator(a, m.unitId)) throw fail('Hanya koordinator yang dapat mengelola milestone.', 403);
+  if (m.tasks.some((t) => t.status !== 'SELESAI')) throw fail('Milestone masih memiliki tugas aktif.', 409);
+  const now = new Date();
+  await prisma.milestone.update({ where: { id: m.id }, data: { archivedAt: now, archivedById: a.userId } });
+  await logActivity({ actorId: a.userId, action: 'milestone.archive', entityType: 'Milestone', entityId: m.id, unitId: m.unitId, summary: `mengarsipkan milestone "${m.title}"` });
+  return { id: m.id, archived_at: now.toISOString() };
+}
+/** GET /milestones/:id: deskripsi milestone + to-do yang terlihat. */
+async function getMilestoneDetail(id, a) {
+  const described = await ms.getMilestone(id, a);
+  const tasks = await prisma.workTask.findMany({
+    where: { milestoneId: described.id, archivedAt: null },
+    include: taskInclude,
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+  });
+  return { ...described, tasks: tasks.filter((t) => taskVisible(t, a)).map((t) => taskOut(t, a)) };
+}
+async function getCalendar(id, a, q) {
+  await getUnit(id, a);
+  const from = dateOnly(q.from);
+  const to = dateOnly(q.to);
+  if (!from || !to || to < from || ((to - from) / 86400000) > 61) throw fail('Rentang kalender wajib valid dan maksimal 62 hari.');
+  const picFilter = q.pic_user_id ? [{ OR: [{ picUserId: q.pic_user_id }, { supporters: { some: { userId: q.pic_user_id } } }] }] : [];
+  const [tasks, miles] = await Promise.all([
+    prisma.workTask.findMany({ where: { unitId: id, archivedAt: null, AND: [dueWhere({ gte: from, lte: to }), ...picFilter] }, include: taskInclude }),
+    prisma.milestone.findMany({ where: { unitId: id, kind: 'CUSTOM', archivedAt: null, targetDate: { gte: from, lte: to } }, include: ms.milestoneInclude }),
+  ]);
+  const described = await ms.describeMany(miles, a);
+  return [
+    ...tasks.map((t) => ({ type: 'TASK', id: t.id, title: t.title, date: isoDate(effectiveDue(t)), status: t.status, is_late: Boolean(lateTask(t)), pic: userRef(t.pic) })),
+    ...described.map((m) => ({ type: 'MILESTONE', id: m.id, title: m.title, date: m.deadline, status: null, is_late: m.is_late })),
+  ].sort((x, y) => x.date.localeCompare(y.date));
+}
 function effectivePolicy(l,g){return l.editPolicy||g?.editPolicy||'KOORDINATOR';}
 function linkOut(l,a,g){return{id:l.id,title:l.title,url:l.url,description:l.description,platform:l.platform,is_pinned:l.isPinned,group_id:l.groupId,sort_order:l.sortOrder,edit_policy_effective:effectivePolicy(l,g),can_edit:coordinator(a,l.unitId)||member(a,l.unitId)&&effectivePolicy(l,g)==='SEMUA_ANGGOTA',created_by:userRef(l.createdBy)};}
 async function listLinks(id,a){await getUnit(id,a);const [groups,links]=await Promise.all([prisma.workLinkGroup.findMany({where:{unitId:id,archivedAt:null},orderBy:{sortOrder:'asc'}}),prisma.workLink.findMany({where:{unitId:id,archivedAt:null},include:{createdBy:{select:{id:true,name:true}}},orderBy:[{isPinned:'desc'},{sortOrder:'asc'}]})]);const gm=new Map(groups.map(g=>[g.id,g]));const out=links.map(l=>linkOut(l,a,gm.get(l.groupId)));return{pinned:out.filter(l=>l.is_pinned),groups:groups.map(g=>({id:g.id,name:g.name,edit_policy:g.editPolicy,can_edit:coordinator(a,id),links:out.filter(l=>l.group_id===g.id)})),ungrouped:out.filter(l=>!l.group_id)};}
@@ -361,4 +647,11 @@ async function reorderLinks(id,a,ids,groupId){
   return{updated:ids.length};
 }
 
-module.exports={listUnits,listUpcomingMilestones,getUnitHeader,listMembers,listTasks,createTask,reorderTasks,getTask,updateTask,archiveTask,listMilestones,createMilestone,updateMilestone,archiveMilestone,getCalendar,listLinks,createLinkGroup,updateLinkGroup,archiveLinkGroup,createLink,updateLink,archiveLink,reorderLinks};
+module.exports = {
+  listUnits, listUpcomingMilestones, getUnitHeader, listMembers, listPicOptions,
+  listTasks, createTask, createTaskInMilestone, assignTask, reorderTasks, getTask, updateTask, archiveTask,
+  listMilestones, createMilestone, updateMilestone, archiveMilestone, getMilestoneDetail, getCalendar,
+  listLinks, createLinkGroup, updateLinkGroup, archiveLinkGroup, createLink, updateLink, archiveLink, reorderLinks,
+  // Dipakai modul lain (board, Beranda, Monitoring)
+  taskOut, taskInclude, taskVisible, effectiveDue, lateTask, dueWhere, periodBounds, getUnit,
+};

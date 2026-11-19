@@ -132,11 +132,12 @@ describe('Endpoint baru: Express + JWT + access asli, Prisma tiruan', () => {
     const response = await fetch(`${base}${url}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
     return { status: response.status, body: await response.json() };
   }
-  test.each(['documents', 'history'])('%s: tanpa token -> 401; pembaca scope benar -> 200; scope lain -> 404; admin sistem -> 200 (akses penuh)', async (endpoint) => {
+  // Model baru (redesign-milestone.md 4): semua pengguna aktif melihat program semua direktorat.
+  test.each(['documents', 'history'])('%s: tanpa token -> 401; pengguna aktif mana pun -> 200; admin -> 200; program tidak ada -> 404', async (endpoint) => {
     expect((await request(`/program/${endpoint}`)).status).toBe(401);
     const result = await request(`/program/${endpoint}`, 'reader');
     expect(result.status).toBe(200); expect(result.body).toHaveProperty('data');
-    expect((await request(`/program/${endpoint}`, 'other')).status).toBe(404);
+    expect((await request(`/program/${endpoint}`, 'other')).status).toBe(200);
     expect((await request(`/program/${endpoint}`, 'admin')).status).toBe(200);
     expect((await request(`/unknown/${endpoint}`, 'all')).status).toBe(404);
   });
@@ -145,9 +146,11 @@ describe('Endpoint baru: Express + JWT + access asli, Prisma tiruan', () => {
     expect((await request('/?tahun_anggaran=2026', 'reader')).body).toHaveLength(1);
     expect((await request('/?tahunAnggaran=2026', 'reader')).body).toHaveLength(1);
   });
-  test('pencabutan permission langsung menutup endpoint tanpa mengganti token', async () => {
+  test('akun dinonaktifkan langsung menutup endpoint tanpa mengganti token', async () => {
     expect((await request('/program/history', 'reader')).status).toBe(200);
-    prisma.userPermission.findMany.mockResolvedValue([]);
-    expect((await request('/program/history', 'reader')).status).toBe(403);
+    const original = prisma.user.findUnique.getMockImplementation();
+    prisma.user.findUnique.mockImplementation(async (args) => ({ ...(await original(args)), isActive: false }));
+    expect((await request('/program/history', 'reader')).status).toBe(401);
+    prisma.user.findUnique.mockImplementation(original);
   });
 });

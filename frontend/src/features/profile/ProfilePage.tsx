@@ -18,16 +18,6 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { PasswordInput } from '../../components/ui/PasswordInput';
 
-const PERMISSION_LABEL: Record<string, string> = {
-  PROGRAM_VIEW: 'Lihat program & proposal',
-  PROGRAM_MANAGE: 'Kelola program',
-  PROGRAM_STAGE_UPDATE: 'Update tahapan program',
-  PROPOSAL_UPLOAD: 'Upload proposal',
-  PROPOSAL_STAGE_UPDATE: 'Update tahapan proposal',
-  PENCAIRAN_UPDATE: 'Update pencairan',
-  KNOWLEDGE_VIEW: 'Lihat Research Knowledge',
-};
-
 export const ProfilePage: React.FC = () => {
   const { access } = useAccess();
 
@@ -297,39 +287,35 @@ export const ProfilePage: React.FC = () => {
           )}
         </section>
 
-        {/* Card 4: Izin Program Saya (Read-only) */}
+        {/* Card 4: Hak program (diturunkan dari unit utama, read-only) */}
         <section className="panel p-7">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Izin Program Saya</h2>
+              <h2 className="text-base font-bold text-slate-900">Hak Program Saya</h2>
               <p className="text-xs text-slate-500">
-                Hak akses teknis untuk mengelola data program dan antrean
+                Semua pengguna melihat semua program. Hak mengubah mengikuti unit utama Anda.
               </p>
             </div>
             <Shield className="h-5 w-5 text-slate-400" />
           </div>
-
-          {access?.permissions.length ? (
-            <ul className="mt-4 divide-y divide-slate-100">
-              {access.permissions.map((p) => (
-                <li
-                  key={`${p.permission}-${p.scope ?? 'ALL'}`}
-                  className="flex items-center justify-between gap-3 py-2.5 text-sm"
-                >
-                  <span className="text-slate-800 font-medium text-xs">
-                    {PERMISSION_LABEL[p.permission] ?? p.permission}
-                  </span>
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
-                    {p.scope ? `Direktorat ${p.scope}` : 'Semua Direktorat'}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-4 text-xs text-slate-400 italic">
-              Anda tidak memiliki izin khusus pada program strategis.
-            </p>
-          )}
+          <dl className="mt-4 divide-y divide-slate-100 text-sm">
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="text-xs font-medium text-slate-800">Unit utama</dt>
+              <dd className="text-xs font-bold text-slate-700">
+                {access?.user.is_system_admin ? 'Admin' : access?.main_unit?.name ?? 'Belum ada'}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="text-xs font-medium text-slate-800">Mengubah program</dt>
+              <dd className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
+                {access?.program_scope.write === 'ALL'
+                  ? 'Semua direktorat'
+                  : access?.program_scope.write.length
+                    ? access.program_scope.write.join(', ')
+                    : 'Tidak ada (hanya melihat)'}
+              </dd>
+            </div>
+          </dl>
         </section>
       </div>
     </AppShell>

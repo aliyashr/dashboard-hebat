@@ -1,6 +1,8 @@
 // File: admin.service.js
 const XLSX = require('xlsx');
 const prisma = require('../../config/prisma'); // Sesuaikan path ini dengan letak file prisma.js kamu
+// Hook milestone (redesign-milestone.md 3.4): aditif, dijalankan di transaksi yang sama. Aturan bisnis tidak berubah.
+const milestoneSync = require('../milestone/milestone.sync');
 
 function notFound(msg) {
   const err = new Error(msg);
@@ -126,6 +128,7 @@ async function createProgram({
     await tx.programStageSchedule.createMany({
       data: scheduleData.map((s) => ({ ...s, programId: program.id })),
     });
+    await milestoneSync.ensureProgramMilestones(tx, program.id);
 
     return tx.program.findUnique({
       where: { id: program.id },
@@ -390,6 +393,7 @@ async function archiveProgram(programId, archivedById, actor = {}) {
       where: { programId, publicationStatus: 'PUBLISHED' },
       data: { publicationStatus: 'ARCHIVED' },
     });
+    await milestoneSync.archiveProgramMilestones(tx, programId, archivedById);
 
     return { id: programId, archivedAt, archivedById };
   });
@@ -1024,16 +1028,20 @@ async function addCustomProgramStage(programId, { name, category, order, targetD
   const startDate = plannedStart ? new Date(plannedStart) : targetDate ? new Date(targetDate) : new Date();
   const endDate = plannedEnd ? new Date(plannedEnd) : targetDate ? new Date(targetDate) : new Date();
 
-  return prisma.programStageSchedule.create({
-    data: {
-      programId,
-      isCustom: true,
-      customName: name || 'Tahapan Tambahan',
-      customCategory: category || 'Pelaksanaan',
-      customOrder: Number(order) || 16,
-      plannedStart: startDate,
-      plannedEnd: endDate,
-    },
+  return prisma.$transaction(async (tx) => {
+    const schedule = await tx.programStageSchedule.create({
+      data: {
+        programId,
+        isCustom: true,
+        customName: name || 'Tahapan Tambahan',
+        customCategory: category || 'Pelaksanaan',
+        customOrder: Number(order) || 16,
+        plannedStart: startDate,
+        plannedEnd: endDate,
+      },
+    });
+    if (!program.archivedAt) await milestoneSync.ensureStageMilestone(tx, schedule);
+    return schedule;
   });
 }
 
@@ -1051,8 +1059,9 @@ async function deleteCustomProgramStage(programId, stageScheduleId) {
     throw badRequest('Hanya tahapan kustom/tambahan yang dapat dihapus dari alur SOP program.');
   }
 
-  await prisma.programStageSchedule.delete({
-    where: { id: stageScheduleId },
+  await prisma.$transaction(async (tx) => {
+    await milestoneSync.archiveStageMilestone(tx, stageScheduleId);
+    await tx.programStageSchedule.delete({ where: { id: stageScheduleId } });
   });
 
   return { success: true, message: 'Tahapan kustom berhasil dihapus.' };

@@ -23,6 +23,10 @@ const QUEUE_PERMISSIONS = ['PROGRAM_STAGE_UPDATE', 'PROPOSAL_STAGE_UPDATE', 'PEN
 const ALL_PERMISSIONS = [...PROGRAM_PERMISSIONS, 'KNOWLEDGE_VIEW'];
 /** Tipe unit yang boleh punya peran PIMPINAN. Tim, Subbagian, Subdirektorat memakai KOORDINATOR. */
 const PIMPINAN_UNIT_TYPES = ['DITJEN', 'DIREKTORAT', 'SEKRETARIAT', 'BAGIAN'];
+/** Tipe unit utama (redesign-milestone.md 4.3). */
+const MAIN_UNIT_TYPES = ['DIREKTORAT', 'SEKRETARIAT'];
+/** Peran di tim. PIMPINAN tidak dipakai lagi. */
+const TEAM_ROLES = ['KOORDINATOR', 'ANGGOTA'];
 
 // ---------------------------------------------------------------------------
 // Utilitas cakupan
@@ -64,13 +68,19 @@ function scopeToFilter(scope) {
 // Penyusunan AccessContext (fungsi murni, mudah diuji)
 // ---------------------------------------------------------------------------
 /**
+ * Model akses (redesign-milestone.md bagian 4, 19 November 2026).
+ * - Admin (isSystemAdmin): akses penuh.
+ * - Pengguna lain berada di satu UNIT UTAMA (DIREKTORAT DPPM/DHK/DBTPP atau SEKRETARIAT) lewat tim-timnya,
+ *   dengan peran KOORDINATOR atau ANGGOTA per tim. Peran PIMPINAN tidak dipakai lagi (diabaikan).
+ * - Semua pengguna aktif MELIHAT semua program. Hak UBAH program diturunkan dari unit utama:
+ *   direktorat sendiri, Setditjen = semua, admin = semua. UserPermission tidak dibaca lagi.
+ *
  * @param {object} input
  * @param {object} input.user         { id, name, email, role, operatorDirektorat, isSystemAdmin }
- * @param {Array}  input.permissions  [{ permission, scopeDirektorat }]
  * @param {Array}  input.memberships  [{ unitId, role }]
  * @param {Array}  input.units        unit aktif: [{ id, parentId, type, name, code, direktoratCode, hasWorkspace }]
  */
-function buildAccessContext({ user, permissions = [], memberships = [], units = [] }) {
+function buildAccessContext({ user, memberships = [], units = [] }) {
   const unitById = new Map(units.map((u) => [u.id, u]));
   const childrenOf = new Map();
   for (const u of units) {
@@ -96,131 +106,77 @@ function buildAccessContext({ user, permissions = [], memberships = [], units = 
     }
     return path;
   };
-
-  // 1. Permission per jenis -> cakupan
-  const perm = {};
-  for (const p of PROGRAM_PERMISSIONS) {
-    const rows = permissions.filter((row) => row.permission === p);
-    perm[p] = rows.some((row) => row.scopeDirektorat === null || row.scopeDirektorat === undefined)
-      ? ALL
-      : normalizeScope(rows.map((row) => row.scopeDirektorat));
-  }
-  perm.KNOWLEDGE_VIEW = permissions.some((row) => row.permission === 'KNOWLEDGE_VIEW');
-
-  // Admin sistem = akses penuh. Satu-satunya tempat aturan ini; middleware dan service
-  // cukup membaca cakupan di konteks (tidak ada pengecekan "if admin" di controller).
+  /** Unit utama = unit itu sendiri atau leluhur terdekat bertipe DIREKTORAT/SEKRETARIAT. */
+  const mainUnitOf = (unitId) => {
+    let unit = unitById.get(unitId);
+    while (unit) {
+      if (MAIN_UNIT_TYPES.includes(unit.type)) return unit;
+      unit = unitById.get(unit.parentId);
+    }
+    return null;
+  };
   const isSystemAdmin = Boolean(user.isSystemAdmin);
-  if (isSystemAdmin) {
-    for (const p of PROGRAM_PERMISSIONS) perm[p] = ALL;
-    perm.KNOWLEDGE_VIEW = true;
-  }
 
-  // 2. Keanggotaan (hanya unit aktif)
+  /** Unit DIREKTORAT pemilik program per kode (DPPM -> id unit). */
+  const direktoratUnitIds = {};
+  for (const u of units) if (u.direktoratCode) direktoratUnitIds[u.direktoratCode] = u.id;
+  const mainUnits = units.filter((u) => MAIN_UNIT_TYPES.includes(u.type));
+  const secretariatIds = mainUnits.filter((u) => u.type === 'SEKRETARIAT').map((u) => u.id);
+
+  // 1. Keanggotaan tim (unit aktif, peran KOORDINATOR/ANGGOTA)
   const activeMemberships = memberships
-    .filter((m) => unitById.has(m.unitId))
+    .filter((m) => unitById.has(m.unitId) && TEAM_ROLES.includes(m.role))
     .map((m) => {
       const unit = unitById.get(m.unitId);
+      const main = mainUnitOf(unit.id);
       return {
         unitId: unit.id,
         unitName: unit.name,
         unitCode: unit.code,
         unitType: unit.type,
-        direktoratCode: unit.direktoratCode || null,
+        direktoratCode: main?.direktoratCode || null,
+        mainUnitId: main?.id || null,
         hasWorkspace: Boolean(unit.hasWorkspace),
         role: m.role,
         path: pathOf(unit.id),
       };
     });
 
-  // Peran PIMPINAN hanya sah di DITJEN/DIREKTORAT/SEKRETARIAT/BAGIAN (divalidasi juga di Pengaturan).
-  // Data yang melanggar diperlakukan fail-closed: hanya melihat unit itu sendiri, tanpa turunan/program.
-  const isPimpinan = (m) => m.role === 'PIMPINAN' && PIMPINAN_UNIT_TYPES.includes(m.unitType);
+  // 2. Unit utama: harus tepat satu. Data yang melanggar (dicegah Pengaturan) diperlakukan fail-closed.
+  const mainIds = [...new Set(activeMemberships.map((m) => m.mainUnitId).filter(Boolean))];
+  const mainUnit = !isSystemAdmin && mainIds.length === 1 ? unitById.get(mainIds[0]) : null;
+  const usableMemberships = isSystemAdmin || mainUnit ? activeMemberships : [];
+  const isSecretariat = mainUnit?.type === 'SEKRETARIAT';
 
-  // 3. Cakupan lihat program = semua permission program + PIMPINAN (Ditjen -> ALL, unit lain -> direktorat
-  //    pemilik program pada unit itu atau leluhurnya; Sekretariat dan turunannya -> tidak ada).
-  const pimpinanScopes = activeMemberships
-    .filter(isPimpinan)
-    .map((m) => {
-      if (m.unitType === 'DITJEN') return ALL;
-      // Pimpinan unit di bawah sebuah direktorat pemilik program juga melihat program direktorat itu.
-      const owner = [{ id: m.unitId }, ...m.path].map((p) => unitById.get(p.id)).find((u) => u?.direktoratCode);
-      return owner ? [owner.direktoratCode] : [];
-    });
-  const programViewScope = mergeScopes(...PROGRAM_PERMISSIONS.map((p) => perm[p]), ...pimpinanScopes);
-
-  // 3b. Kontributor rencana kerja program (ARSITEKTUR.md 5.9): KOORDINATOR/ANGGOTA di unit direktorat pemilik
-  //     program atau turunannya boleh melihat rencana kerja program direktorat itu dan menambah tugasnya sendiri.
-  //     Tidak memberi akses ke data program lain (anggaran, proposal) dan tidak mengubah programViewScope.
-  const ownerDirektorat = (m) => [{ id: m.unitId }, ...m.path].map((p) => unitById.get(p.id)).find((u) => u?.direktoratCode)?.direktoratCode;
-  const programContributeScope = isSystemAdmin
+  // 3. Cakupan program
+  const programViewScope = ALL;
+  const programWriteScope = isSystemAdmin || isSecretariat
     ? ALL
-    : normalizeScope(activeMemberships
-      .filter((m) => m.role === 'KOORDINATOR' || m.role === 'ANGGOTA')
-      .map(ownerDirektorat)
-      .filter(Boolean));
+    : mainUnit?.direktoratCode ? normalizeScope([mainUnit.direktoratCode]) : [];
+  const perm = { PROGRAM_VIEW: ALL, KNOWLEDGE_VIEW: true };
+  for (const p of PROGRAM_WRITE_PERMISSIONS) perm[p] = programWriteScope;
 
-  // 4. Visibilitas unit
-  // Direktorat/Sekretariat terdekat (unit itu sendiri atau leluhurnya) = kelompok kerja satu direktorat.
-  const DIREKTORAT_GROUP_TYPES = ['DIREKTORAT', 'SEKRETARIAT'];
-  const directorateRootOf = (unitId) => {
-    let unit = unitById.get(unitId);
-    while (unit) {
-      if (DIREKTORAT_GROUP_TYPES.includes(unit.type)) return unit.id;
-      unit = unitById.get(unit.parentId);
-    }
-    return null;
-  };
+  // 4. Ruang kerja
   const visibleUnitIds = new Set();
   const editableUnitIds = new Set();
   const memberUnitIds = new Set();
-  for (const m of activeMemberships) {
-    visibleUnitIds.add(m.unitId);
-    if (isPimpinan(m)) {
-      for (const id of descendantsOf(m.unitId)) visibleUnitIds.add(id);
-    } else if (m.role !== 'PIMPINAN') {
-      memberUnitIds.add(m.unitId);
-      if (m.role === 'KOORDINATOR') editableUnitIds.add(m.unitId);
-      // Anggota/koordinator melihat (baca saja) semua tim di direktorat/sekretariat yang sama.
-      // Mengubah tetap hanya di unitnya sendiri (memberUnitIds/editableUnitIds tidak berubah).
-      const root = directorateRootOf(m.unitId);
-      if (root) {
-        visibleUnitIds.add(root);
-        for (const id of descendantsOf(root)) visibleUnitIds.add(id);
-      }
-    }
-  }
-
   if (isSystemAdmin) {
     for (const id of unitById.keys()) {
       visibleUnitIds.add(id);
       memberUnitIds.add(id);
       editableUnitIds.add(id);
     }
+  } else if (mainUnit) {
+    const viewRoots = [mainUnit.id, ...(isSecretariat ? mainUnits.filter((u) => u.type === 'DIREKTORAT').map((u) => u.id) : [])];
+    for (const root of viewRoots) {
+      visibleUnitIds.add(root);
+      for (const id of descendantsOf(root)) visibleUnitIds.add(id);
+    }
+    for (const m of usableMemberships) {
+      memberUnitIds.add(m.unitId);
+      if (m.role === 'KOORDINATOR') editableUnitIds.add(m.unitId);
+    }
   }
-
-  // Pimpinan Ditjen juga membuka Research Knowledge.
-  if (activeMemberships.some((m) => isPimpinan(m) && m.unitType === 'DITJEN')) perm.KNOWLEDGE_VIEW = true;
-
-  // 5. Monitoring: cakupan terluas. Level DIREKTORAT = pimpinan unit (direktorat, sekretariat, bagian).
-  let monitoring = { level: null, rootUnitIds: [] };
-  const pimpinan = activeMemberships.filter(isPimpinan);
-  const ditjen = pimpinan.filter((m) => m.unitType === 'DITJEN');
-  if (ditjen.length) {
-    monitoring = { level: 'DITJEN', rootUnitIds: ditjen.map((m) => m.unitId) };
-  } else if (pimpinan.length) {
-    monitoring = { level: 'DIREKTORAT', rootUnitIds: pimpinan.map((m) => m.unitId) };
-  } else {
-    const koordinator = activeMemberships.filter((m) => m.role === 'KOORDINATOR');
-    if (koordinator.length) monitoring = { level: 'TIM', rootUnitIds: koordinator.map((m) => m.unitId) };
-  }
-  if (isSystemAdmin) {
-    const roots = units.filter((u) => u.type === 'DITJEN' || !u.parentId).map((u) => u.id);
-    monitoring = { level: 'DITJEN', rootUnitIds: roots };
-  }
-
-  // 6. Ruang Update Program
-  const queueScope = mergeScopes(...QUEUE_PERMISSIONS.map((p) => perm[p]));
-  const programQueueDirektorats = queueScope === ALL ? [...DIREKTORATS] : queueScope;
 
   return {
     userId: user.id,
@@ -228,22 +184,31 @@ function buildAccessContext({ user, permissions = [], memberships = [], units = 
     isSystemAdmin,
     legacyRole: user.role || null,
     legacyOperatorDirektorat: user.operatorDirektorat || null,
-    permissionRows: permissions.map((row) => ({ permission: row.permission, scope: row.scopeDirektorat ?? null })),
+    mainUnit: mainUnit
+      ? { id: mainUnit.id, name: mainUnit.name, code: mainUnit.code, type: mainUnit.type, direktoratCode: mainUnit.direktoratCode || null }
+      : null,
     perm,
     programViewScope,
-    programContributeScope,
-    memberships: activeMemberships,
+    programWriteScope,
+    /** Kompatibilitas modul rencana kerja program (dihapus di R7). */
+    programContributeScope: programWriteScope,
+    direktoratUnitIds,
+    secretariatIds,
+    memberships: usableMemberships,
     visibleUnitIds,
     editableUnitIds,
     memberUnitIds,
-    monitoring,
-    programQueueDirektorats,
+    /** Kompatibilitas modul monitoring/update program lama (diganti di R6/R7). */
+    monitoring: isSystemAdmin
+      ? { level: 'DITJEN', rootUnitIds: units.filter((u) => u.type === 'DITJEN' || !u.parentId).map((u) => u.id) }
+      : { level: null, rootUnitIds: [] },
+    programQueueDirektorats: programWriteScope === ALL ? [...DIREKTORATS] : programWriteScope,
     menu: {
       beranda: true,
       ruang_kerja: true,
-      program: !scopeIsEmpty(programViewScope),
-      monitoring: monitoring.level !== null,
-      knowledge: perm.KNOWLEDGE_VIEW,
+      program: true,
+      knowledge: true,
+      monitoring: isSystemAdmin,
       pengaturan: isSystemAdmin,
     },
   };
@@ -254,7 +219,7 @@ function buildAccessContext({ user, permissions = [], memberships = [], units = 
 // ---------------------------------------------------------------------------
 async function getAccessContext(userId) {
   if (!userId) return null;
-  const [user, permissions, memberships, units] = await Promise.all([
+  const [user, memberships, units] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -266,10 +231,6 @@ async function getAccessContext(userId) {
         isActive: true,
         isSystemAdmin: true,
       },
-    }),
-    prisma.userPermission.findMany({
-      where: { userId },
-      select: { permission: true, scopeDirektorat: true },
     }),
     prisma.unitMembership.findMany({
       where: { userId },
@@ -289,7 +250,7 @@ async function getAccessContext(userId) {
     }),
   ]);
   if (!user || !user.isActive) return null;
-  return buildAccessContext({ user, permissions, memberships, units });
+  return buildAccessContext({ user, memberships, units });
 }
 
 /** Bentuk respons GET /api/me/access (snake_case, ARSITEKTUR.md 5.2). */
@@ -304,9 +265,13 @@ function toAccessResponse(ctx) {
       legacy_role: ctx.legacyRole,
       legacy_operator_direktorat: ctx.legacyOperatorDirektorat,
     },
-    permissions: ctx.permissionRows,
+    main_unit: ctx.mainUnit
+      ? { id: ctx.mainUnit.id, name: ctx.mainUnit.name, code: ctx.mainUnit.code, type: ctx.mainUnit.type, direktorat_code: ctx.mainUnit.direktoratCode }
+      : null,
     program_scope: {
       view: scopeOut(ctx.programViewScope),
+      write: scopeOut(ctx.programWriteScope),
+      // Kunci lama dipertahankan (bernilai sama dengan write) agar frontend lama tetap bekerja selama transisi.
       manage: scopeOut(ctx.perm.PROGRAM_MANAGE),
       stage_update: scopeOut(ctx.perm.PROGRAM_STAGE_UPDATE),
       proposal_upload: scopeOut(ctx.perm.PROPOSAL_UPLOAD),
@@ -322,6 +287,7 @@ function toAccessResponse(ctx) {
       has_workspace: m.hasWorkspace,
       role: m.role,
       direktorat_code: m.direktoratCode,
+      main_unit_id: m.mainUnitId,
       path: m.path.map((p) => ({ id: p.id, name: p.name })),
     })),
     program_queue_direktorats: ctx.programQueueDirektorats,
@@ -331,8 +297,8 @@ function toAccessResponse(ctx) {
 }
 
 /**
- * Peran yang dikirim ke ASRI (ARSITEKTUR.md 4.6). Akun lama tetap memakai role lamanya
- * sehingga perilaku ASRI tidak berubah; akun baru dipetakan dari cakupan lihat program.
+ * Peran yang dikirim ke ASRI (ARSITEKTUR.md 4.6). ASRI belum diubah (keputusan Q9): akun lama tetap memakai
+ * role lamanya; akun baru dibatasi ke cakupan UBAH program (setara cakupan lihat lama), bukan cakupan lihat baru.
  */
 function toAiRole(ctx) {
   if (ctx.legacyRole) {
@@ -341,9 +307,9 @@ function toAiRole(ctx) {
       operator_direktorat: ctx.legacyRole === 'OPERATOR' ? ctx.legacyOperatorDirektorat : null,
     };
   }
-  if (ctx.programViewScope === ALL) return { user_role: 'SUPERVISOR', operator_direktorat: null };
-  if (ctx.programViewScope.length === 1) {
-    return { user_role: 'OPERATOR', operator_direktorat: ctx.programViewScope[0] };
+  if (ctx.programWriteScope === ALL) return { user_role: 'SUPERVISOR', operator_direktorat: null };
+  if (ctx.programWriteScope.length === 1) {
+    return { user_role: 'OPERATOR', operator_direktorat: ctx.programWriteScope[0] };
   }
   return { user_role: 'OPERATOR', operator_direktorat: '__TANPA_DIREKTORAT__' };
 }
@@ -356,6 +322,8 @@ module.exports = {
   QUEUE_PERMISSIONS,
   ALL_PERMISSIONS,
   PIMPINAN_UNIT_TYPES,
+  MAIN_UNIT_TYPES,
+  TEAM_ROLES,
   normalizeScope,
   mergeScopes,
   scopeIncludes,

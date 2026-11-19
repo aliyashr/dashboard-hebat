@@ -100,7 +100,7 @@ model WorkTask {
   updatedAt     DateTime            @updatedAt
   unit          OrgUnit?            @relation("TaskUnit", fields: [unitId], references: [id], onDelete: Restrict)
   subdivision   OrgUnit?            @relation("TaskSubdivision", fields: [subdivisionId], references: [id], onDelete: SetNull)
-  milestone     Milestone           @relation(fields: [milestoneId], references: [id], onDelete: Restrict)
+  milestone     Milestone           @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
   pic           User?               @relation("TaskPic", fields: [picUserId], references: [id])
   createdBy     User?               @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy     User?               @relation("TaskUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)

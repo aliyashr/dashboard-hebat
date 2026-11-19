@@ -7,7 +7,7 @@ jest.mock('../config/prisma', () => ({
 
 const prisma = require('../config/prisma');
 const { verifyToken, requireProgramScope, isProposalViewer } = require('./auth.middleware');
-const { legacyAccess } = require('../../../tests/helpers/legacyAccess');
+const { userOf, accessFor } = require('../../../tests/helpers/access');
 
 const JWT_SECRET = 'operator-scope-test-secret-at-least-32-characters';
 process.env.JWT_SECRET = JWT_SECRET;
@@ -68,13 +68,12 @@ describe('operator authorization scope', () => {
     expect(response.status).toHaveBeenCalledWith(401);
   });
 
-  // Sejak Tahap 0 middleware lama dihitung dari permission (req.access). Akses akun lama dibangun
-  // dari pemetaan role -> permission yang sama dengan migration (tests/helpers/legacyAccess.js).
-  it('hanya meloloskan operator ke program yang direktoratnya sama dengan scope akun', async () => {
+  // Middleware lama dihitung dari req.access. Model baru (redesign-milestone.md 4): hak ubah dari unit utama.
+  it('hanya meloloskan pengguna DPPM ke program DPPM', async () => {
     prisma.program.findFirst.mockResolvedValue({ direktorat: 'DPPM' });
     const request = {
       user: { role: 'OPERATOR', operatorDirektorat: 'DPPM' },
-      access: legacyAccess('OPERATOR', 'DPPM'),
+      access: userOf('DPPM'),
       params: { programId: 'program-1' },
     };
     const response = createResponse();
@@ -89,11 +88,11 @@ describe('operator authorization scope', () => {
     expect(next).toHaveBeenCalledTimes(1);
   });
 
-  it('menolak operator untuk program di direktorat lain dengan 404', async () => {
+  it('menolak pengguna DPPM mengubah program DHK dengan 403 (program terlihat oleh semua)', async () => {
     prisma.program.findFirst.mockResolvedValue({ direktorat: 'DHK' });
     const request = {
       user: { role: 'OPERATOR', operatorDirektorat: 'DPPM' },
-      access: legacyAccess('OPERATOR', 'DPPM'),
+      access: userOf('DPPM'),
       params: { programId: 'program-dhk' },
     };
     const response = createResponse();
@@ -102,11 +101,11 @@ describe('operator authorization scope', () => {
     await requireProgramScope(request, response, next);
 
     expect(next).not.toHaveBeenCalled();
-    expect(response.status).toHaveBeenCalledWith(404);
+    expect(response.status).toHaveBeenCalledWith(403);
   });
 
-  it('mengizinkan operator dengan direktorat valid untuk membaca proposal', async () => {
-    const request = { user: { role: 'OPERATOR', operatorDirektorat: 'DPPM' }, access: legacyAccess('OPERATOR', 'DPPM') };
+  it('mengizinkan pengguna direktorat membaca proposal', async () => {
+    const request = { user: { role: 'OPERATOR', operatorDirektorat: 'DPPM' }, access: userOf('DPPM') };
     const response = createResponse();
     const next = jest.fn();
 
@@ -116,15 +115,14 @@ describe('operator authorization scope', () => {
     expect(response.status).not.toHaveBeenCalled();
   });
 
-  it('menolak operator tanpa direktorat valid untuk membaca proposal', async () => {
-    const request = { user: { role: 'OPERATOR', operatorDirektorat: null }, access: legacyAccess('OPERATOR', null) };
+  it('pengguna tanpa tim tetap bisa membaca proposal (semua pengguna melihat semua program)', async () => {
+    const request = { user: { role: null, operatorDirektorat: null }, access: accessFor() };
     const response = createResponse();
     const next = jest.fn();
 
     await isProposalViewer(request, response, next);
 
-    expect(next).not.toHaveBeenCalled();
-    expect(response.status).toHaveBeenCalledWith(403);
+    expect(next).toHaveBeenCalledTimes(1);
   });
 
   it('menerima token akun baru dengan role null', async () => {

@@ -27,6 +27,8 @@ const memberAccess = (overrides = {}) => ({
   ...overrides,
 });
 const unit = { id: 'unit-1', isActive: true, hasWorkspace: true, taskCreatePolicy: 'SEMUA_ANGGOTA' };
+/** Milestone CUSTOM milik unit-1 (redesign: setiap to-do wajib melekat ke milestone). */
+const customMilestone = { id: 'ms-1', kind: 'CUSTOM', unitId: 'unit-1', programId: null, title: 'Milestone', targetDate: new Date('2026-12-31T00:00:00.000Z'), tasks: [], program: null };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -109,8 +111,11 @@ describe('aturan Kerja Tim', () => {
 
     const result = await service.listTasks('unit-1', memberAccess(), { period: 'week', page: '1', limit: '25' });
     const where = prisma.workTask.findMany.mock.calls[0][0].where;
-    const start = where.dueDate.gte;
-    const end = where.dueDate.lte;
+    // Tenggat efektif: dueDate, atau plannedEnd tahap untuk to-do otomatis (followsStage).
+    const range = where.AND[0].OR[0].dueDate;
+    expect(where.AND[0].OR[1]).toMatchObject({ dueDate: null, followsStage: true, milestone: { stageSchedule: { plannedEnd: range } } });
+    const start = range.gte;
+    const end = range.lte;
 
     expect(result).toEqual({ data: [], meta: { page: 1, limit: 25, total: 0 }, counts: { total: 0, done: 0, late: 0 } });
     expect(start.getUTCDay()).toBe(1);
@@ -123,24 +128,41 @@ describe('aturan Kerja Tim', () => {
     expect(prisma.workTask.findMany).not.toHaveBeenCalled();
   });
 
+  it('menolak to-do tanpa milestone', async () => {
+    await expect(service.createTask('unit-1', memberAccess(), { title: 'Tugas', picUserId: 'member-1', dueDate: '2026-11-30' }))
+      .rejects.toMatchObject({ statusCode: 400, message: expect.stringContaining('Milestone wajib') });
+    expect(prisma.workTask.create).not.toHaveBeenCalled();
+  });
+
+  it('menolak to-do tanpa deadline', async () => {
+    prisma.milestone.findFirst.mockResolvedValue(customMilestone);
+    await expect(service.createTask('unit-1', memberAccess(), { title: 'Tugas', picUserId: 'member-1', milestoneId: 'ms-1' }))
+      .rejects.toMatchObject({ statusCode: 400, message: 'Deadline to-do wajib diisi.' });
+  });
+
   it('mengizinkan anggota membuat tugas hanya saat kebijakan unit mengizinkan', async () => {
     prisma.orgUnit.findFirst.mockResolvedValue({ ...unit, taskCreatePolicy: 'KOORDINATOR' });
+    prisma.milestone.findFirst.mockResolvedValue(customMilestone);
 
-    await expect(service.createTask('unit-1', memberAccess(), { title: 'Tugas', picUserId: 'member-1' }))
+    await expect(service.createTask('unit-1', memberAccess(), { title: 'Tugas', picUserId: 'member-1', milestoneId: 'ms-1', dueDate: '2026-11-30' }))
       .rejects.toMatchObject({ statusCode: 403 });
     expect(prisma.workTask.create).not.toHaveBeenCalled();
   });
 
   it('menolak status awal tugas yang tidak valid', async () => {
+    prisma.milestone.findFirst.mockResolvedValue(customMilestone);
     await expect(service.createTask('unit-1', memberAccess(), {
       title: 'Tugas',
       picUserId: 'member-1',
+      milestoneId: 'ms-1',
+      dueDate: '2026-11-30',
       status: 'DIBATALKAN',
     })).rejects.toMatchObject({ statusCode: 400, message: 'Status tugas tidak valid.' });
     expect(prisma.workTask.create).not.toHaveBeenCalled();
   });
 
   it('menyimpan status awal dan waktu selesai saat tugas dibuat selesai', async () => {
+    prisma.milestone.findFirst.mockResolvedValue(customMilestone);
     prisma.unitMembership.findMany.mockResolvedValue([{ userId: 'member-1' }]);
     prisma.workTask.aggregate.mockResolvedValue({ _max: { sortOrder: 0 } });
     const now = new Date();
@@ -163,15 +185,19 @@ describe('aturan Kerja Tim', () => {
       updatedAt: now,
     });
 
-    await service.createTask('unit-1', memberAccess(), {
+    const result = await service.createTask('unit-1', memberAccess(), {
       title: 'Tugas selesai',
       picUserId: 'member-1',
+      milestoneId: 'ms-1',
+      dueDate: '2027-01-05',
       status: 'SELESAI',
     });
 
     expect(prisma.workTask.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ status: 'SELESAI', completedAt: expect.any(Date) }),
+      data: expect.objectContaining({ status: 'SELESAI', completedAt: expect.any(Date), milestoneId: 'ms-1', unitId: 'unit-1' }),
     }));
+    // Deadline to-do melewati deadline milestone: diizinkan dengan peringatan.
+    expect(result.warnings).toHaveLength(1);
   });
 
   it('membatasi anggota pada deskripsi/status untuk tugas yang ditugaskan kepadanya', async () => {
@@ -191,6 +217,7 @@ describe('aturan Kerja Tim', () => {
   it('menolak penghapusan milestone yang masih memiliki tugas aktif', async () => {
     prisma.milestone.findFirst.mockResolvedValue({
       id: 'milestone-1',
+      kind: 'CUSTOM',
       unitId: 'unit-1',
       title: 'Milestone',
       targetDate: new Date('2026-12-01T00:00:00.000Z'),
@@ -237,6 +264,16 @@ describe('aturan Kerja Tim', () => {
     await expect(service.updateTask('task-1', memberAccess(), { dueDate: '2026-02-31' }))
       .rejects.toMatchObject({ statusCode: 400, message: 'Tanggal tidak valid.' });
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('to-do otomatis tahap program tidak bisa dihapus', async () => {
+    prisma.workTask.findFirst.mockResolvedValue({
+      id: 'task-auto', unitId: 'unit-1', title: 'Review APIP', createdById: null, followsStage: true, picUserId: null, supporters: [],
+      milestone: { id: 'ms-p', kind: 'TAHAP_PROGRAM', programId: 'p1', program: { direktorat: 'DPPM' } },
+    });
+    const coordinatorAccess = memberAccess({ memberships: [{ unitId: 'unit-1', role: 'KOORDINATOR' }], editableUnitIds: new Set(['unit-1']) });
+    await expect(service.archiveTask('task-auto', coordinatorAccess))
+      .rejects.toMatchObject({ statusCode: 403, message: 'To-do otomatis tahap program tidak bisa dihapus.' });
   });
 
   it('melakukan soft delete tugas dan mencatat aktivitas', async () => {

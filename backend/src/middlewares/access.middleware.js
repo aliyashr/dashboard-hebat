@@ -86,7 +86,8 @@ const direktoratResolvers = {
  *                   (= cakupan lihat program gabungan: semua permission program + PIMPINAN).
  *   options.direktoratFrom  'program' | 'proposal' | 'proposals' | fungsi async (req) => direktorat|null
  *                   Bila cakupan pengguna ALL, pengecekan objek dilewati (identik dengan UPDATER lama).
- *                   Objek tidak ada / di luar cakupan -> 404 (pola requireProgramScope lama).
+ *                   Objek tidak ada -> 404. Objek terlihat (semua program terlihat) tetapi di luar cakupan
+ *                   ubah -> 403 (redesign-milestone.md 4.3).
  *   options.deniedMessage   pesan 403 bila permission tidak dimiliki sama sekali.
  *   options.notFoundMessage pesan 404 untuk objek di luar cakupan.
  */
@@ -113,7 +114,10 @@ function requirePermission(permission, options = {}) {
       const resolved = await resolver(req);
       if (resolved === null || resolved === undefined) return deny(res, 404, notFoundMessage);
       const values = Array.isArray(resolved) ? resolved : [resolved];
-      if (!values.every((d) => scopeIncludes(scope, d))) return deny(res, 404, notFoundMessage);
+      if (!values.every((d) => scopeIncludes(scope, d))) {
+        const visible = values.every((d) => scopeIncludes(access.programViewScope, d));
+        return visible ? deny(res, 403, deniedMessage) : deny(res, 404, notFoundMessage);
+      }
       return next();
     } catch (error) {
       return next(error);
