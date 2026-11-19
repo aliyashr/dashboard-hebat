@@ -5,7 +5,7 @@
 // Admin tanpa tim melihat ringkasan semua unit dengan filter unit/tim.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertCircle, AlertTriangle, CircleDot, UserRound } from 'lucide-react';
+import { AlertCircle, CircleDot, UserRound } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/QueryState';
 import { useAccess } from '../../hooks/useAccess';
@@ -36,13 +36,12 @@ const TaskLine: React.FC<{ task: HomeTask; onOpen: (id: string) => void }> = ({ 
           {task.unit?.name}{task.pic && ` · ${task.pic.name}`}{task.milestone && ` · ${task.milestone.program_name ?? task.milestone.title}`}
         </span>
       </span>
-      {task.is_late && <span className="shrink-0 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">Terlambat</span>}
-      {!task.is_late && task.status === 'BERJALAN' && <span className="shrink-0 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700">Berjalan</span>}
+      {task.status === 'BERJALAN' && <span className="shrink-0 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700">Berjalan</span>}
     </button>
   </li>
 );
 
-/** Timeline to-do mendatang: terlambat lebih dulu, lalu per tanggal; dalam satu tanggal PIC pengguna paling atas. */
+/** Timeline to-do mendatang: terlambat (judul merah) lebih dulu, lalu per tanggal; dalam satu tanggal PIC pengguna paling atas. */
 const TodoTimeline: React.FC<{ data: HomeData; onOpen: (id: string) => void }> = ({ data, onOpen }) => {
   const open = data.tasks.filter((t) => t.status !== 'SELESAI' && t.due_date);
   const byMine = (a: HomeTask, b: HomeTask) => Number(b.mine) - Number(a.mine);
@@ -55,7 +54,6 @@ const TodoTimeline: React.FC<{ data: HomeData; onOpen: (id: string) => void }> =
         <div className="space-y-5">
           {late.length > 0 && (
             <section>
-              <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-red-700"><AlertTriangle className="h-4 w-4" /> Terlambat ({late.length})</h3>
               <ul className="space-y-2">{late.map((t) => <TaskLine key={t.id} task={t} onOpen={onOpen} />)}</ul>
             </section>
           )}
@@ -108,7 +106,7 @@ const MilestoneList: React.FC<{ data: HomeData; teamId?: string }> = ({ data, te
             {sorted.map((m, index) => {
               const Icon = m.is_late ? AlertCircle : CircleDot;
               const date = m.deadline ? dateLabel(m.deadline) : 'tanpa deadline';
-              const status = m.is_late ? `Terlambat ${m.days_late} hari · ${date}` : `${m.progress.percent > 0 ? 'Berjalan' : 'Belum mulai'} · ${date}`;
+              const status = m.is_late ? date : `${m.progress.percent > 0 ? 'Berjalan' : 'Belum mulai'} · ${date}`;
               return (
                 <React.Fragment key={m.id}>
                   {index === todayIndex && marker}

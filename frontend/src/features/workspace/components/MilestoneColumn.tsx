@@ -10,7 +10,7 @@ const isDone = (m: BoardMilestone) => m.stage_done || m.progress.percent >= 100;
 const statusText = (m: BoardMilestone) => {
   const date = m.deadline ? dateLabel(m.deadline) : 'tanpa deadline';
   if (isDone(m)) return `Selesai · ${date}`;
-  if (m.is_late) return `Terlambat ${m.days_late} hari · ${date}`;
+  if (m.is_late) return date; // terlambat cukup ditandai warna merah
   if (m.progress.percent > 0) return `Berjalan · ${date}`;
   return `Belum mulai · ${date}`;
 };

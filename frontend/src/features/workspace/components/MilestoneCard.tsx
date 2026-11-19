@@ -21,7 +21,6 @@ export interface NewTaskValues {
 
 export const StatusBadge: React.FC<{ milestone: BoardMilestone }> = ({ milestone }) => {
   if (milestone.stage_done) return <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Tahap selesai</span>;
-  if (milestone.is_late) return <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">Terlambat {milestone.days_late} hari</span>;
   if (milestone.progress.percent >= 100) return <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Selesai</span>;
   return null;
 };

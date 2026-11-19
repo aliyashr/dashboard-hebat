@@ -28,10 +28,9 @@ const Row: React.FC<{ m: ProgramMilestoneRow; link: string | null }> = ({ m, lin
   <li className={`grid items-center gap-3 rounded-2xl bg-white px-4 py-3 ring-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] ${m.is_late ? 'ring-red-200' : 'ring-slate-200/80'}`}>
     <span className="min-w-0">
       <span className="block text-sm font-semibold text-slate-800">{m.title}</span>
-      <span className="text-xs text-slate-500">
+      <span className={`text-xs ${m.is_late ? 'font-semibold text-red-600' : 'text-slate-500'}`}>
         {m.deadline ? `Deadline ${dateLabel(m.deadline)}` : 'Tanpa deadline'}
         {m.stage_done && <span className="ml-2 font-semibold text-emerald-700">Tahap selesai</span>}
-        {m.is_late && <span className="ml-2 font-semibold text-red-600">Terlambat {m.days_late} hari</span>}
       </span>
     </span>
     <span>
