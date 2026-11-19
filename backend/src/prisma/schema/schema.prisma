@@ -104,6 +104,7 @@ model StageMaster {
   proposalHistory     ProposalStageHistory[]
   proposalSchedules   ProposalStageSchedule[]
   proposalsAtStage    Proposal[]              @relation("CurrentStage")
+  proposalMilestones  Milestone[]             @relation("ProposalStageMilestones")
 
   @@unique([scope, order])
   @@map("stage_masters")
@@ -170,6 +171,8 @@ model Program {
   proposals             Proposal[]
   /// Rencana kerja program (program-plan.prisma).
   planMilestones        ProgramMilestone[]
+  /// Milestone tahap program dan tahap proposal (workspace.prisma).
+  milestones            Milestone[]
 
   @@index([archivedAt])
   @@index([sumberDana])
@@ -265,6 +268,8 @@ model ProgramStageSchedule {
   revisedBy          User?          @relation("RevisedBy", fields: [revisedById], references: [id])
   stageMaster        StageMaster?   @relation(fields: [stageMasterId], references: [id])
   attachedDocument   StageDocument?
+  /// Milestone TAHAP_PROGRAM untuk jadwal ini.
+  milestone          Milestone?
 
   @@unique([programId, stageMasterId])
   @@index([stageMasterId, plannedStart, plannedEnd])

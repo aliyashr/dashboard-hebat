@@ -51,14 +51,14 @@ async function main() {
   // --- Login dua role
   const updater = await call(baseUrl, '/login', {
     method: 'POST',
-    json: { email: 'updater@lpdp.go.id', password: 'updater123' },
+    json: { email: 'updater@gmail.com', password: 'updater123' },
   });
   assert(updater.status === 200 && updater.data.user.name, 'login updater', updater.data);
   const token = updater.data.token;
 
   const supervisor = await call(baseUrl, '/login', {
     method: 'POST',
-    json: { email: 'supervisor@lpdp.go.id', password: 'supervisor123' },
+    json: { email: 'supervisor@gmail.com', password: 'supervisor123' },
   });
   const supToken = supervisor.data.token;
   const forbidden = await call(baseUrl, '/admin/stage-masters', { token: supToken });

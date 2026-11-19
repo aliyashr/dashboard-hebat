@@ -1,7 +1,7 @@
 // =============================================================================
 // KERJA TIM: tugas, milestone, tautan kerja
 // Kontrak: docs/risbang-workspace/ARSITEKTUR.md bagian 3 dan 5.3.
-// Tugas TIDAK ditautkan ke program/tahapan/proposal (keputusan 6).
+// Setiap to-do wajib melekat ke milestone; milestone bisa milik program (redesign-milestone.md, 19 Nov 2026).
 // "Hapus" = soft delete (archivedAt). Tanggal tenggat/target bertipe DATE (zona Asia/Jakarta di server).
 // =============================================================================
 
@@ -26,55 +26,83 @@ enum LinkPlatform {
   LAINNYA
 }
 
+/// Jenis milestone (redesign-milestone.md). Milestone program dibuat otomatis oleh sistem.
+enum MilestoneKind {
+  /// Satu per tahap program (termasuk tahap custom). Deadline = plannedEnd jadwal tahap (dibaca, tidak disalin).
+  TAHAP_PROGRAM
+  /// Enam per program, tahap proposal order 16 sampai 21. Progres dari posisi proposal.
+  TAHAP_PROPOSAL
+  /// Dibuat koordinator tim, hanya tampil di tim pembuatnya.
+  CUSTOM
+}
+
 model Milestone {
-  id           String     @id @default(uuid())
-  unitId       String
-  title        String
-  description  String?    @db.Text
-  targetDate   DateTime   @db.Date
-  sortOrder    Int        @default(0)
-  createdById  String
-  archivedAt   DateTime?
-  archivedById String?
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-  unit         OrgUnit    @relation(fields: [unitId], references: [id], onDelete: Restrict)
-  createdBy    User       @relation("MilestoneCreatedBy", fields: [createdById], references: [id])
-  archivedBy   User?      @relation("MilestoneArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
-  tasks        WorkTask[]
+  id                    String               @id @default(uuid())
+  kind                  MilestoneKind        @default(CUSTOM)
+  /// Wajib untuk CUSTOM. Null untuk milestone program (tampil di semua tim direktorat pemilik).
+  unitId                String?
+  /// Wajib untuk TAHAP_PROGRAM dan TAHAP_PROPOSAL.
+  programId             String?
+  /// TAHAP_PROGRAM: jadwal tahap yang menjadi sumber deadline dan realisasi.
+  stageScheduleId       String?              @unique
+  /// TAHAP_PROPOSAL: tahap proposal (scope PROPOSAL) yang diwakili.
+  proposalStageMasterId Int?
+  title                 String
+  description           String?              @db.Text
+  /// Wajib untuk CUSTOM. Untuk TAHAP_PROGRAM deadline dibaca dari stageSchedule.plannedEnd.
+  targetDate            DateTime?            @db.Date
+  sortOrder             Int                  @default(0)
+  /// Null = dibuat sistem.
+  createdById           String?
+  archivedAt            DateTime?
+  archivedById          String?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  unit                  OrgUnit?             @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  program               Program?             @relation(fields: [programId], references: [id], onDelete: Cascade)
+  stageSchedule         ProgramStageSchedule? @relation(fields: [stageScheduleId], references: [id], onDelete: SetNull)
+  proposalStage         StageMaster?         @relation("ProposalStageMilestones", fields: [proposalStageMasterId], references: [id])
+  createdBy             User?                @relation("MilestoneCreatedBy", fields: [createdById], references: [id])
+  archivedBy            User?                @relation("MilestoneArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
+  tasks                 WorkTask[]
 
   @@index([unitId, archivedAt, targetDate])
+  @@index([programId, kind, archivedAt])
   @@map("milestones")
 }
 
 model WorkTask {
   id            String              @id @default(uuid())
-  unitId        String
-  /// Opsional (keputusan 8).
-  milestoneId   String?
+  /// Null = "belum ada tim" (hanya to-do di milestone program).
+  unitId        String?
+  /// Wajib: setiap to-do melekat ke satu milestone.
+  milestoneId   String
   /// Opsional (Tahap 3, permintaan Jalur A): unit anak aktif dari unit pemilik tugas.
   subdivisionId String?
   title         String
   description   String?             @db.Text
-  /// PIC utama wajib dan harus anggota unit.
-  picUserId     String
-  /// Tanpa tenggat = hanya muncul di filter "Semua".
+  /// Anggota unit; wajib bila unitId terisi.
+  picUserId     String?
+  /// Wajib, kecuali to-do otomatis tahap (followsStage) yang deadline-nya dibaca dari plannedEnd tahap.
   dueDate       DateTime?           @db.Date
+  /// true = to-do otomatis tahap program; deadline mengikuti plannedEnd sampai diisi manual.
+  followsStage  Boolean             @default(false)
   status        WorkTaskStatus      @default(BELUM_MULAI)
   sortOrder     Int                 @default(0)
   /// Diisi saat status menjadi SELESAI, dikosongkan saat dibuka kembali.
   completedAt   DateTime?
-  createdById   String
+  /// Null = dibuat sistem (to-do otomatis tahap).
+  createdById   String?
   updatedById   String?
   archivedAt    DateTime?
   archivedById  String?
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
-  unit          OrgUnit             @relation("TaskUnit", fields: [unitId], references: [id], onDelete: Restrict)
+  unit          OrgUnit?            @relation("TaskUnit", fields: [unitId], references: [id], onDelete: Restrict)
   subdivision   OrgUnit?            @relation("TaskSubdivision", fields: [subdivisionId], references: [id], onDelete: SetNull)
-  milestone     Milestone?          @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
-  pic           User                @relation("TaskPic", fields: [picUserId], references: [id])
-  createdBy     User                @relation("TaskCreatedBy", fields: [createdById], references: [id])
+  milestone     Milestone           @relation(fields: [milestoneId], references: [id], onDelete: Restrict)
+  pic           User?               @relation("TaskPic", fields: [picUserId], references: [id])
+  createdBy     User?               @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy     User?               @relation("TaskUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   archivedBy    User?               @relation("TaskArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
   supporters    WorkTaskSupporter[]

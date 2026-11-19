@@ -43,7 +43,7 @@ async function main() {
     const updater = await call(base, '/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'updater@lpdp.go.id', password: 'updater123' }),
+      body: JSON.stringify({ email: 'updater@gmail.com', password: 'updater123' }),
     });
     assert(updater.status === 200, `Login Updater gagal (${updater.status})`);
     const updaterToken = updater.data.token;
@@ -93,7 +93,7 @@ async function main() {
     const profile = await call(base, '/me/profile', {
       headers: { Authorization: `Bearer ${updaterToken}` },
     });
-    assert(profile.status === 200 && profile.data.data.email === 'updater@lpdp.go.id', 'GET /me/profile harus mengembalikan profil');
+    assert(profile.status === 200 && profile.data.data.email === 'updater@gmail.com', 'GET /me/profile harus mengembalikan profil');
     assert(Array.isArray(profile.data.data.memberships), 'memberships harus array');
     assert(Array.isArray(profile.data.data.permissions), 'permissions harus array');
 

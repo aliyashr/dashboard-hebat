@@ -51,7 +51,7 @@ async function main() {
     const login = await request(baseUrl, '/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'updater@lpdp.go.id', password: 'updater123' }),
+      body: JSON.stringify({ email: 'updater@gmail.com', password: 'updater123' }),
     });
     assertStatus(login, 200, 'POST /api/login');
     const headers = { Authorization: `Bearer ${login.body.token}` };

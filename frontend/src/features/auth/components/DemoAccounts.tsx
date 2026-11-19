@@ -1,8 +1,10 @@
 import React from 'react';
 
 const DEMO_ACCOUNTS = [
-  { label: 'Supervisor', email: 'supervisor@lpdp.go.id', password: 'supervisor123' },
-  { label: 'Updater', email: 'updater@lpdp.go.id', password: 'updater123' },
+  { label: 'Admin', email: 'admin@gmail.com', password: 'admin12345678' },
+  { label: 'Setditjen', email: 'updater@gmail.com', password: 'updater123' },
+  { label: 'DPPM', email: 'dppm@gmail.com', password: 'dppm12345678' },
+  { label: 'DHK', email: 'dhk@gmail.com', password: 'dhk123456789' },
 ];
 
 /** Tombol pengisi cepat akun uji coba. */

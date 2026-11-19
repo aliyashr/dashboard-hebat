@@ -423,7 +423,7 @@ const AddUserModal: React.FC<{
             <Input
               type="email"
               required
-              placeholder="nama@lpdp.go.id"
+              placeholder="nama@email.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />

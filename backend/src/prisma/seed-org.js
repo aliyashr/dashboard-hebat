@@ -6,9 +6,9 @@
  *
  * Isi:
  *   1. Struktur organisasi awal (Rancangan Risbang Workspace bagian 2), upsert berdasarkan `code`.
- *   2. Pemetaan role lama -> UserPermission untuk SEMUA user (ARSITEKTUR.md 4.5).
- *   3. Akun admin sistem "Administrator" (isSystemAdmin).
- *   4. Keanggotaan unit untuk akun demo (bukan akun nyata) agar Ruang Kerja bisa dicoba.
+ *   2. Akun admin (isSystemAdmin): Administrator dan supervisor (redesign-milestone.md bagian 6).
+ *   3. Keanggotaan tim untuk akun demo. Hak diturunkan dari unit; UserPermission tidak dibuat lagi.
+ *   4. Milestone program (TAHAP_PROGRAM, TAHAP_PROPOSAL) untuk program aktif yang belum punya.
  *   5. Nilai default AppSetting.
  */
 require('dotenv').config();
@@ -110,25 +110,31 @@ const ADMIN_ACCOUNT = { email: 'admin@gmail.com', password: 'admin12345678', nam
 /** Email akun admin sebelum diganti nama (dulu "Project Management (PM)"). Dipindahkan ke ADMIN_ACCOUNT saat seed. */
 const LEGACY_ADMIN_EMAIL = 'pm@gmail.com';
 
-// Akun demo pimpinan (model akses baru): akses lihat diturunkan dari posisi unit, tanpa baris izin program.
-const PIMPINAN_ACCOUNTS = [
-  { email: 'pimpinan-dppm@gmail.com', password: 'pimpinandppm123', name: 'Pimpinan DPPM', unitCode: 'dppm' },
-  { email: 'pimpinan-setditjen@gmail.com', password: 'pimpinansetditjen123', name: 'Pimpinan Sekretariat Ditjen', unitCode: 'setditjen' },
+/** Akun demo lain yang juga admin (admin dipegang pimpinan Ditjen). */
+const EXTRA_ADMIN_EMAILS = ['supervisor@gmail.com'];
+
+// Akun demo tambahan (dibuat bila belum ada). Hak diturunkan dari keanggotaan tim di bawah.
+const DEMO_ACCOUNTS = [
+  { email: 'pimpinan-dppm@gmail.com', password: 'pimpinandppm123', name: 'Pimpinan DPPM' },
+  { email: 'pimpinan-setditjen@gmail.com', password: 'pimpinansetditjen123', name: 'Pimpinan Sekretariat Ditjen' },
 ];
 
-// Keanggotaan contoh, hanya untuk akun demo seed.js.
+// Keanggotaan contoh: setiap pengguna non-admin berada di satu unit utama lewat timnya.
 const DEMO_MEMBERSHIPS = [
-  { email: 'supervisor@gmail.com', unitCode: 'ditjen', role: 'PIMPINAN' },
   { email: 'dppm@gmail.com', unitCode: 'dppm-tim-riset', role: 'KOORDINATOR' },
   { email: 'dppm@gmail.com', unitCode: 'dppm-tim-konsorsium', role: 'ANGGOTA' },
   { email: 'dhk@gmail.com', unitCode: 'dhk-tim-produk', role: 'KOORDINATOR' },
   { email: 'dbtpp@gmail.com', unitCode: 'dbtpp-tim-kompetensi', role: 'KOORDINATOR' },
   { email: 'updater@gmail.com', unitCode: 'setditjen-bagian-program-dan-pelaporan', role: 'ANGGOTA' },
-  { email: 'pimpinan-dppm@gmail.com', unitCode: 'dppm', role: 'PIMPINAN' },
-  { email: 'pimpinan-setditjen@gmail.com', unitCode: 'setditjen', role: 'PIMPINAN' },
+  { email: 'pimpinan-dppm@gmail.com', unitCode: 'dppm-sespim-direktur-ppm', role: 'KOORDINATOR' },
+  { email: 'pimpinan-setditjen@gmail.com', unitCode: 'setditjen-sespim-sesditjen', role: 'KOORDINATOR' },
 ];
 
+/** Domain akun lama yang tidak dipakai lagi (aplikasi ini untuk umum, LPDP hanya sumber dana). */
+const RETIRED_EMAIL_DOMAIN = '@lpdp.go.id';
+
 const { DEFAULT_SETTINGS, LEGACY_SEEDED_VALUES } = require('../config/appSettings');
+const { ensureProgramMilestones } = require('../modules/milestone/milestone.sync');
 
 function slugify(text) {
   return String(text)
@@ -196,10 +202,6 @@ async function seedOrg(prisma) {
   const units = await upsertUnit(prisma, ORG_TREE, null, '', 0);
   console.log(`[seed-org]   ${units} unit.`);
 
-  console.log('[seed-org] Pemetaan role lama -> permission...');
-  const created = await syncLegacyPermissions(prisma);
-  console.log(`[seed-org]   ${created} permission baru.`);
-
   console.log(`[seed-org] Akun admin sistem (${ADMIN_ACCOUNT.email})...`);
   let existingAdmin = await prisma.user.findUnique({ where: { email: ADMIN_ACCOUNT.email } });
   if (!existingAdmin) {
@@ -227,8 +229,16 @@ async function seedOrg(prisma) {
     });
   }
 
-  console.log('[seed-org] Akun demo pimpinan...');
-  for (const account of PIMPINAN_ACCOUNTS) {
+  await prisma.user.updateMany({ where: { email: { in: EXTRA_ADMIN_EMAILS } }, data: { isSystemAdmin: true, isActive: true } });
+
+  const retired = await prisma.user.updateMany({
+    where: { email: { endsWith: RETIRED_EMAIL_DOMAIN }, isActive: true },
+    data: { isActive: false },
+  });
+  if (retired.count) console.log(`[seed-org]   ${retired.count} akun ${RETIRED_EMAIL_DOMAIN} dinonaktifkan.`);
+
+  console.log('[seed-org] Akun demo...');
+  for (const account of DEMO_ACCOUNTS) {
     const existing = await prisma.user.findUnique({ where: { email: account.email } });
     if (!existing) {
       await prisma.user.create({
@@ -238,6 +248,9 @@ async function seedOrg(prisma) {
   }
 
   console.log('[seed-org] Keanggotaan akun demo...');
+  // Model baru tidak memakai peran PIMPINAN (redesign-milestone.md bagian 4).
+  const removed = await prisma.unitMembership.deleteMany({ where: { role: 'PIMPINAN' } });
+  if (removed.count) console.log(`[seed-org]   ${removed.count} keanggotaan PIMPINAN dihapus.`);
   for (const m of DEMO_MEMBERSHIPS) {
     const [user, unit] = await Promise.all([
       prisma.user.findUnique({ where: { email: m.email }, select: { id: true } }),
@@ -251,6 +264,14 @@ async function seedOrg(prisma) {
     });
   }
 
+  console.log('[seed-org] Milestone program...');
+  const programs = await prisma.program.findMany({ where: { archivedAt: null }, select: { id: true } });
+  let milestones = 0;
+  for (const program of programs) {
+    milestones += await prisma.$transaction((tx) => ensureProgramMilestones(tx, program.id));
+  }
+  console.log(`[seed-org]   ${milestones} milestone baru untuk ${programs.length} program aktif.`);
+
   console.log('[seed-org] Pengaturan aplikasi default...');
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
     await prisma.appSetting.upsert({ where: { key }, create: { key, value }, update: {} });
@@ -261,7 +282,7 @@ async function seedOrg(prisma) {
   }
 }
 
-module.exports = { seedOrg, syncLegacyPermissions, ORG_TREE, LEGACY_ROLE_PERMISSIONS, ADMIN_ACCOUNT, PIMPINAN_ACCOUNTS };
+module.exports = { seedOrg, syncLegacyPermissions, ORG_TREE, LEGACY_ROLE_PERMISSIONS, ADMIN_ACCOUNT, DEMO_ACCOUNTS, DEMO_MEMBERSHIPS };
 
 if (require.main === module) {
   const prisma = require('../config/prisma');

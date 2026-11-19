@@ -232,7 +232,7 @@ describe('Jalur C: Org & Profile Services', () => {
           userId: 'user-1',
           unitId: 'u-1',
           role: 'KOORDINATOR',
-          user: { id: 'user-1', name: 'Budi', email: 'budi@lpdp.go.id', isActive: true },
+          user: { id: 'user-1', name: 'Budi', email: 'budi@example.com', isActive: true },
         },
       ]);
       prisma.unitMembership.findMany.mockResolvedValueOnce([
@@ -359,18 +359,18 @@ describe('Jalur C: Org & Profile Services', () => {
       const res = await orgService.createUser(
         {
           name: 'Staff Baru',
-          email: '  Staff.Baru@LPDP.go.id  ',
+          email: '  Staff.Baru@Example.com  ',
           password: 'password123',
           isSystemAdmin: false,
         },
         'actor-1'
       );
 
-      expect(res.email).toBe('staff.baru@lpdp.go.id');
+      expect(res.email).toBe('staff.baru@example.com');
       expect(prisma.user.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            email: 'staff.baru@lpdp.go.id',
+            email: 'staff.baru@example.com',
             passwordHash: expect.any(String),
           }),
         })
@@ -379,7 +379,7 @@ describe('Jalur C: Org & Profile Services', () => {
 
     it('createUser: gagal (400) jika password kurang dari 8 karakter', async () => {
       await expect(
-        orgService.createUser({ name: 'Tes', email: 'tes@lpdp.go.id', password: '123' }, 'actor-1')
+        orgService.createUser({ name: 'Tes', email: 'tes@example.com', password: '123' }, 'actor-1')
       ).rejects.toMatchObject({ statusCode: 400 });
     });
 
@@ -388,7 +388,7 @@ describe('Jalur C: Org & Profile Services', () => {
 
       await expect(
         orgService.createUser(
-          { name: 'Tes', email: 'tes@lpdp.go.id', password: 'password123' },
+          { name: 'Tes', email: 'tes@example.com', password: 'password123' },
           'actor-1'
         )
       ).rejects.toMatchObject({ statusCode: 409 });
@@ -503,7 +503,7 @@ describe('Jalur C: Org & Profile Services', () => {
           entityType: 'User',
           entityId: 'u-1',
           summary: 'menambahkan pengguna baru',
-          metadata: { email: 'baru@lpdp.go.id' },
+          metadata: { email: 'baru@example.com' },
           createdAt: new Date('2026-11-16T10:00:00Z'),
         },
       ]);
@@ -570,7 +570,7 @@ describe('Jalur C: Org & Profile Services', () => {
       prisma.user.findUnique.mockResolvedValueOnce({
         id: 'u-me',
         name: 'Siti Operator',
-        email: 'siti@lpdp.go.id',
+        email: 'siti@example.com',
         isActive: true,
         isSystemAdmin: false,
         role: null,
@@ -601,7 +601,7 @@ describe('Jalur C: Org & Profile Services', () => {
       prisma.user.update.mockResolvedValueOnce({
         id: 'u-me',
         name: 'Siti Rahmawati',
-        email: 'siti@lpdp.go.id',
+        email: 'siti@example.com',
         isActive: true,
         isSystemAdmin: false,
         role: null,
