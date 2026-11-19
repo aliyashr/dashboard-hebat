@@ -32,8 +32,8 @@ Buka http://localhost:5000. Untuk pengembangan UI: `npm start` di satu terminal 
 
 | Akun | Kata sandi | Akses |
 |---|---|---|
-| `admin@gmail.com` · `supervisor@gmail.com` | `admin12345678` · `supervisor123` | Admin: akses penuh, termasuk Monitoring dan Pengaturan |
-| `updater@gmail.com` · `pimpinan-setditjen@gmail.com` | `updater123` · `pimpinansetditjen123` | Setditjen: mengubah semua program, melihat ruang kerja ketiga direktorat |
+| `admin@gmail.com` | `admin12345678` | Admin: akses penuh, termasuk Monitoring dan Pengaturan |
+| `pimpinan-setditjen@gmail.com` | `pimpinansetditjen123` | Setditjen: mengubah semua program, melihat ruang kerja ketiga direktorat |
 | `dppm@gmail.com` · `pimpinan-dppm@gmail.com` | `dppm12345678` · `pimpinandppm123` | DPPM: ruang kerja DPPM, mengubah program DPPM, melihat program lain |
 | `dhk@gmail.com` · `dbtpp@gmail.com` | `dhk123456789` · `dbtpp1234567` | DHK / DBTPP: sama seperti DPPM untuk direktoratnya |
 

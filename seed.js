@@ -286,34 +286,11 @@ async function main() {
   }
 
   // 2. Seed Default Users
-  console.log('2. Seeding Users (Supervisor & Updater)...');
-  const supervisorPass = await bcrypt.hash('supervisor123', 10);
-  const updaterPass = await bcrypt.hash('updater123', 10);
+  // Akun admin dan Setditjen dibuat seed-org.js (supervisor dan updater dihapus 20 Nov 2026).
+  console.log('2. Seeding Users (operator direktorat)...');
   const dppmPass = await bcrypt.hash('dppm12345678', 10);
   const dhkPass = await bcrypt.hash('dhk123456789', 10);
   const dbtppPass = await bcrypt.hash('dbtpp1234567', 10);
-
-  const supervisor = await prisma.user.upsert({
-    where: { email: 'supervisor@gmail.com' },
-    update: { passwordHash: supervisorPass, name: 'Admin Supervisor', role: 'SUPERVISOR', isActive: true },
-    create: {
-      name: 'Admin Supervisor',
-      email: 'supervisor@gmail.com',
-      passwordHash: supervisorPass,
-      role: 'SUPERVISOR',
-    },
-  });
-
-  const updater = await prisma.user.upsert({
-    where: { email: 'updater@gmail.com' },
-    update: { passwordHash: updaterPass, name: 'Admin Updater', role: 'UPDATER', isActive: true },
-    create: {
-      name: 'Admin Updater',
-      email: 'updater@gmail.com',
-      passwordHash: updaterPass,
-      role: 'UPDATER',
-    },
-  });
 
 const dppm = await prisma.user.upsert({
   where: { email: 'dppm@gmail.com' },

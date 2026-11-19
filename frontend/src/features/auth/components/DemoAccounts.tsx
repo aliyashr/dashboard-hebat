@@ -2,7 +2,7 @@ import React from 'react';
 
 const DEMO_ACCOUNTS = [
   { label: 'Admin', email: 'admin@gmail.com', password: 'admin12345678' },
-  { label: 'Setditjen', email: 'updater@gmail.com', password: 'updater123' },
+  { label: 'Setditjen', email: 'pimpinan-setditjen@gmail.com', password: 'pimpinansetditjen123' },
   { label: 'DPPM', email: 'dppm@gmail.com', password: 'dppm12345678' },
   { label: 'DHK', email: 'dhk@gmail.com', password: 'dhk123456789' },
 ];

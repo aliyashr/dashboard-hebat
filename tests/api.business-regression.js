@@ -28,9 +28,13 @@ const XLSX = require('xlsx');
 const app = require('../server');
 const prisma = require('../backend/src/config/prisma');
 const { createLegacyApp } = require('./helpers/legacyApp');
+const { createTempUser, deleteTempUsers, PASSWORD } = require('./helpers/tempUsers');
 
+// Akun sementara: role lama UPDATER (hak ubah semua program di server acuan 7cd9ba7) dan anggota tim Setditjen
+// (hak ubah semua program di model baru). Dibuat di awal tes dan dihapus di akhir.
+const REGRESSION_EMAIL = 'regresi-updater@test.local';
 const ACCOUNTS = {
-  UPDATER: ['updater@gmail.com', 'updater123'],
+  UPDATER: [REGRESSION_EMAIL, PASSWORD],
 };
 const NAME_PREFIX = 'Regresi Tahap 3';
 const PT_NAME = 'Universitas Regresi Tahap 3';
@@ -278,6 +282,12 @@ async function main() {
   const currentServer = await listen(app);
   try {
     await cleanup();
+    await createTempUser(prisma, {
+      email: REGRESSION_EMAIL,
+      name: 'Regresi Updater',
+      role: 'UPDATER',
+      memberships: [{ unitCode: 'setditjen-bagian-program-dan-pelaporan', role: 'ANGGOTA' }],
+    });
     const before = await scenario(`http://127.0.0.1:${legacyServer.address().port}`);
     await cleanup();
     const after = await scenario(`http://127.0.0.1:${currentServer.address().port}`);
@@ -302,6 +312,7 @@ async function main() {
     }
   } finally {
     await cleanup().catch((error) => console.error('cleanup:', error.message));
+    await deleteTempUsers(prisma, [REGRESSION_EMAIL]).catch((error) => console.error('cleanup akun:', error.message));
     legacyServer.close();
     currentServer.close();
     await legacy.prisma.$disconnect();

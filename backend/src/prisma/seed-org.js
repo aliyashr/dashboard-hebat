@@ -110,8 +110,12 @@ const ADMIN_ACCOUNT = { email: 'admin@gmail.com', password: 'admin12345678', nam
 /** Email akun admin sebelum diganti nama (dulu "Project Management (PM)"). Dipindahkan ke ADMIN_ACCOUNT saat seed. */
 const LEGACY_ADMIN_EMAIL = 'pm@gmail.com';
 
-/** Akun demo lain yang juga admin (admin dipegang pimpinan Ditjen). */
-const EXTRA_ADMIN_EMAILS = ['supervisor@gmail.com'];
+/**
+ * Akun lama yang dihapus (20 Nov 2026): supervisor dan updater (hak penuh kini di Administrator; contoh pengguna
+ * Setditjen = pimpinan-setditjen) dan semua akun @lpdp.go.id (aplikasi untuk umum, LPDP hanya sumber dana).
+ */
+const RETIRED_EMAILS = ['supervisor@gmail.com', 'updater@gmail.com'];
+const RETIRED_EMAIL_DOMAIN = '@lpdp.go.id';
 
 // Akun demo tambahan (dibuat bila belum ada). Hak diturunkan dari keanggotaan tim di bawah.
 const DEMO_ACCOUNTS = [
@@ -125,13 +129,10 @@ const DEMO_MEMBERSHIPS = [
   { email: 'dppm@gmail.com', unitCode: 'dppm-tim-konsorsium', role: 'ANGGOTA' },
   { email: 'dhk@gmail.com', unitCode: 'dhk-tim-produk', role: 'KOORDINATOR' },
   { email: 'dbtpp@gmail.com', unitCode: 'dbtpp-tim-kompetensi', role: 'KOORDINATOR' },
-  { email: 'updater@gmail.com', unitCode: 'setditjen-bagian-program-dan-pelaporan', role: 'ANGGOTA' },
   { email: 'pimpinan-dppm@gmail.com', unitCode: 'dppm-sespim-direktur-ppm', role: 'KOORDINATOR' },
   { email: 'pimpinan-setditjen@gmail.com', unitCode: 'setditjen-sespim-sesditjen', role: 'KOORDINATOR' },
 ];
 
-/** Domain akun lama yang tidak dipakai lagi (aplikasi ini untuk umum, LPDP hanya sumber dana). */
-const RETIRED_EMAIL_DOMAIN = '@lpdp.go.id';
 
 const { DEFAULT_SETTINGS, LEGACY_SEEDED_VALUES } = require('../config/appSettings');
 const { ensureProgramMilestones } = require('../modules/milestone/milestone.sync');
@@ -229,13 +230,22 @@ async function seedOrg(prisma) {
     });
   }
 
-  await prisma.user.updateMany({ where: { email: { in: EXTRA_ADMIN_EMAILS } }, data: { isSystemAdmin: true, isActive: true } });
-
-  const retired = await prisma.user.updateMany({
-    where: { email: { endsWith: RETIRED_EMAIL_DOMAIN }, isActive: true },
-    data: { isActive: false },
+  // Akun lama dihapus. Data yang wajib punya pemilik (impor Excel, tautan) dialihkan ke admin; rujukan lain
+  // (riwayat, log aktivitas) dikosongkan otomatis oleh FK SET NULL, keanggotaan dan chat ikut terhapus.
+  const retired = await prisma.user.findMany({
+    where: { OR: [{ email: { in: RETIRED_EMAILS } }, { email: { endsWith: RETIRED_EMAIL_DOMAIN } }] },
+    select: { id: true, email: true },
   });
-  if (retired.count) console.log(`[seed-org]   ${retired.count} akun ${RETIRED_EMAIL_DOMAIN} dinonaktifkan.`);
+  if (retired.length) {
+    const admin = await prisma.user.findUnique({ where: { email: ADMIN_ACCOUNT.email }, select: { id: true } });
+    const ids = retired.map((u) => u.id);
+    await prisma.$transaction([
+      prisma.dataImport.updateMany({ where: { uploadedById: { in: ids } }, data: { uploadedById: admin.id } }),
+      prisma.workLink.updateMany({ where: { createdById: { in: ids } }, data: { createdById: admin.id } }),
+      prisma.user.deleteMany({ where: { id: { in: ids } } }),
+    ]);
+    console.log(`[seed-org]   akun lama dihapus: ${retired.map((u) => u.email).join(', ')}.`);
+  }
 
   console.log('[seed-org] Akun demo...');
   for (const account of DEMO_ACCOUNTS) {

@@ -20,7 +20,7 @@ const TAG = `leak-${Date.now()}`;
 const SECRET = `RAHASIA-${TAG}`;
 const ACCOUNTS = {
   admin: ['admin@gmail.com', 'admin12345678'],
-  set: ['updater@gmail.com', 'updater123'],
+  set: ['pimpinan-setditjen@gmail.com', 'pimpinansetditjen123'],
   dppm: ['dppm@gmail.com', 'dppm12345678'],
   dhk: ['dhk@gmail.com', 'dhk123456789'],
 };

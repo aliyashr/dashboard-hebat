@@ -39,11 +39,11 @@ async function main() {
     assert(pm.status === 200, `Login Administrator gagal (${pm.status})`);
     const pmToken = pm.data.token;
 
-    console.log('[org.smoke] 2. Login Updater (Non-admin)...');
+    console.log('[org.smoke] 2. Login pengguna non-admin (Setditjen)...');
     const updater = await call(base, '/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'updater@gmail.com', password: 'updater123' }),
+      body: JSON.stringify({ email: 'pimpinan-setditjen@gmail.com', password: 'pimpinansetditjen123' }),
     });
     assert(updater.status === 200, `Login Updater gagal (${updater.status})`);
     const updaterToken = updater.data.token;
@@ -93,7 +93,7 @@ async function main() {
     const profile = await call(base, '/me/profile', {
       headers: { Authorization: `Bearer ${updaterToken}` },
     });
-    assert(profile.status === 200 && profile.data.data.email === 'updater@gmail.com', 'GET /me/profile harus mengembalikan profil');
+    assert(profile.status === 200 && profile.data.data.email === 'pimpinan-setditjen@gmail.com', 'GET /me/profile harus mengembalikan profil');
     assert(Array.isArray(profile.data.data.memberships), 'memberships harus array');
     assert(Array.isArray(profile.data.data.permissions), 'permissions harus array');
 

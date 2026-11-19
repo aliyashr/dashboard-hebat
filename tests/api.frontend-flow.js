@@ -51,7 +51,7 @@ async function main() {
   // --- Login dua role
   const updater = await call(baseUrl, '/login', {
     method: 'POST',
-    json: { email: 'updater@gmail.com', password: 'updater123' },
+    json: { email: 'admin@gmail.com', password: 'admin12345678' },
   });
   assert(updater.status === 200 && updater.data.user.name, 'login updater', updater.data);
   const token = updater.data.token;

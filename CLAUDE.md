@@ -38,7 +38,7 @@ npm run test:browser        # Chrome/Edge headless lokal; sesudah build, BROWSER
 cd frontend && npx tsc --noEmit -p . && npm run build   # wajib lolos sebelum commit
 ```
 
-Akun demo (seed): admin `admin@gmail.com/admin12345678` dan `supervisor@gmail.com/supervisor123`; Setditjen `updater@gmail.com/updater123`, `pimpinan-setditjen@gmail.com/pimpinansetditjen123`; DPPM `dppm@gmail.com/dppm12345678`, `pimpinan-dppm@gmail.com/pimpinandppm123`; DHK `dhk@gmail.com/dhk123456789`; DBTPP `dbtpp@gmail.com/dbtpp1234567`. Rincian: `docs/risbang-workspace/hak-akses.md`.
+Akun demo (seed): admin `admin@gmail.com/admin12345678`; Setditjen `pimpinan-setditjen@gmail.com/pimpinansetditjen123`; DPPM `dppm@gmail.com/dppm12345678`, `pimpinan-dppm@gmail.com/pimpinandppm123`; DHK `dhk@gmail.com/dhk123456789`; DBTPP `dbtpp@gmail.com/dbtpp1234567`. Rincian: `docs/risbang-workspace/hak-akses.md`.
 
 ## 3. Model akses (ringkas, detail di ARSITEKTUR.md bagian 10 dan redesign-milestone.md bagian 4)
 
@@ -124,7 +124,7 @@ Sementara menunggu, pakai data tiruan di sisi sendiri. Jangan menyalin logika mi
 ## 8. Sebelum selesai
 
 1. `npm test`, `npm run test:api`, `npm run test:flow`: semua wajib lolos.
-2. Bila menyentuh otorisasi, milestone, atau aturan bisnis program: `npm run test:access`, `npm run test:leak`, `npm run test:milestone` lolos, dan `npm run test:regression` **SAMA** terhadap server acuan Git `7cd9ba7` (`tests/helpers/legacyApp.js`; jangan mengganti ref-nya untuk meloloskan tes). Regresi memakai akun UPDATER (Setditjen) yang haknya sama di kedua model; hak akses diuji di `test:access`.
+2. Bila menyentuh otorisasi, milestone, atau aturan bisnis program: `npm run test:access`, `npm run test:leak`, `npm run test:milestone` lolos, dan `npm run test:regression` **SAMA** terhadap server acuan Git `7cd9ba7` (`tests/helpers/legacyApp.js`; jangan mengganti ref-nya untuk meloloskan tes). Regresi memakai akun sementara ber-role lama UPDATER yang juga anggota tim Setditjen, sehingga haknya sama di kedua model; hak akses diuji di `test:access`.
 3. `cd frontend && npx tsc --noEmit -p . && npm run build`.
 4. Catat ringkasan di `docs/risbang-workspace/selesai/` atau di dokumen rencana terkait.
 5. Bila menyentuh navigasi, halaman tim, atau hak tombol: `npm run test:browser` setelah build. Screenshot di `tmp/browser-foundation/`.

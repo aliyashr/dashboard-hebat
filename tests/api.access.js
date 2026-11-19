@@ -14,8 +14,7 @@ const prisma = require('../backend/src/config/prisma');
 
 const ACCOUNTS = {
   admin: ['admin@gmail.com', 'admin12345678'],
-  supervisor: ['supervisor@gmail.com', 'supervisor123'],
-  set: ['updater@gmail.com', 'updater123'],
+  set: ['pimpinan-setditjen@gmail.com', 'pimpinansetditjen123'],
   dppm: ['dppm@gmail.com', 'dppm12345678'],
   dhk: ['dhk@gmail.com', 'dhk123456789'],
 };
@@ -64,10 +63,10 @@ async function main() {
   });
 
   // --- Menu per jenis akun
-  await check('menu: admin dan supervisor penuh; pengguna unit tanpa Monitoring/Pengaturan', async () => {
+  await check('menu: admin penuh; pengguna unit tanpa Monitoring/Pengaturan', async () => {
     const full = { beranda: true, ruang_kerja: true, program: true, knowledge: true, monitoring: true, pengaturan: true };
     const unitUser = { ...full, monitoring: false, pengaturan: false };
-    for (const key of ['admin', 'supervisor']) assert.deepEqual((await call('/me/access', { as: key })).data.data.menu, full, key);
+    for (const key of ['admin']) assert.deepEqual((await call('/me/access', { as: key })).data.data.menu, full, key);
     for (const key of ['set', 'dppm', 'dhk']) assert.deepEqual((await call('/me/access', { as: key })).data.data.menu, unitUser, key);
   });
   await check('unit utama dan cakupan ubah dari unit', async () => {
@@ -121,7 +120,7 @@ async function main() {
       assert.equal((await call(`/workspace/units/${ids.dppmTeam}/members`, { as: key })).status, 403, `${key} anggota`);
     }
     assert.equal((await call('/monitoring/overdue-milestones', { as: 'admin' })).status, 200);
-    assert.equal((await call('/org/users', { as: 'supervisor' })).status, 200);
+    assert.equal((await call('/org/users', { as: 'admin' })).status, 200);
   });
   await check('picker PIC hanya mengembalikan id dan nama', async () => {
     const res = await call(`/workspace/units/${ids.dppmTeam}/pic-options`, { as: 'dppm' });

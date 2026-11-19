@@ -3,7 +3,7 @@
  *
  *   npm run test:milestone     (database nyata; data uji dibuat lalu dihapus)
  *
- * Akun demo hasil seed-org: admin@gmail.com (admin), updater@gmail.com (Setditjen, Anggota),
+ * Akun demo hasil seed-org: admin@gmail.com (admin), akun sementara Setditjen ber-peran Anggota,
  * dppm@gmail.com (DPPM, Koordinator Tim Riset), dhk@gmail.com (DHK, Koordinator Tim Produk).
  */
 require('dotenv').config();
@@ -12,11 +12,15 @@ const assert = require('assert/strict');
 const app = require('../server');
 const prisma = require('../backend/src/config/prisma');
 const { todayJakarta } = require('../backend/src/utils/period');
+const { createTempUser, deleteTempUsers, PASSWORD } = require('./helpers/tempUsers');
+
+/** Pengguna Setditjen yang Anggota (bukan koordinator) untuk menguji assign 403. */
+const SET_MEMBER_EMAIL = 'uji-milestone-setditjen@test.local';
 
 const NAME = `__UJI_MILESTONE_${Date.now()}`;
 const ACCOUNTS = {
   admin: ['admin@gmail.com', 'admin12345678'],
-  set: ['updater@gmail.com', 'updater123'],
+  set: [SET_MEMBER_EMAIL, PASSWORD],
   dppm: ['dppm@gmail.com', 'dppm12345678'],
   dhk: ['dhk@gmail.com', 'dhk123456789'],
 };
@@ -66,6 +70,11 @@ async function main() {
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://127.0.0.1:${server.address().port}/api`;
   await cleanup();
+  await createTempUser(prisma, {
+    email: SET_MEMBER_EMAIL,
+    name: 'Uji Milestone Setditjen',
+    memberships: [{ unitCode: 'setditjen-bagian-program-dan-pelaporan', role: 'ANGGOTA' }],
+  });
 
   for (const [key, [email, password]] of Object.entries(ACCOUNTS)) {
     const login = await call('/login', { method: 'POST', json: { email, password } });
@@ -241,6 +250,7 @@ async function main() {
   });
 
   await cleanup();
+  await deleteTempUsers(prisma, [SET_MEMBER_EMAIL]);
   server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
 
@@ -255,5 +265,6 @@ main()
     console.error(error);
     process.exitCode = 1;
     await cleanup().catch(() => {});
+    await deleteTempUsers(prisma, [SET_MEMBER_EMAIL]).catch(() => {});
   })
   .finally(() => prisma.$disconnect());
