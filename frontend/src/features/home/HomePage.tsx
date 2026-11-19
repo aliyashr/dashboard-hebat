@@ -1,20 +1,20 @@
 // Beranda (redesign-milestone.md D.1), minim grafik:
 //  1. Kalender (minggu/bulan) berisi to-do tim-tim pengguna sesuai deadline; klik membuka detail to-do.
 //  2. Timeline to-do: to-do mendatang per tanggal, PIC pengguna paling atas, yang terlambat ditandai.
-//  3. Milestone tim pengguna (program dan custom): progres, deadline, tanda terlambat.
+//  3. Milestone tim pengguna (program dan custom): timeline vertikal dengan garis "Hari ini", bisa digulir; klik = to-do terfilter.
 // Admin tanpa tim melihat ringkasan semua unit dengan filter unit/tim.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Flag, UserRound } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CircleDot, UserRound } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/QueryState';
 import { useAccess } from '../../hooks/useAccess';
 import { useHome } from '../../hooks/queries/home';
 import type { HomeData, HomeTask } from '../../types/home';
 import { BoardTimeline, type TimelineItem } from '../workspace/components/BoardTimeline';
-import { KIND_LABEL, StatusBadge } from '../workspace/components/MilestoneCard';
+import { KIND_LABEL } from '../workspace/components/MilestoneCard';
 import { TaskDrawer } from '../workspace/components/TaskDrawer';
-import { ProgressLine, SoftPanel, dateLabel, softInput } from '../workspace/components/ui';
+import { SoftPanel, dateLabel, softInput } from '../workspace/components/ui';
 import type { BoardMilestone } from '../../types/workspace';
 
 const dayHeading = (date: string, today: string) => {
@@ -71,34 +71,76 @@ const TodoTimeline: React.FC<{ data: HomeData; onOpen: (id: string) => void }> =
   );
 };
 
-const milestoneLink = (m: Omit<BoardMilestone, 'tasks'>, teamId?: string) =>
-  m.kind === 'CUSTOM' && m.unit ? `/ruang-kerja/tim/${m.unit.id}` : teamId ? `/ruang-kerja/tim/${teamId}` : `/program/${m.program?.id}`;
+// Klik milestone membuka halaman tim dengan to-do terfilter ke milestone itu (?milestone=).
+const milestoneLink = (m: Omit<BoardMilestone, 'tasks'>, teamId?: string) => {
+  const team = m.kind === 'CUSTOM' && m.unit ? m.unit.id : teamId;
+  return team ? `/ruang-kerja/tim/${team}?milestone=${m.id}` : `/program/${m.program?.id}`;
+};
+const shortDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
 
-const MilestoneList: React.FC<{ data: HomeData; teamId?: string }> = ({ data, teamId }) => (
-  <SoftPanel id="milestone-saya" title="Milestone tim" subtitle="Belum selesai: terlambat lebih dulu, lalu deadline terdekat (60 hari ke depan)">
-    {data.milestones.length === 0 ? <EmptyState label="Tidak ada milestone yang perlu diperhatikan." /> : (
-      <ul className="grid gap-3 lg:grid-cols-2">
-        {data.milestones.map((m) => (
-          <li key={m.id}>
-            <Link to={milestoneLink(m, teamId)} className={`flex h-full flex-col rounded-[24px] bg-white p-4 ring-1 transition hover:ring-blue-300 ${m.is_late ? 'ring-red-200' : 'ring-slate-200/80'}`}>
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700">{KIND_LABEL[m.kind]}</span>
-                <StatusBadge milestone={{ ...m, tasks: [] }} />
-              </span>
-              <span className="mt-1 text-base font-semibold text-[#0b2447]">{m.title}</span>
-              <span className="text-xs text-slate-500">{m.program ? `${m.program.name} (${m.program.direktorat})` : m.unit?.name}</span>
-              <span className="mt-3 flex items-center justify-between text-xs text-slate-500">
-                <span className="flex items-center gap-1"><Flag className="h-3 w-3" />{m.deadline ? dateLabel(m.deadline) : 'Tanpa deadline'}</span>
-                <span className="font-semibold text-slate-800">{m.progress.percent}%</span>
-              </span>
-              <span className="mt-1.5 block"><ProgressLine percent={m.progress.percent} /></span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    )}
-  </SoftPanel>
-);
+/** Milestone tim sebagai timeline vertikal (gaya kolom Milestone halaman tim) dengan garis "Hari ini", bisa digulir. */
+const MilestoneList: React.FC<{ data: HomeData; teamId?: string }> = ({ data, teamId }) => {
+  const scroller = useRef<HTMLDivElement>(null);
+  const todayMarker = useRef<HTMLLIElement>(null);
+  const sorted = useMemo(
+    () => [...data.milestones].sort((a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999') || a.sort_order - b.sort_order),
+    [data.milestones],
+  );
+  const todayIndex = sorted.findIndex((m) => (m.deadline ?? '9999') > data.today);
+  useEffect(() => {
+    if (scroller.current && todayMarker.current) {
+      scroller.current.scrollTop = Math.max(0, todayMarker.current.offsetTop - scroller.current.clientHeight / 3);
+    }
+  }, [sorted.length]);
+
+  const marker = (
+    <li key="today" ref={todayMarker} className="flex items-center gap-2 py-2" aria-label={`Hari ini ${dateLabel(data.today)}`}>
+      <span className="h-px flex-1 border-t-2 border-dashed border-red-500" />
+      <span className="text-xs font-semibold text-red-600">Hari ini · {shortDate(data.today)}</span>
+    </li>
+  );
+
+  return (
+    <SoftPanel id="milestone-saya" title="Milestone tim" subtitle="Belum selesai: yang terlambat dan deadline 60 hari ke depan. Klik untuk melihat to-do-nya.">
+      {sorted.length === 0 ? <EmptyState label="Tidak ada milestone yang perlu diperhatikan." /> : (
+        <div ref={scroller} className="-mr-2 max-h-[560px] overflow-y-auto pr-2">
+          <ol className="relative">
+            {sorted.map((m, index) => {
+              const Icon = m.is_late ? AlertCircle : CircleDot;
+              const date = m.deadline ? dateLabel(m.deadline) : 'tanpa deadline';
+              const status = m.is_late ? `Terlambat ${m.days_late} hari · ${date}` : `${m.progress.percent > 0 ? 'Berjalan' : 'Belum mulai'} · ${date}`;
+              return (
+                <React.Fragment key={m.id}>
+                  {index === todayIndex && marker}
+                  <li className="relative pb-4 pl-8">
+                    {index < sorted.length - 1 && <span aria-hidden="true" className="absolute left-[11px] top-7 h-full border-l-2 border-dashed border-slate-300" />}
+                    <Icon className={`absolute left-0 top-1 h-6 w-6 bg-[#eef3fb] ${m.is_late ? 'text-red-500' : 'text-slate-500'}`} />
+                    <Link to={milestoneLink(m, teamId)} className="block rounded-2xl px-3 py-2 transition hover:bg-white/70">
+                      <span className="flex items-start gap-2">
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15px] font-semibold leading-snug text-[#0b2447]">{m.title}</span>
+                          <span className="mt-0.5 block truncate text-xs text-slate-500">
+                            {KIND_LABEL[m.kind]} · {m.program ? `${m.program.name} (${m.program.direktorat})` : m.unit?.name}
+                          </span>
+                          <span className={`mt-0.5 block text-sm ${m.is_late ? 'font-semibold text-red-600' : 'text-slate-500'}`}>{status}</span>
+                        </span>
+                        <span className="shrink-0 pt-0.5 text-[15px] font-semibold text-slate-800">{m.progress.percent}%</span>
+                      </span>
+                      {m.progress.percent > 0 && (
+                        <span className="mt-2 block h-2 overflow-hidden rounded-full bg-slate-200/80"><span className="block h-full rounded-full bg-[#0b2447]" style={{ width: `${m.progress.percent}%` }} /></span>
+                      )}
+                    </Link>
+                  </li>
+                </React.Fragment>
+              );
+            })}
+            {todayIndex === -1 && marker}
+          </ol>
+        </div>
+      )}
+    </SoftPanel>
+  );
+};
 
 export const HomePage: React.FC = () => {
   const { access } = useAccess();

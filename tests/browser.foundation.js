@@ -163,6 +163,12 @@ async function main() {
     await cdp.waitFor(hasLink('/knowledge'), 'menu knowledge DPPM');
     assert.equal(await cdp.evaluate(hasLink('/monitoring')), false, 'DPPM tanpa menu Monitoring');
     assert.equal(await cdp.evaluate(hasLink('/pengaturan')), false, 'DPPM tanpa menu Pengaturan');
+    // Beranda: milestone tim berupa timeline vertikal yang bisa digulir; klik = halaman tim dengan to-do terfilter.
+    await cdp.waitFor(`!!document.querySelector('#milestone-saya ol') && !!document.querySelector('#milestone-saya [aria-label^="Hari ini"]')`, 'Beranda: timeline milestone dengan garis Hari ini');
+    await cdp.evaluate("document.querySelector('#milestone-saya').scrollIntoView()");
+    await cdp.screenshot('dppm-beranda');
+    await cdp.click('document.querySelector("#milestone-saya ol a")');
+    await cdp.waitFor(`location.search.includes('milestone=') && !!document.querySelector("button[aria-label='Hapus filter milestone']")`, 'klik milestone Beranda membuka to-do terfilter');
     await goto('/ruang-kerja');
     await cdp.waitFor(`!!document.querySelector('a[href="/ruang-kerja/unit/${dppmMain}"]')`, 'kartu unit DPPM');
     await goto(`/ruang-kerja/unit/${dppmMain}`);
