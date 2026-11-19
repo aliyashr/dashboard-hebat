@@ -92,11 +92,25 @@ export const TeamWorkspacePage: React.FC = () => {
     },
     onError: (error) => notify(getErrorMessage(error), true),
   });
-  const onCreateTodo = (values: NewTodoValues) => attempt(async () => {
-    const { milestoneId, ...input } = values;
-    const created = await createTask.mutateAsync({ milestoneId, input: { ...input, unitId } });
-    if (created.warnings.length) notify(`To-do dibuat. ${created.warnings.join(' ')}`);
-  }, 'To-do berhasil dibuat.');
+  // Beberapa to-do dibuat berurutan dengan pengaturan yang sama. Bila satu gagal, yang sudah tersimpan tetap ada
+  // dan pesan menyebut berapa yang berhasil.
+  const onCreateTodo = async ({ milestoneId, picUserId, dueDate, items }: NewTodoValues) => {
+    let saved = 0;
+    const warnings = new Set<string>();
+    try {
+      for (const item of items) {
+        const created = await createTask.mutateAsync({ milestoneId, input: { title: item.title, description: item.description || undefined, picUserId, dueDate, unitId } });
+        created.warnings.forEach((w) => warnings.add(w));
+        saved += 1;
+      }
+    } catch (error) {
+      notify(`${saved ? `${saved} to-do tersimpan, sisanya gagal: ` : ''}${getErrorMessage(error)}`, true);
+      return false;
+    }
+    const head = saved > 1 ? `${saved} to-do berhasil dibuat.` : 'To-do berhasil dibuat.';
+    notify(warnings.size ? `${head} ${[...warnings].join(' ')}` : head);
+    return true;
+  };
   const onCompleteStage = (milestoneId: string) => attempt(() => completeStage.mutateAsync(milestoneId), 'Tahap program ditandai selesai.');
 
   const allMilestones = useMemo(

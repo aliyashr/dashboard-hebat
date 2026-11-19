@@ -181,6 +181,30 @@ async function main() {
     await cdp.click('document.querySelector("#milestone button[aria-pressed]")');
     await cdp.waitFor(`!!document.querySelector("button[aria-label='Hapus filter milestone']")`, 'filter To-do mengikuti milestone yang diklik');
     await cdp.screenshot('dppm-halaman-tim');
+    // Form to-do: beberapa to-do sekaligus dengan pengaturan sama (judul + deskripsi per to-do).
+    const tag = `browser-multi-${Date.now()}`;
+    const fill = (selector, value) => `(() => { const el = ${selector}; const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); })()`;
+    try {
+      await cdp.click(`document.querySelector("button[aria-label='Tambah to-do']")`);
+      await cdp.waitFor(text('Tambah to-do lain dengan pengaturan sama'), 'form to-do baru');
+      await cdp.click(`Array.from(document.querySelectorAll('[role=dialog] button')).find((b) => b.textContent.includes('Tambah to-do lain'))`);
+      await cdp.waitFor(`document.querySelectorAll('[role=dialog] textarea').length === 2`, 'baris to-do kedua');
+      const dlg = `document.querySelector('[role=dialog]')`;
+      await cdp.evaluate(fill(`${dlg}.querySelectorAll('input:not([type])')[0]`, `${tag} satu`));
+      await cdp.evaluate(fill(`${dlg}.querySelectorAll('textarea')[0]`, 'deskripsi satu'));
+      await cdp.evaluate(fill(`${dlg}.querySelectorAll('input:not([type])')[1]`, `${tag} dua`));
+      await cdp.evaluate(fill(`${dlg}.querySelectorAll('select')[1]`, await cdp.evaluate(`${dlg}.querySelectorAll('select')[1].options[1].value`)));
+      await cdp.evaluate(fill(`${dlg}.querySelector('input[type=date]')`, '2027-01-15'));
+      await cdp.screenshot('form-todo-multi');
+      await cdp.click(`Array.from(${dlg}.querySelectorAll('button')).find((b) => b.textContent.includes('Simpan 2 to-do'))`);
+      await cdp.waitFor(text('2 to-do berhasil dibuat'), 'dua to-do tersimpan sekaligus');
+      const made = await prisma.workTask.findMany({ where: { title: { startsWith: tag } }, select: { description: true } });
+      assert.equal(made.length, 2, 'dua to-do dibuat');
+      assert.ok(made.some((t) => t.description === 'deskripsi satu'), 'deskripsi tersimpan');
+    } finally {
+      await prisma.workTask.deleteMany({ where: { title: { startsWith: tag } } });
+      await prisma.activityLog.deleteMany({ where: { summary: { contains: tag } } });
+    }
     await goto(`/program/${dppmProgram.id}?tab=milestone`);
     await cdp.waitFor(`${text('Tahap program')} && ${text('Tahap proposal')}`, 'tab Milestone di detail program');
     await cdp.waitFor(`${buttons}.some((b) => b.textContent.includes('Edit Detail'))`, 'DPPM bisa mengubah program DPPM');

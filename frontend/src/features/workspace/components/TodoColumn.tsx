@@ -1,7 +1,7 @@
 // Kolom To-do halaman tim (gaya referensi KSTI): progres, filter status / tugas saya / milestone, checklist.
 // Filter milestone tersambung dengan kolom Milestone (klik milestone = filter di sini).
-import React, { useMemo, useState } from 'react';
-import { Check, Pencil, Play, User, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Pencil, Play, Plus, Trash2, User, X } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import type { UserRef } from '../../../types/common';
 import type { BoardMilestone, Task, WorkTaskStatus } from '../../../types/workspace';
@@ -9,11 +9,16 @@ import { AddButton, ProgressLine, Segmented, SoftDialog, SoftPanel, dateLabel, s
 
 type StatusFilter = 'ALL' | WorkTaskStatus;
 
+export interface NewTodoItem {
+  title: string;
+  description: string;
+}
+/** Satu kali simpan: pengaturan bersama + satu atau beberapa to-do (judul, deskripsi). */
 export interface NewTodoValues {
   milestoneId: string;
-  title: string;
   picUserId: string;
   dueDate: string;
+  items: NewTodoItem[];
 }
 
 const STATUS_CHIP: Record<WorkTaskStatus, string> = {
@@ -68,6 +73,10 @@ const TodoRow: React.FC<{
   );
 };
 
+/**
+ * Form to-do baru. Milestone, PIC, dan deadline berlaku untuk semua to-do di form; judul dan deskripsi per to-do.
+ * "Tambah to-do lain dengan pengaturan sama" menambah baris judul/deskripsi sehingga beberapa to-do dibuat sekaligus.
+ */
 const TodoCreateDialog: React.FC<{
   milestones: BoardMilestone[];
   defaultMilestoneId: string | null;
@@ -78,8 +87,10 @@ const TodoCreateDialog: React.FC<{
 }> = ({ milestones, defaultMilestoneId, picOptions, busy, onSave, onClose }) => {
   const open = milestones.filter((m) => m.kind === 'CUSTOM' || !m.stage_done);
   const initial = open.find((m) => m.id === defaultMilestoneId) ?? open[0];
-  const [values, setValues] = useState<NewTodoValues>({ milestoneId: initial?.id ?? '', title: '', picUserId: '', dueDate: initial?.deadline ?? '' });
-  const chosen = milestones.find((m) => m.id === values.milestoneId);
+  const [shared, setShared] = useState({ milestoneId: initial?.id ?? '', picUserId: '', dueDate: initial?.deadline ?? '' });
+  const [items, setItems] = useState<NewTodoItem[]>([{ title: '', description: '' }]);
+  const lastTitle = useRef<HTMLInputElement>(null);
+  const chosen = milestones.find((m) => m.id === shared.milestoneId);
   const groups = useMemo(() => {
     const map = new Map<string, BoardMilestone[]>();
     for (const m of open) {
@@ -89,35 +100,62 @@ const TodoCreateDialog: React.FC<{
     }
     return [...map.entries()];
   }, [open]);
+  // Fokus ke judul baris terakhir (saat dibuka dan setiap kali baris ditambah).
+  useEffect(() => { lastTitle.current?.focus(); }, [items.length]);
+  const setItem = (index: number, patch: Partial<NewTodoItem>) => setItems((list) => list.map((item, i) => (i === index ? { ...item, ...patch } : item)));
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (await onSave({ ...values, title: values.title.trim() })) onClose();
+    const filled = items.map((i) => ({ title: i.title.trim(), description: i.description.trim() })).filter((i) => i.title);
+    if (filled.length && (await onSave({ ...shared, items: filled }))) onClose();
   };
+  const many = items.length > 1;
   return (
     <SoftDialog title="To-do baru" onClose={onClose}>
       {open.length === 0 ? <p className="text-sm text-slate-600">Belum ada milestone yang terbuka. Buat milestone tim terlebih dahulu.</p> : (
         <form onSubmit={submit} className="space-y-4">
+          <div className="space-y-3">
+            {items.map((item, index) => (
+              <div key={index} className={`space-y-3 ${many ? 'rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200/80' : ''}`}>
+                <label className="block text-sm font-medium text-slate-700">
+                  <span className="flex items-center justify-between">
+                    {many ? `Judul to-do ${index + 1}` : 'Judul'}
+                    {many && (
+                      <button type="button" onClick={() => setItems((list) => list.filter((_, i) => i !== index))} aria-label={`Hapus to-do ${index + 1}`} className="rounded-full p-1 text-slate-400 hover:bg-white hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                    )}
+                  </span>
+                  <input ref={index === items.length - 1 ? lastTitle : undefined} required maxLength={200} value={item.title} onChange={(e) => setItem(index, { title: e.target.value })} className={`${softInput} mt-1`} />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  Deskripsi (opsional)
+                  <textarea rows={2} maxLength={2000} value={item.description} onChange={(e) => setItem(index, { description: e.target.value })} className={`${softInput} mt-1 resize-y`} />
+                </label>
+              </div>
+            ))}
+            <button type="button" onClick={() => setItems((list) => [...list, { title: '', description: '' }])} className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700 hover:border-blue-300 hover:text-blue-700">
+              <Plus className="h-4 w-4" /> Tambah to-do lain dengan pengaturan sama
+            </button>
+          </div>
+          <p className="text-xs text-slate-500">Pengaturan di bawah berlaku untuk {many ? `semua ${items.length} to-do` : 'to-do ini'}.</p>
           <label className="block text-sm font-medium text-slate-700">
             Milestone
-            <select required value={values.milestoneId} onChange={(e) => { const m = milestones.find((x) => x.id === e.target.value); setValues({ ...values, milestoneId: e.target.value, dueDate: values.dueDate || m?.deadline || '' }); }} className={`${softInput} mt-1`}>
+            <select required value={shared.milestoneId} onChange={(e) => { const m = milestones.find((x) => x.id === e.target.value); setShared({ ...shared, milestoneId: e.target.value, dueDate: shared.dueDate || m?.deadline || '' }); }} className={`${softInput} mt-1`}>
               {groups.map(([label, list]) => (
                 <optgroup key={label} label={label}>{list.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}</optgroup>
               ))}
             </select>
           </label>
-          <label className="block text-sm font-medium text-slate-700">Judul<input required autoFocus maxLength={200} value={values.title} onChange={(e) => setValues({ ...values, title: e.target.value })} className={`${softInput} mt-1`} /></label>
           <label className="block text-sm font-medium text-slate-700">
-            PIC
-            <select required value={values.picUserId} onChange={(e) => setValues({ ...values, picUserId: e.target.value })} className={`${softInput} mt-1`}>
-              <option value="">Pilih PIC</option>
+            PIC (penanggung jawab)
+            <select required value={shared.picUserId} onChange={(e) => setShared({ ...shared, picUserId: e.target.value })} className={`${softInput} mt-1`}>
+              <option value="">Pilih anggota tim</option>
               {picOptions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
-          <label className="block text-sm font-medium text-slate-700">Deadline<input required type="date" value={values.dueDate} onChange={(e) => setValues({ ...values, dueDate: e.target.value })} className={`${softInput} mt-1`} /></label>
-          {chosen?.deadline && values.dueDate > chosen.deadline && <p className="text-xs text-amber-700">Deadline melewati deadline milestone ({dateLabel(chosen.deadline)}). Tetap bisa disimpan.</p>}
+          <label className="block text-sm font-medium text-slate-700">Deadline<input required type="date" value={shared.dueDate} onChange={(e) => setShared({ ...shared, dueDate: e.target.value })} className={`${softInput} mt-1`} /></label>
+          {chosen?.deadline && shared.dueDate > chosen.deadline && <p className="text-xs text-amber-700">Deadline melewati deadline milestone ({dateLabel(chosen.deadline)}). Tetap bisa disimpan.</p>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>Batal</Button>
-            <Button type="submit" isLoading={busy}>Simpan</Button>
+            <Button type="submit" isLoading={busy}>{many ? `Simpan ${items.length} to-do` : 'Simpan'}</Button>
           </div>
         </form>
       )}
