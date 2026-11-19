@@ -42,6 +42,7 @@ function daysFor(anchor: ISODate, mode: 'week' | 'month') {
 }
 
 export const BoardTimeline: React.FC<{
+  title?: string;
   items: TimelineItem[];
   today: ISODate;
   anchor: ISODate;
@@ -49,7 +50,7 @@ export const BoardTimeline: React.FC<{
   onMode: (mode: 'week' | 'month') => void;
   onAnchor: (anchor: ISODate) => void;
   onSelectTask: (id: string) => void;
-}> = ({ items, today, anchor, mode, onMode, onAnchor, onSelectTask }) => {
+}> = ({ title = 'Timeline jadwal', items, today, anchor, mode, onMode, onAnchor, onSelectTask }) => {
   const days = daysFor(anchor, mode);
   const month = new Date(`${anchor}T12:00:00`).getMonth();
   const label = mode === 'week'
@@ -65,7 +66,7 @@ export const BoardTimeline: React.FC<{
     <section id="timeline" aria-labelledby="timeline-title" className="scroll-mt-6 rounded-[32px] bg-[#eef3fb] p-5 sm:p-7">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 id="timeline-title" className="text-2xl font-semibold tracking-tight text-[#0b2447]">Timeline jadwal</h2>
+          <h2 id="timeline-title" className="text-2xl font-semibold tracking-tight text-[#0b2447]">{title}</h2>
           <p className="mt-1 text-[15px] text-slate-500">{label}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
