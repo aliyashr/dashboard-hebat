@@ -25,5 +25,7 @@ router.get('/:id/detail', programController.getProgramDetail);
 router.get('/:id/stages', programController.getProgramStages);
 router.get('/:id/documents', programController.getProgramDocuments);
 router.get('/:id/history', programController.getProgramHistory);
+// Info milestone per tahap (redesign-milestone.md D.3): progres, jumlah to-do, tautan ke ruang kerja.
+router.get('/:id/milestones', programController.getProgramMilestones);
 
 module.exports = router;

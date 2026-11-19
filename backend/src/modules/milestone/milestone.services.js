@@ -275,7 +275,62 @@ async function onProposalsUploaded(programId, actorId) {
   return true;
 }
 
+/**
+ * GET /api/programs/:id/milestones: info milestone per tahap untuk detail program (semua pembaca program).
+ * Tautan ruang kerja hanya diisi bila pengguna boleh membuka ruang kerja direktorat itu.
+ */
+async function programMilestones(programId, a) {
+  const program = await prisma.program.findFirst({ where: { id: String(programId), archivedAt: null }, select: { id: true, direktorat: true } });
+  if (!program) throw fail('Program tidak ditemukan.', 404);
+  const rows = await prisma.milestone.findMany({
+    where: { programId: program.id, archivedAt: null },
+    include: milestoneInclude,
+    orderBy: [{ sortOrder: 'asc' }],
+  });
+  const tasks = await prisma.workTask.groupBy({
+    by: ['milestoneId', 'status'],
+    where: { milestoneId: { in: rows.map((m) => m.id) }, archivedAt: null },
+    _count: true,
+  });
+  const unassigned = await prisma.workTask.groupBy({
+    by: ['milestoneId'],
+    where: { milestoneId: { in: rows.map((m) => m.id) }, archivedAt: null, unitId: null, status: { not: 'SELESAI' } },
+    _count: true,
+  });
+  // Tim pengguna yang memegang to-do program ini: tim di direktorat pemilik atau tim Setditjen.
+  const myTeam = a.memberships.find((m) => m.hasWorkspace && (m.direktoratCode === program.direktorat || a.mainUnit?.type === 'SEKRETARIAT'));
+  const canOpenWorkspace = canViewProgramWorkspace(a, program.direktorat);
+  const described = await describeMany(rows, a);
+  return {
+    workspace_link: myTeam
+      ? `/ruang-kerja/tim/${myTeam.unitId}`
+      : canOpenWorkspace && a.direktoratUnitIds?.[program.direktorat] ? `/ruang-kerja/unit/${a.direktoratUnitIds[program.direktorat]}` : null,
+    milestones: described.map((m) => {
+      const counts = tasks.filter((t) => t.milestoneId === m.id);
+      const total = counts.reduce((n, t) => n + t._count, 0);
+      return {
+        id: m.id,
+        kind: m.kind,
+        title: m.title,
+        schedule_id: m.stage?.schedule_id ?? null,
+        proposal_stage_id: m.proposal_stage?.id ?? null,
+        deadline: m.deadline,
+        progress: m.progress,
+        stage_done: m.stage_done,
+        is_late: m.is_late,
+        days_late: m.days_late,
+        todo: {
+          total,
+          done: counts.filter((t) => t.status === 'SELESAI').reduce((n, t) => n + t._count, 0),
+          unassigned: unassigned.find((u) => u.milestoneId === m.id)?._count ?? 0,
+        },
+      };
+    }),
+  };
+}
+
 module.exports = {
+  programMilestones,
   milestoneInclude,
   canViewProgramWorkspace,
   canViewMilestone,

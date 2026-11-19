@@ -77,6 +77,10 @@ module.exports = {
     try { return res.json({ data: await readService.getProgramDocuments(req.params.id, programViewFilter(req)) }); }
     catch (error) { return next(error); }
   },
+  getProgramMilestones: async (req, res, next) => {
+    try { return res.json({ data: await require('../milestone/milestone.services').programMilestones(req.params.id, req.access) }); }
+    catch (error) { return next(error); }
+  },
   getProgramHistory: async (req, res, next) => {
     try { return res.json({ data: await readService.getProgramHistory(req.params.id, programViewFilter(req)) }); }
     catch (error) { return next(error); }

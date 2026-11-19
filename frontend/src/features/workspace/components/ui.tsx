@@ -94,7 +94,7 @@ export const SoftDialog: React.FC<{ title: string; onClose: () => void; children
   useEscape(onClose);
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-3 backdrop-blur-sm sm:p-6" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-label={title} className={`max-h-[92vh] w-full overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl ${wide ? 'max-w-2xl' : 'max-w-lg'}`}>
+      <section role="dialog" aria-modal="true" aria-label={title} className={`max-h-[92vh] w-full overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl ${wide ? 'max-w-5xl' : 'max-w-lg'}`}>
         <div className="mb-5 flex items-center justify-between gap-4">
           <h2 className="text-xl font-semibold text-[#0b2447]">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Tutup" className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>

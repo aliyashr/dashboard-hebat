@@ -34,7 +34,8 @@ import { UnassignedTasks } from './components/UnassignedTasks';
 import { BoardTimeline, type TimelineItem } from './components/BoardTimeline';
 import { CustomMilestoneDialog, ReviseDeadlineDialog } from './components/BoardDialogs';
 import { TaskDrawer } from './components/TaskDrawer';
-import { ProgressLine, Segmented, SoftPanel, softInput } from './components/ui';
+import { ProgressLine, Segmented, SoftDialog, SoftPanel, softInput } from './components/ui';
+import { ProposalProgressForm } from '../program-forms';
 
 type Period = 'week' | 'month' | 'all';
 
@@ -69,6 +70,8 @@ export const TeamWorkspacePage: React.FC = () => {
   const [milestoneDialog, setMilestoneDialog] = useState<BoardMilestone | 'new' | null>(null);
   const [reviseTarget, setReviseTarget] = useState<BoardMilestone | null>(null);
   const [offer, setOffer] = useState<StageCompletionOffer | null>(null);
+  /** Tombol cepat milestone tahap proposal: form update tahap proposal / pencairan yang sudah ada. */
+  const [proposalForm, setProposalForm] = useState<{ milestone: BoardMilestone; mode: 'stage' | 'pencairan' } | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const selectedTaskId = searchParams.get('task');
 
@@ -169,6 +172,8 @@ export const TeamWorkspacePage: React.FC = () => {
       onCompleteStage={(x) => void onCompleteStage(x.id)}
       onReviseDeadline={setReviseTarget}
       onEditCustom={m.kind === 'CUSTOM' ? setMilestoneDialog : undefined}
+      onUpdateProposal={(x) => setProposalForm({ milestone: x, mode: 'stage' })}
+      onUpdatePencairan={(x) => setProposalForm({ milestone: x, mode: 'pencairan' })}
     />
   );
 
@@ -340,6 +345,25 @@ export const TeamWorkspacePage: React.FC = () => {
           )}
           onArchive={milestoneDialog === 'new' ? undefined : () => attempt(() => archiveMilestone.mutateAsync(milestoneDialog.id), 'Milestone diarsipkan.')}
         />
+      )}
+      {proposalForm && proposalForm.milestone.program && (
+        <SoftDialog
+          wide
+          title={proposalForm.mode === 'stage' ? `Update tahap proposal: ${proposalForm.milestone.title}` : `Update pencairan: ${proposalForm.milestone.title}`}
+          onClose={() => { setProposalForm(null); void boardQuery.refetch(); }}
+        >
+          <p className="mb-4 text-sm text-slate-500">
+            {proposalForm.milestone.program.name}.{' '}
+            {proposalForm.mode === 'stage'
+              ? 'Hanya proposal yang belum mencapai tahap ini yang ditampilkan. Tahap tujuan pindah massal sudah terisi.'
+              : 'Ubah status pencairan per proposal di kolom pencairan.'}
+          </p>
+          <ProposalProgressForm
+            programId={proposalForm.milestone.program.id}
+            stageFilter={proposalForm.mode === 'stage' && proposalForm.milestone.proposal_stage ? proposalForm.milestone.proposal_stage : undefined}
+            notify={(type, text) => notify(text, type === 'error')}
+          />
+        </SoftDialog>
       )}
       {reviseTarget && (
         <ReviseDeadlineDialog

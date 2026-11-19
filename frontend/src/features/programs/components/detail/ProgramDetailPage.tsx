@@ -53,12 +53,12 @@ import { ProgramTimelineTab } from './ProgramTimelineTab';
 import { ProgramStatusBadge } from '../ProgramStatusBadge';
 import { ProgramDocumentsTab } from './ProgramDocumentsTab';
 import { ProgramHistoryTab } from './ProgramHistoryTab';
-import { ProgramPlanTab } from '../../../program-plan/components/ProgramPlanTab';
+import { ProgramMilestonesTab } from './ProgramMilestonesTab';
 import { ProgramProposalSummary } from './ProgramProposalSummary';
 import { ProgramScopedActions } from './ProgramScopedActions';
 import { useRefreshProgramIndicators } from '../../hooks/useProgramRead';
 
-type ProgramDetailTab = 'timeline' | 'rencana' | 'proposal' | 'dokumen' | 'riwayat';
+type ProgramDetailTab = 'timeline' | 'milestone' | 'proposal' | 'dokumen' | 'riwayat';
 
 /* =========================================================
    UI HELPERS & BADGES
@@ -169,7 +169,7 @@ export const ProgramDetailPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const activeTab: ProgramDetailTab = requestedTab === 'proposal' || requestedTab === 'proposals' ? 'proposal'
-    : requestedTab === 'rencana' || requestedTab === 'dokumen' || requestedTab === 'riwayat' ? requestedTab : 'timeline';
+    : requestedTab === 'milestone' || requestedTab === 'dokumen' || requestedTab === 'riwayat' ? requestedTab : 'timeline';
   const setActiveTab = (tab: ProgramDetailTab) => {
     const next = new URLSearchParams(searchParams);
     next.set('tab', tab);
@@ -494,7 +494,7 @@ export const ProgramDetailPage: React.FC = () => {
           <div className="relative mt-6 border-t border-white/15">
             <nav className="flex gap-6 overflow-x-auto text-sm" aria-label="Program tabs">
               {([
-                ['timeline', 'Timeline'], ['rencana', 'Rencana Kerja'], ['proposal', `Proposal (${program.total_proposal_count})`],
+                ['timeline', 'Timeline'], ['milestone', 'Milestone'], ['proposal', `Proposal (${program.total_proposal_count})`],
                 ['dokumen', 'Dokumen'], ['riwayat', 'Riwayat'],
               ] as const).map(([key, label]) => <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined}
                 onClick={() => setActiveTab(key)} className={`whitespace-nowrap border-b-2 py-3.5 text-sm font-bold transition ${activeTab === key ? 'border-amber-400 text-white' : 'border-transparent text-white/70 hover:text-white'}`}>{label}</button>)}
@@ -774,7 +774,7 @@ export const ProgramDetailPage: React.FC = () => {
           </section>
         )}
 
-        {activeTab === 'rencana' && <section className="panel p-6 sm:p-6"><ProgramPlanTab programId={program.id} /></section>}
+        {activeTab === 'milestone' && <section className="panel p-6 sm:p-6"><ProgramMilestonesTab programId={program.id} /></section>}
         {activeTab === 'dokumen' && <section className="panel p-6"><ProgramDocumentsTab programId={program.id} /></section>}
         {activeTab === 'riwayat' && <section className="panel p-6"><ProgramHistoryTab programId={program.id} /></section>}
 

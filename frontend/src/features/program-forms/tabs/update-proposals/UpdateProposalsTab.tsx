@@ -33,7 +33,11 @@ function unionScope(a?: DirektoratScope, b?: DirektoratScope): DirektoratScope {
  * Kontrol dibatasi permission per direktorat program: PROPOSAL_STAGE_UPDATE (pindah tahap),
  * PENCAIRAN_UPDATE (pencairan), PROPOSAL_UPLOAD (arsip). UPDATER lama punya semuanya -> tampilan sama.
  */
-export const UpdateProposalsTab: React.FC<{ notify: Notify; programId?: string }> = ({ notify, programId: lockedProgramId }) => {
+/**
+ * `stageFilter` (opsional, aditif 20 Nov 2026, dari tombol cepat milestone tahap proposal): hanya proposal yang belum
+ * mencapai tahap itu yang ditampilkan, dan target pindah massal langsung terisi tahap itu.
+ */
+export const UpdateProposalsTab: React.FC<{ notify: Notify; programId?: string; stageFilter?: { id: number; order: number; name: string } }> = ({ notify, programId: lockedProgramId, stageFilter }) => {
   const invalidate = useInvalidateDashboard();
   const programsQuery = usePrograms();
   const { scope } = useAccess();
@@ -60,7 +64,7 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify; programId?: string }
   const [showAllProposals, setShowAllProposals] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [bulkStageId, setBulkStageId] = useState<number | ''>('');
+  const [bulkStageId, setBulkStageId] = useState<number | ''>(stageFilter?.id ?? '');
 
   // State khusus untuk fitur hapus proposal.
   const [deleteSelectedIds, setDeleteSelectedIds] = useState<string[]>([]);
@@ -86,7 +90,8 @@ export const UpdateProposalsTab: React.FC<{ notify: Notify; programId?: string }
 
   const proposals = proposalsQuery.data?.data ?? [];
   const visibleProposals = proposals.filter((proposal) =>
-    [stageScope, pencairanScope, archiveScope].some((s) => scopeHas(s, proposal.direktorat)),
+    [stageScope, pencairanScope, archiveScope].some((s) => scopeHas(s, proposal.direktorat))
+    && (!stageFilter || (proposal.tahap?.order ?? 0) < stageFilter.order),
   );
   const archivableProposals = visibleProposals.filter((proposal) => scopeHas(archiveScope, proposal.direktorat));
   const canMoveSelection = actions.canMoveStage && (selectedIds.length === 0 ||
