@@ -1,6 +1,7 @@
 // Monitoring khusus admin (redesign-milestone.md D.5):
 //  1. Milestone lewat deadline (semua jenis): unit, tim, program, deadline, hari terlambat, progres, tautan.
 //  2. Log aktivitas per unit/tim dan rentang tanggal, supaya progres tiap tim terlihat.
+// Kedua daftar dibatasi tingginya dan digulir di dalam panel (kepala tabel menempel saat digulir).
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
@@ -49,9 +50,9 @@ export const MonitoringPage: React.FC = () => {
           {overdue.isLoading ? <LoadingState /> : overdue.isError ? <ErrorState error={overdue.error} onRetry={() => void overdue.refetch()} /> : !overdue.data?.data.length ? (
             <EmptyState label="Tidak ada milestone yang lewat deadline." />
           ) : (
-            <div className="overflow-x-auto rounded-2xl bg-white ring-1 ring-slate-200/80">
+            <div className="max-h-[520px] overflow-auto rounded-2xl bg-white ring-1 ring-slate-200/80">
               <table className="w-full min-w-[880px] text-left text-sm">
-                <thead className="border-b border-slate-100 text-xs font-bold uppercase tracking-wider text-slate-400">
+                <thead className="sticky top-0 z-10 border-b border-slate-100 bg-white text-xs font-bold uppercase tracking-wider text-slate-400">
                   <tr>
                     <th className="px-4 py-3">Milestone</th>
                     <th className="px-4 py-3">Unit / tim</th>
@@ -90,7 +91,7 @@ export const MonitoringPage: React.FC = () => {
             <EmptyState label="Belum ada aktivitas pada filter ini." />
           ) : (
             <>
-              <ul className="divide-y divide-slate-100 rounded-2xl bg-white ring-1 ring-slate-200/80">
+              <ul aria-label="Daftar aktivitas" className="max-h-[520px] divide-y divide-slate-100 overflow-y-auto rounded-2xl bg-white ring-1 ring-slate-200/80">
                 {activity.data.data.map((row) => (
                   <li key={row.id} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 text-sm">
                     <span className="min-w-0 flex-1"><span className="font-semibold text-slate-800">{row.actor?.name ?? 'Sistem'}</span> <span className="text-slate-600">{row.summary}</span></span>
