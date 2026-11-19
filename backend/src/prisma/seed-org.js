@@ -111,16 +111,17 @@ const ADMIN_ACCOUNT = { email: 'admin@gmail.com', password: 'admin12345678', nam
 const LEGACY_ADMIN_EMAIL = 'pm@gmail.com';
 
 /**
- * Akun lama yang dihapus (20 Nov 2026): supervisor dan updater (hak penuh kini di Administrator; contoh pengguna
- * Setditjen = pimpinan-setditjen) dan semua akun @lpdp.go.id (aplikasi untuk umum, LPDP hanya sumber dana).
+ * Akun lama yang dihapus (20 Nov 2026): supervisor dan updater (hak penuh kini di Administrator), pimpinan-dppm
+ * (cukup dppm@gmail.com), dan semua akun @lpdp.go.id (aplikasi untuk umum, LPDP hanya sumber dana).
+ * Akun demo yang tersisa: admin, setditjen, dppm, dhk, dbtpp.
  */
-const RETIRED_EMAILS = ['supervisor@gmail.com', 'updater@gmail.com'];
+const RETIRED_EMAILS = ['supervisor@gmail.com', 'updater@gmail.com', 'pimpinan-dppm@gmail.com'];
 const RETIRED_EMAIL_DOMAIN = '@lpdp.go.id';
 
 // Akun demo tambahan (dibuat bila belum ada). Hak diturunkan dari keanggotaan tim di bawah.
+// previousEmail: akun lama yang diganti di tempat (id tetap) agar data buatannya tetap tersambung.
 const DEMO_ACCOUNTS = [
-  { email: 'pimpinan-dppm@gmail.com', password: 'pimpinandppm123', name: 'Pimpinan DPPM' },
-  { email: 'pimpinan-setditjen@gmail.com', password: 'pimpinansetditjen123', name: 'Pimpinan Sekretariat Ditjen' },
+  { email: 'setditjen@gmail.com', password: 'setditjen1234', name: 'Pengguna Setditjen', previousEmail: 'pimpinan-setditjen@gmail.com' },
 ];
 
 // Keanggotaan contoh: setiap pengguna non-admin berada di satu unit utama lewat timnya.
@@ -129,8 +130,7 @@ const DEMO_MEMBERSHIPS = [
   { email: 'dppm@gmail.com', unitCode: 'dppm-tim-konsorsium', role: 'ANGGOTA' },
   { email: 'dhk@gmail.com', unitCode: 'dhk-tim-produk', role: 'KOORDINATOR' },
   { email: 'dbtpp@gmail.com', unitCode: 'dbtpp-tim-kompetensi', role: 'KOORDINATOR' },
-  { email: 'pimpinan-dppm@gmail.com', unitCode: 'dppm-sespim-direktur-ppm', role: 'KOORDINATOR' },
-  { email: 'pimpinan-setditjen@gmail.com', unitCode: 'setditjen-sespim-sesditjen', role: 'KOORDINATOR' },
+  { email: 'setditjen@gmail.com', unitCode: 'setditjen-sespim-sesditjen', role: 'KOORDINATOR' },
 ];
 
 
@@ -250,7 +250,16 @@ async function seedOrg(prisma) {
   console.log('[seed-org] Akun demo...');
   for (const account of DEMO_ACCOUNTS) {
     const existing = await prisma.user.findUnique({ where: { email: account.email } });
-    if (!existing) {
+    const previous = !existing && account.previousEmail
+      ? await prisma.user.findUnique({ where: { email: account.previousEmail } })
+      : null;
+    if (previous) {
+      await prisma.user.update({
+        where: { id: previous.id },
+        data: { email: account.email, name: account.name, passwordHash: await bcrypt.hash(account.password, 10) },
+      });
+      console.log(`[seed-org]   ${account.previousEmail} diganti menjadi ${account.email}.`);
+    } else if (!existing) {
       await prisma.user.create({
         data: { email: account.email, name: account.name, passwordHash: await bcrypt.hash(account.password, 10), role: null },
       });

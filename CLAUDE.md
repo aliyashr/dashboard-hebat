@@ -38,7 +38,7 @@ npm run test:browser        # Chrome/Edge headless lokal; sesudah build, BROWSER
 cd frontend && npx tsc --noEmit -p . && npm run build   # wajib lolos sebelum commit
 ```
 
-Akun demo (seed): admin `admin@gmail.com/admin12345678`; Setditjen `pimpinan-setditjen@gmail.com/pimpinansetditjen123`; DPPM `dppm@gmail.com/dppm12345678`, `pimpinan-dppm@gmail.com/pimpinandppm123`; DHK `dhk@gmail.com/dhk123456789`; DBTPP `dbtpp@gmail.com/dbtpp1234567`. Rincian: `docs/risbang-workspace/hak-akses.md`.
+Akun demo (seed): admin `admin@gmail.com/admin12345678`; Setditjen `setditjen@gmail.com/setditjen1234`; DPPM `dppm@gmail.com/dppm12345678`; DHK `dhk@gmail.com/dhk123456789`; DBTPP `dbtpp@gmail.com/dbtpp1234567`. Rincian: `docs/risbang-workspace/hak-akses.md`.
 
 ## 3. Model akses (ringkas, detail di ARSITEKTUR.md bagian 10 dan redesign-milestone.md bagian 4)
 

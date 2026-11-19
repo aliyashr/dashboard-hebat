@@ -80,9 +80,8 @@ Aturan penting:
 | Akun | Kata sandi | Jenis | Yang ia alami |
 |---|---|---|---|
 | `admin@gmail.com` | `admin12345678` | Admin | Semua menu, melihat dan mengubah semuanya |
-| `pimpinan-setditjen@gmail.com` | `pimpinansetditjen123` | Setditjen, Koordinator Sespim Sesditjen | Mengubah semua program, melihat ruang kerja ketiga direktorat, mengelola timnya |
+| `setditjen@gmail.com` | `setditjen1234` | Setditjen, Koordinator Sespim Sesditjen | Mengubah semua program, melihat ruang kerja ketiga direktorat, mengelola timnya |
 | `dppm@gmail.com` | `dppm12345678` | DPPM, Koordinator Tim Riset dan Anggota Tim Konsorsium | Ruang kerja DPPM, mengubah program DPPM, melihat program lain |
-| `pimpinan-dppm@gmail.com` | `pimpinandppm123` | DPPM, Koordinator Sespim Direktur PPM | Sama seperti dppm |
 | `dhk@gmail.com` | `dhk123456789` | DHK, Koordinator Tim Produk | Ruang kerja DHK, mengubah program DHK |
 | `dbtpp@gmail.com` | `dbtpp1234567` | DBTPP, Koordinator Tim Kompetensi | Ruang kerja DBTPP, mengubah program DBTPP |
 

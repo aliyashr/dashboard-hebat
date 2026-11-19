@@ -33,8 +33,8 @@ Buka http://localhost:5000. Untuk pengembangan UI: `npm start` di satu terminal 
 | Akun | Kata sandi | Akses |
 |---|---|---|
 | `admin@gmail.com` | `admin12345678` | Admin: akses penuh, termasuk Monitoring dan Pengaturan |
-| `pimpinan-setditjen@gmail.com` | `pimpinansetditjen123` | Setditjen: mengubah semua program, melihat ruang kerja ketiga direktorat |
-| `dppm@gmail.com` · `pimpinan-dppm@gmail.com` | `dppm12345678` · `pimpinandppm123` | DPPM: ruang kerja DPPM, mengubah program DPPM, melihat program lain |
+| `setditjen@gmail.com` | `setditjen1234` | Setditjen: mengubah semua program, melihat ruang kerja ketiga direktorat |
+| `dppm@gmail.com` | `dppm12345678` | DPPM: ruang kerja DPPM, mengubah program DPPM, melihat program lain |
 | `dhk@gmail.com` · `dbtpp@gmail.com` | `dhk123456789` · `dbtpp1234567` | DHK / DBTPP: sama seperti DPPM untuk direktoratnya |
 
 Akses berasal dari **admin** atau **unit utama** pengguna (DPPM, DHK, DBTPP, Setditjen) dan **peran di tim** (Koordinator, Anggota), diatur di menu Pengaturan. Semua pekerjaan dilakukan lewat to-do yang melekat ke milestone di Ruang Kerja; setiap tahap program otomatis menjadi milestone. Penjelasan lengkap: [docs/risbang-workspace/hak-akses.md](docs/risbang-workspace/hak-akses.md).

@@ -14,7 +14,7 @@ const prisma = require('../backend/src/config/prisma');
 
 const ACCOUNTS = {
   admin: ['admin@gmail.com', 'admin12345678'],
-  set: ['pimpinan-setditjen@gmail.com', 'pimpinansetditjen123'],
+  set: ['setditjen@gmail.com', 'setditjen1234'],
   dppm: ['dppm@gmail.com', 'dppm12345678'],
   dhk: ['dhk@gmail.com', 'dhk123456789'],
 };

@@ -187,7 +187,7 @@ async function main() {
     checks.push('DHK: melihat program DPPM tanpa tombol ubah, ruang kerja DPPM tidak ditemukan');
 
     // Pengguna Setditjen: melihat ruang kerja DPPM tanpa tombol ubah.
-    await login('pimpinan-setditjen@gmail.com', 'pimpinansetditjen123');
+    await login('setditjen@gmail.com', 'setditjen1234');
     await goto(`/ruang-kerja/tim/${dppmTeam}`);
     await cdp.waitFor(`${text('Hanya lihat')} && ${text('Milestone program')}`, 'Setditjen melihat tim DPPM');
     assert.equal(await cdp.evaluate(`${buttons}.some((b) => b.textContent.trim() === 'Milestone')`), false, 'Setditjen tanpa tombol + Milestone');
