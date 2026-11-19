@@ -17,15 +17,8 @@ export const ProgramTableRow: React.FC<{
   index: number;
   onOpen: (program: ProgramListItem) => void;
   onPreview?: (program: ProgramListItem) => void;
-  queueCounts?: { overdue_stages: number; due_stages: number };
-}> = ({ program: prog, index, onOpen, onPreview, queueCounts }) => {
+}> = ({ program: prog, index, onOpen, onPreview }) => {
   const { access } = useAccess();
-  const queueAllowed = access?.program_queue_direktorats.includes(prog.direktorat as never);
-  const queueTotal = queueCounts ? queueCounts.due_stages + queueCounts.overdue_stages : 0;
-  const queueText = queueCounts ? `${queueTotal} perlu update · ${queueCounts.overdue_stages} overdue` : '-';
-  const queueTone = !queueCounts ? 'text-slate-400'
-    : queueCounts.overdue_stages ? 'bg-rose-50 text-rose-700'
-    : queueTotal ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500';
   const serapan = prog.serapan_percent ?? 0;
 
   return (
@@ -63,11 +56,6 @@ export const ProgramTableRow: React.FC<{
             <p className="mt-1 whitespace-nowrap text-xs text-slate-500">{prog.total_realisasi === undefined ? '' : formatRupiah(prog.total_realisasi)}</p>
           </>
         )}
-      </td>
-      <td className="px-4 py-4 align-top" data-queue-indicator>
-        {queueAllowed && queueCounts ? (
-          <Link onClick={(event) => event.stopPropagation()} className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition hover:brightness-95 ${queueTone}`} to={`/ruang-kerja/program/${prog.direktorat}?program=${prog.id}`}>{queueText}</Link>
-        ) : <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${queueTone}`}>{queueText}</span>}
       </td>
       <td className="px-4 py-4 text-center align-top">
         <div className="flex flex-col items-center gap-1.5">

@@ -22,7 +22,6 @@ import { ProgramSummaryCards } from './components/ProgramSummaryCards';
 import { ProgramTable } from './components/ProgramTable';
 import { ProgramDetailModal, type ProgramDetailTab } from './components/detail/ProgramDetailModal';
 import { AdminNotification, useNotification, useArchiveProgram } from '../program-forms';
-import { useProgramQueueIndicators } from './hooks/useProgramRead';
 import { getErrorMessage } from '../../lib/api';
 
 import {
@@ -98,7 +97,6 @@ export const ProgramsPage: React.FC = () => {
 
   const visibleFilteredPrograms =
     filteredPrograms;
-  const queue = useProgramQueueIndicators(visibleFilteredPrograms.map((program) => program.id));
   const years = useMemo(() => [...new Set(programs.map((program) => program.tahun_pelaksanaan))].sort((a, b) => b - a), [programs]);
 
   const direktoratOptions = useMemo(
@@ -293,7 +291,6 @@ export const ProgramsPage: React.FC = () => {
             }
             onOpen={openProgram}
             onPreview={(program) => { setPreviewTab('timeline'); setPreview(program); }}
-            queueCounts={queue.data}
           />
         </div>
       </section>

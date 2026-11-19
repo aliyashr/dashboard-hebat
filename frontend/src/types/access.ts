@@ -20,7 +20,6 @@ export type AppPermission =
 
 export type UnitType = 'DITJEN' | 'DIREKTORAT' | 'SEKRETARIAT' | 'SUBDIREKTORAT' | 'BAGIAN' | 'SUBBAGIAN' | 'TIM';
 export type UnitMemberRole = 'PIMPINAN' | 'KOORDINATOR' | 'ANGGOTA';
-export type MonitoringLevel = 'DITJEN' | 'DIREKTORAT' | 'TIM';
 
 export interface UnitRef {
   id: string;
@@ -84,7 +83,5 @@ export interface MyAccess {
   program_scope: ProgramScopes;
   can_view_knowledge: boolean;
   memberships: AccessMembership[];
-  program_queue_direktorats: Direktorat[];
-  monitoring: { level: MonitoringLevel | null; root_unit_ids: string[] };
   menu: MenuAccess;
 }

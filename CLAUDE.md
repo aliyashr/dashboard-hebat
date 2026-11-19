@@ -1,7 +1,7 @@
 # CLAUDE.md — Risbang Workspace
 
 Aturan kerja untuk semua sesi (manusia atau AI) yang mengerjakan repo ini, terutama jalur paralel A sampai F.
-Kontrak lengkap: `docs/risbang-workspace/ARSITEKTUR.md`. Status Tahap 0: `docs/risbang-workspace/selesai/tahap-0.md`.
+Kontrak lengkap: `docs/risbang-workspace/ARSITEKTUR.md` (bagian 10 = model yang berlaku sejak redesign milestone 20 November 2026). Rencana dan keputusan redesign: `docs/risbang-workspace/redesign-milestone.md`.
 
 ## 1. Stack (wajib, jangan diganti)
 
@@ -21,66 +21,59 @@ Realtime tidak dipakai. Gunakan invalidasi TanStack Query, `refetchOnWindowFocus
 npm install                 # backend + prisma generate (schema folder)
 npm run db:migrate          # prisma migrate deploy (JANGAN pakai `prisma migrate dev`, lihat 5)
 npm run db:seed             # seed lengkap (program contoh + organisasi); menimpa data contoh
-npm run db:seed:org         # hanya struktur organisasi, permission role lama, akun Administrator, keanggotaan demo (idempoten)
+npm run db:seed:org         # struktur organisasi, akun admin, keanggotaan tim demo, milestone program (idempoten)
 npm start                   # build frontend bila perlu + server :5000
 npm run dev:frontend        # Vite :5173 (proxy API ke :5000)
 
 npm test                    # Jest (unit + kesetaraan akses); semuanya wajib lolos
 npm run test:api            # smoke test semua route (DB nyata)
 npm run test:flow           # alur admin & dashboard (DB nyata)
-npm run test:access:record  # rekam perilaku otorisasi endpoint lama -> tmp/access-baseline.json
-npm run test:access         # bandingkan dengan server acuan Git 7cd9ba7 + prasyarat keamanan (wajib SAMA)
-npm run test:regression     # skenario MUTASI aturan bisnis lama vs acuan Git 7cd9ba7 (wajib SAMA)
-npm run test:leak           # audit kebocoran akses semua endpoint baru dengan akun tidak berhak
-npm run test:plan           # rencana kerja program: relasi, progres, validasi, akses, dokumen (DB nyata)
-node tests/program-plan.browser.js  # UI Rencana Kerja + Tugas saya (setelah build)
+npm run test:access         # matriks akses model baru per jenis akun (DB nyata, tidak mengubah data)
+npm run test:regression     # skenario MUTASI aturan bisnis program vs acuan Git 7cd9ba7 (wajib SAMA)
+npm run test:leak           # audit kebocoran semua endpoint baru/berubah dengan akun tidak berhak
+npm run test:milestone      # engine milestone: pembentukan otomatis, progres, sinkron tahap, assign, akses (DB nyata)
 npm run test:ai             # pengaman Text-to-SQL ASRI (python)
 npm run test:browser        # Chrome/Edge headless lokal; sesudah build, BROWSER_PATH opsional
 
 cd frontend && npx tsc --noEmit -p . && npm run build   # wajib lolos sebelum commit
 ```
 
-Akun demo (seed): `updater@gmail.com/updater123`, `supervisor@gmail.com/supervisor123`, `dppm@gmail.com/dppm12345678`, `dhk@gmail.com/dhk123456789`, `dbtpp@gmail.com/dbtpp1234567`, admin sistem **Administrator** (akses penuh) `admin@gmail.com/admin12345678`, Pimpinan DPPM `pimpinan-dppm@gmail.com/pimpinandppm123`, Pimpinan Sekretariat `pimpinan-setditjen@gmail.com/pimpinansetditjen123`.
+Akun demo (seed): admin `admin@gmail.com/admin12345678` dan `supervisor@gmail.com/supervisor123`; Setditjen `updater@gmail.com/updater123`, `pimpinan-setditjen@gmail.com/pimpinansetditjen123`; DPPM `dppm@gmail.com/dppm12345678`, `pimpinan-dppm@gmail.com/pimpinandppm123`; DHK `dhk@gmail.com/dhk123456789`; DBTPP `dbtpp@gmail.com/dbtpp1234567`. Rincian: `docs/risbang-workspace/hak-akses.md`.
 
-## 3. Model akses (ringkas, detail di ARSITEKTUR.md bagian 4)
+## 3. Model akses (ringkas, detail di ARSITEKTUR.md bagian 10 dan redesign-milestone.md bagian 4)
 
-- Tidak ada PIN. Akses berasal dari **admin sistem** (`isSystemAdmin` = akses penuh), **keanggotaan unit** (`UnitMembership`: PIMPINAN / KOORDINATOR / ANGGOTA) dan **permission** (`UserPermission` + cakupan direktorat DPPM/DHK/DBTPP atau null = semua). Penjelasan sederhana: `docs/risbang-workspace/hak-akses.md`.
-- **Semua aturan akses dihitung di satu tempat: `buildAccessContext()`** (`modules/access/access.services.js`). Jangan menulis pengecekan "if admin" atau "if pimpinan" di controller/service; baca cakupan dari `req.access`.
-- PIMPINAN hanya sah di unit DITJEN, DIREKTORAT, SEKRETARIAT, BAGIAN (`PIMPINAN_UNIT_TYPES`). Pimpinan hanya melihat; mengubah butuh izin program atau peran Koordinator.
-- KOORDINATOR/ANGGOTA sebuah unit **melihat** (baca saja) semua unit di bawah direktorat/sekretariat yang sama; mengubah tetap hanya di unitnya sendiri. Struktur unit resmi ada di `seed-org.js` (`ORG_TREE`).
-- To-do, Milestone, dan Update Program adalah modul terpisah dengan guard sendiri (milestone: hanya Koordinator dan admin).
-- Rencana kerja program (`/api/program-plan`, ARSITEKTUR.md 5.9): lihat = `programViewScope` atau `programContributeScope`; kelola = `PROGRAM_STAGE_UPDATE`/`PROGRAM_MANAGE` direktorat program; kontributor (KOORDINATOR/ANGGOTA di bawah direktorat) menambah sub-milestone dan tugas untuk dirinya sendiri; PIC tugas boleh ubah status/deskripsi dan menambah dokumen.
-- Backend: pakai `backend/src/middlewares/access.middleware.js`:
-  - `loadAccess` setelah `verifyToken`; hasil di `req.access` (lihat `buildAccessContext`).
-  - `requirePermission(permission | permission[], { direktoratFrom: 'program' | 'proposal' | 'proposals' | fn, deniedMessage, notFoundMessage })`.
-  - `requireUnitAccess('view' | 'member' | 'edit', { unitFrom })`, `requireSystemAdmin`.
-  - `programViewFilter(req)` untuk filter direktorat service baca, `toServiceActor(req, permission)` untuk service lama yang memeriksa `actor.role`.
-- **Jangan** memeriksa `req.user.role` di kode baru. Role lama (`User.role`) hanya untuk kompatibilitas JWT dan ASRI.
-- Frontend: `useAccess()` (`hooks/useAccess.ts`) untuk menyembunyikan menu dan tombol; guard route dengan `RequireAccess`. Pengecekan sebenarnya selalu di backend.
-- Objek di luar cakupan dijawab **404** (bukan 403) agar tidak membocorkan keberadaan data.
+- **Admin** (`isSystemAdmin`, dipegang pimpinan Ditjen): akses penuh, termasuk Monitoring dan Pengaturan. Hanya admin yang melihat dan mengatur daftar anggota, unit, dan akun.
+- **Pengguna lain** berada di SATU unit utama (DIREKTORAT DPPM/DHK/DBTPP atau SEKRETARIAT) lewat tim-timnya, dengan peran **KOORDINATOR** atau **ANGGOTA** per tim. Keanggotaan hanya di tim. Peran PIMPINAN dan tabel `UserPermission` tidak dipakai lagi (tabel dibiarkan, tidak dibaca).
+- **Program**: semua pengguna MELIHAT semua program. Hak UBAH (program, tahapan, proposal, tahap proposal, pencairan) = direktorat unit utama sendiri; Setditjen = semua; admin = semua. Nama permission lama (`PROGRAM_MANAGE` dst.) tetap dipakai sebagai nama aksi di route, nilainya cakupan ubah dari unit.
+- **Ruang kerja**: tim di unit utama sendiri; Setditjen juga melihat (baca saja) tim ketiga direktorat. Koordinator mengelola to-do, milestone custom, assign, tautan; Anggota mengubah status/deskripsi to-do yang ia PIC/pendukungnya.
+- **Semua aturan akses dihitung di satu tempat: `buildAccessContext()`** (`modules/access/access.services.js`). Jangan menulis "if admin" di controller/service; baca dari `req.access` (`programWriteScope`, `visibleUnitIds`, `editableUnitIds`, `memberUnitIds`, `mainUnit`).
+- Backend: `backend/src/middlewares/access.middleware.js` (`loadAccess`, `requirePermission`, `requireUnitAccess`, `requireSystemAdmin`, `toServiceActor`). Akses to-do dan milestone dicek di service (to-do program bisa tanpa tim).
+- Tidak terlihat = **404**; terlihat tetapi tidak boleh diubah = **403** (mis. pengguna DPPM mengubah program DHK).
+- **Jangan** memeriksa `req.user.role` di kode baru. Role lama hanya untuk JWT dan ASRI (ASRI belum diubah).
+- Frontend: `useAccess()` untuk menyembunyikan menu/tombol; pengecekan sebenarnya selalu di backend.
 
-## 4. Peta kepemilikan (siapa boleh mengubah apa)
+### Milestone dan to-do (engine: `backend/src/modules/milestone/`)
 
-| Jalur | Backend | Frontend |
+- Jenis: `TAHAP_PROGRAM` (satu per tahap, deadline = `plannedEnd` jadwal, dibaca bukan disalin), `TAHAP_PROPOSAL` (enam per program, progres dari posisi proposal), `CUSTOM` (milik satu tim, deadline wajib).
+- Setiap to-do wajib melekat ke milestone dan wajib deadline (kecuali to-do otomatis tahap yang mengikuti `plannedEnd`). To-do milestone program boleh tanpa tim; tim yang sah = tim direktorat pemilik atau tim Setditjen.
+- Pembentukan/pengarsipan milestone program lewat hook di `admin.services.js` (`milestone.sync.js`, transaksi yang sama). Perubahan tahap dari milestone WAJIB lewat `updateProgramSchedule`, bukan menulis tabel langsung.
+
+## 4. Peta modul
+
+| Area | Backend | Frontend |
 |---|---|---|
-| **A Kerja Tim** | `backend/src/modules/workspace/**`, `tests/workspace.*` | `src/features/workspace/**`, `src/services/workspace.ts`, `src/types/workspace.ts`, `src/hooks/queries/workspace.ts` |
-| **B Update Program** | `backend/src/modules/program-queue/**`, `tests/program-queue.*` | `src/features/program-queue/**` (termasuk `ProgramQueueCards`, props final), `src/services/programQueue.ts`, `src/types/programQueue.ts`, `src/hooks/queries/programQueue.ts` |
-| **C Pengaturan + Profil** | `backend/src/modules/org/**`, `backend/src/modules/profile/**`, `tests/org.*` | `src/features/settings/**`, `src/features/profile/**`, `src/services/{org,profile}.ts`, `src/types/org.ts`, `src/hooks/queries/{org,profile}.ts` |
-| **D Program & Proposal** | Hanya **tambahan** di `modules/program/**`, `modules/proposal/**` (endpoint `documents`, `history`, field realisasi). Aturan bisnis tidak diubah. | `src/features/programs/**`, `src/features/proposals/**`, `src/services/{programs,proposals}.ts`, `src/types/api.ts` (aditif) |
-| **E Beranda** (Tahap 2) | `backend/src/modules/home/**` | `src/features/home/**`, `src/services/home.ts`, `src/types/home.ts`, `src/hooks/queries/home.ts` |
-| **Rencana kerja program** (17 Nov 2026) | `backend/src/modules/program-plan/**`, `tests/program-plan.*` | `src/features/program-plan/**` (tab `ProgramPlanTab` dipasang di detail program milik D, halaman Tugas saya), `src/services/programPlan.ts`, `src/types/programPlan.ts`, `src/hooks/queries/programPlan.ts` |
-| **F Monitoring** (Tahap 2) | `backend/src/modules/monitoring/**` | `src/features/monitoring/**`, `src/services/monitoring.ts`, `src/types/monitoring.ts`, `src/hooks/queries/monitoring.ts` |
+| Ruang Kerja (to-do, milestone custom, board tim, tautan) | `modules/workspace/**` (`workspace.board.js` = unit utama, tim, board) | `features/workspace/**`, `services/workspace.ts`, `types/workspace.ts`, `hooks/queries/workspace.ts` |
+| Engine milestone | `modules/milestone/**` (`milestone.rules.js` murni, `milestone.services.js`, `milestone.sync.js`) | dipakai `features/workspace`, `features/home`, tab Milestone program |
+| Pengaturan + Profil | `modules/org/**`, `modules/profile/**` | `features/settings/**`, `features/profile/**` |
+| Program & Proposal | `modules/program/**`, `modules/proposal/**`, `modules/admin/**` | `features/programs/**`, `features/proposals/**`, `features/program-forms/**` |
+| Beranda | `modules/home/**` (`GET /api/home`) | `features/home/**` |
+| Monitoring (admin) | `modules/monitoring/**` | `features/monitoring/**` |
 
-Ketergantungan baca antar jalur, lewat fungsi bersama (bukan endpoint):
-- `modules/workspace/workspace.queries.js` (A, dipakai E dan F),
-- `modules/program-queue/program-queue.queries.js` (B, dipakai E dan F, **satu-satunya definisi overdue** untuk fitur baru),
-- `features/program-queue/components/ProgramQueueCards.tsx` (B, dipakai A dan E).
-
-Setiap route stub di modul baru menjawab 501. Jalur pemilik mengganti handler di controller-nya **dan menambahkan guard per endpoint** sesuai kontrak.
+Modul Update Program (`program-queue`), Monitoring berjenjang, dan Rencana Kerja Program (`program-plan`) sudah dihapus (redesign milestone R7).
 
 ## 5. File bersama yang DIBEKUKAN setelah Tahap 0
 
-Tidak boleh diubah oleh jalur A sampai F. Perubahan hanya lewat permintaan (bagian 6).
+Perubahan hanya lewat koordinasi pemilik Tahap 0 (bagian 6).
 
 - `backend/src/prisma/schema/**`, `backend/src/prisma/migrations/**`, `backend/src/prisma/seed-org.js`, `seed.js`, `prisma.config.ts`
 - `server.js`, `backend/src/config/**`, `backend/src/middlewares/**`, `backend/src/lib/**`, `backend/src/utils/period.js`, `backend/src/utils/direktoratScope.js`
@@ -89,14 +82,14 @@ Tidak boleh diubah oleh jalur A sampai F. Perubahan hanya lewat permintaan (bagi
 - `frontend/src/App.tsx`, `src/app/**` (routes, navigation), `src/main.tsx`
 - `src/components/**` (layout, auth, ui, copilot), `src/context/**`, `src/lib/**`
 - `src/hooks/useAccess.ts`, `src/hooks/queries.ts` (lama), `src/hooks/useInvalidateDashboard.ts`, `src/services/access.ts`, `src/types/{access,auth,common}.ts`
-- `src/features/program-forms/**`. Jalur D boleh memperbaiki bug dengan memberi tahu jalur B; API komponen (`index.ts`) tidak boleh diubah.
+- `src/features/program-forms/**`. API komponen (`index.ts`) hanya boleh bertambah (prop opsional), tidak berubah.
 - `src/features/{knowledge,auth}/**`
 - `package.json`, `frontend/package.json`, lockfile
 - `docs/risbang-workspace/ARSITEKTUR.md`, `CLAUDE.md`
 
 ### Larangan migration
 
-**Jalur A sampai F DILARANG membuat migration atau mengubah schema Prisma.** Semua tabel sudah dibuat di `20261116090000_workspace_foundation`; Tahap 3 menambah satu kolom (`20261116150000_tahap3_task_subdivision`). Rencana kerja program menambah 4 tabel baru (`20261117090000_program_plan_hierarchy`, `program-plan.prisma`, murni aditif). Jika butuh kolom atau index baru, ajukan permintaan. Jangan pernah menjalankan `prisma migrate dev`, `prisma db push`, atau `migrate reset`: DB berisi tabel `regulation_embeddings` (milik Python) di luar schema Prisma, dan perintah itu akan menghapus atau me-reset data.
+**Migration hanya lewat koordinasi Tahap 0.** Redesign milestone menambah `20261120090000_milestone_redesign` (jenis milestone, to-do wajib milestone, backfill), `20261120100000_work_task_milestone_cascade`, dan `20261120110000_drop_program_plan`. Migration ditulis manual (bukan `migrate diff` mentah) agar tidak menyentuh `regulation_embeddings` dan index `user_permissions`. Jangan pernah menjalankan `prisma migrate dev`, `prisma db push`, atau `migrate reset`: DB berisi tabel `regulation_embeddings` (milik Python) di luar schema Prisma, dan perintah itu akan menghapus atau me-reset data.
 
 ## 6. Permintaan lintas jalur
 
@@ -126,12 +119,12 @@ Sementara menunggu, pakai data tiruan di sisi sendiri. Jangan menyalin logika mi
 - Halaman baru memakai `AppShell` (prop `header`). Halaman lama tetap memakai `DashboardLayout` (pembungkus `AppShell`).
 - Wireframe (`docs/risbang-workspace/wireframe/`) hanya acuan tata letak, bukan gaya visual. Gaya ikuti token Tailwind yang ada (`brand-*`, biru `#17389a` sampai `#2557ce`).
 - Aturan bisnis program yang sudah ada **tidak boleh berubah**: 15 tahap DAPT/DAPL, 11 tahap APBN, tahap custom, `recomputeProgramState`, `maybeMarkProgramSelesai`, NCE, impor Excel per baris, `ProposalStageHistory`, pencairan 70/30, `archivedAt`, proteksi `/uploads`.
-- ASRI tidak boleh membaca tabel Risbang Workspace. Tabel di luar allowlist di `context_gatherer.py` otomatis diblokir. Jangan menambah tabel baru ke `db_schema.json`.
+- ASRI tidak boleh membaca tabel Risbang Workspace. Tabel di luar allowlist di `context_gatherer.py` otomatis diblokir. Jangan menambah tabel baru ke `db_schema.json`. ASRI belum disesuaikan dengan model akses baru (keputusan Q9).
 
 ## 8. Sebelum selesai
 
 1. `npm test`, `npm run test:api`, `npm run test:flow`: semua wajib lolos.
-2. Bila menyentuh otorisasi atau aturan bisnis program: `npm run test:access` dan `npm run test:regression` harus **SAMA** terhadap server acuan independen dari Git, dan `npm run test:leak` lolos. Field aditif yang disetujui kontrak dikecualikan secara eksplisit di kedua pembanding (saat ini `total_realisasi` dan `serapan_percent` pada objek program). Acuan ada di `tests/helpers/legacyApp.js`; jangan mengganti ref-nya dengan versi terbaru untuk meloloskan tes. `test:access:record` hanya rekaman tambahan, bukan pengganti acuan Git.
+2. Bila menyentuh otorisasi, milestone, atau aturan bisnis program: `npm run test:access`, `npm run test:leak`, `npm run test:milestone` lolos, dan `npm run test:regression` **SAMA** terhadap server acuan Git `7cd9ba7` (`tests/helpers/legacyApp.js`; jangan mengganti ref-nya untuk meloloskan tes). Regresi memakai akun UPDATER (Setditjen) yang haknya sama di kedua model; hak akses diuji di `test:access`.
 3. `cd frontend && npx tsc --noEmit -p . && npm run build`.
-4. Tulis ringkasan di `docs/risbang-workspace/selesai/<jalur>.md`.
-5. Bila menyentuh navigasi, permission frontend, atau form bersama: `npm run test:browser` setelah build. Screenshot dan laporan ada di `tmp/browser-foundation/`. Tes membuat akun sementara dan menghapusnya kembali; tidak menyimpan perubahan program/proposal.
+4. Catat ringkasan di `docs/risbang-workspace/selesai/` atau di dokumen rencana terkait.
+5. Bila menyentuh navigasi, halaman tim, atau hak tombol: `npm run test:browser` setelah build. Screenshot di `tmp/browser-foundation/`.

@@ -56,7 +56,6 @@ import { ProgramHistoryTab } from './ProgramHistoryTab';
 import { ProgramMilestonesTab } from './ProgramMilestonesTab';
 import { ProgramProposalSummary } from './ProgramProposalSummary';
 import { ProgramScopedActions } from './ProgramScopedActions';
-import { useRefreshProgramIndicators } from '../../hooks/useProgramRead';
 
 type ProgramDetailTab = 'timeline' | 'milestone' | 'proposal' | 'dokumen' | 'riwayat';
 
@@ -164,8 +163,6 @@ export const ProgramDetailPage: React.FC = () => {
 
   const { notification, notify, dismiss } = useNotification();
   const archiveMutation = useArchiveProgram();
-
-  useRefreshProgramIndicators();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const activeTab: ProgramDetailTab = requestedTab === 'proposal' || requestedTab === 'proposals' ? 'proposal'

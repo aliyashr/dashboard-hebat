@@ -32,14 +32,12 @@ Buka http://localhost:5000. Untuk pengembangan UI: `npm start` di satu terminal 
 
 | Akun | Kata sandi | Akses |
 |---|---|---|
-| `updater@gmail.com` | `updater123` | Semua permission program, semua direktorat |
-| `supervisor@gmail.com` | `supervisor123` | Pimpinan Ditjen: lihat semua program, semua tim, Knowledge, Monitoring |
-| `pimpinan-dppm@gmail.com` | `pimpinandppm123` | Pimpinan DPPM: lihat program DPPM dan semua tim di bawah DPPM |
-| `pimpinan-setditjen@gmail.com` | `pimpinansetditjen123` | Pimpinan Sekretariat: lihat tim di bawah Sekretariat, tanpa program |
-| `dppm@gmail.com` · `dhk@gmail.com` · `dbtpp@gmail.com` | `dppm12345678` · `dhk123456789` · `dbtpp1234567` | Operator satu direktorat; koordinator/anggota tim demo |
-| `admin@gmail.com` | `admin12345678` | Admin sistem: akses penuh (lihat dan ubah semuanya, termasuk Pengaturan) |
+| `admin@gmail.com` · `supervisor@gmail.com` | `admin12345678` · `supervisor123` | Admin: akses penuh, termasuk Monitoring dan Pengaturan |
+| `updater@gmail.com` · `pimpinan-setditjen@gmail.com` | `updater123` · `pimpinansetditjen123` | Setditjen: mengubah semua program, melihat ruang kerja ketiga direktorat |
+| `dppm@gmail.com` · `pimpinan-dppm@gmail.com` | `dppm12345678` · `pimpinandppm123` | DPPM: ruang kerja DPPM, mengubah program DPPM, melihat program lain |
+| `dhk@gmail.com` · `dbtpp@gmail.com` | `dhk123456789` · `dbtpp1234567` | DHK / DBTPP: sama seperti DPPM untuk direktoratnya |
 
-Akses tidak lagi ditentukan oleh "role". Akses berasal dari **admin sistem**, **peran di unit** (Pimpinan, Koordinator, Anggota), dan **izin program** per direktorat (DPPM, DHK, DBTPP), yang diatur di menu Pengaturan. Penjelasan lengkap: [docs/risbang-workspace/hak-akses.md](docs/risbang-workspace/hak-akses.md).
+Akses berasal dari **admin** atau **unit utama** pengguna (DPPM, DHK, DBTPP, Setditjen) dan **peran di tim** (Koordinator, Anggota), diatur di menu Pengaturan. Semua pekerjaan dilakukan lewat to-do yang melekat ke milestone di Ruang Kerja; setiap tahap program otomatis menjadi milestone. Penjelasan lengkap: [docs/risbang-workspace/hak-akses.md](docs/risbang-workspace/hak-akses.md).
 
 ## Skrip
 
@@ -47,12 +45,13 @@ Akses tidak lagi ditentukan oleh "role". Akses berasal dari **admin sistem**, **
 |---|---|
 | `npm start` / `npm run build` | Jalankan server (build frontend bila perlu) / paksa build ulang frontend |
 | `npm run dev:frontend` | Vite dev server dengan hot reload |
-| `npm run db:migrate` · `db:seed` · `db:seed:org` | Terapkan migration · seed lengkap · hanya struktur organisasi, permission, dan akun Administrator (idempoten) |
-| `npm test` | Unit test Jest (akses, kesetaraan middleware, service, Beranda, Ruang Kerja, antrean, organisasi) |
+| `npm run db:migrate` · `db:seed` · `db:seed:org` | Terapkan migration · seed lengkap · struktur organisasi, akun admin, keanggotaan demo, milestone program (idempoten) |
+| `npm test` | Unit test Jest (model akses, aturan milestone, service, Ruang Kerja, Beranda, organisasi) |
 | `npm run test:api` · `test:flow` | Smoke test semua route · alur admin dan dashboard (DB nyata) |
-| `npm run test:access` | Endpoint lama dibandingkan dengan server acuan Git `7cd9ba7` (wajib SAMA) |
-| `npm run test:regression` | Skenario mutasi aturan bisnis (tahapan, fase, NCE, dokumen, Excel, pencairan, arsip) dibandingkan dengan acuan Git (wajib SAMA) |
-| `npm run test:leak` | Audit kebocoran akses semua endpoint baru dengan akun yang tidak berhak |
+| `npm run test:access` | Matriks akses model baru per jenis akun |
+| `npm run test:regression` | Skenario mutasi aturan bisnis (tahapan, fase, NCE, dokumen, Excel, pencairan, arsip) dibandingkan dengan acuan Git `7cd9ba7` (wajib SAMA) |
+| `npm run test:leak` | Audit kebocoran akses semua endpoint baru dan yang berubah |
+| `npm run test:milestone` | Engine milestone: pembentukan otomatis, progres, sinkron tahap, assign, akses |
 | `npm run test:browser` | Uji browser headless (Chrome/Edge lokal; `BROWSER_PATH` opsional) |
 | `npm run test:ai` | Pengaman Text-to-SQL ASRI (Python) |
 

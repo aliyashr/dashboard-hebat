@@ -15,7 +15,6 @@ import { AdminNotification, ProgramActionsPanel, ProgramCreateDialog, useNotific
 import { ProgramsPage } from './ProgramsPage';
 import { ProposalsPage } from '../proposals/ProposalsPage';
 import type { ProgramScopeKey } from '../../types/access';
-import { useRefreshProgramIndicators } from './hooks/useProgramRead';
 
 const TITLE = (
   <>
@@ -38,7 +37,6 @@ const ACTIONS: {
 ];
 
 export const ProgramProposalPage: React.FC = () => {
-  useRefreshProgramIndicators();
   const [searchParams, setSearchParams] = useSearchParams();
   const { access, can } = useAccess();
   const tab = searchParams.get('tab') === 'proposal' ? 'proposal' : 'program';
@@ -50,8 +48,6 @@ export const ProgramProposalPage: React.FC = () => {
 
   const { notification, notify, dismiss } = useNotification();
   const shownActions = availableActions.filter((a) => a.button === 'always' || (a.button === 'proposal' && tab === 'proposal') || a.id === openAction);
-  // Tautan lama "Update tahapan program": antrean Update Program adalah tempat utamanya.
-  const queueDirektorat = (access?.program_queue_direktorats ?? []).find((d) => can('stage_update', d));
   // "Tambah program" dibuka sebagai pop-up; aksi lain tetap di panel bawah judul.
   const creating = openAction === 'create-program';
   const panelAction = creating ? undefined : openAction;
@@ -126,10 +122,6 @@ export const ProgramProposalPage: React.FC = () => {
       <ProgramActionsPanel key={panelAction} initialTab={panelAction} tabs={[panelAction!]} />
     </section>
   ) : null;
-
-  if (openAction === 'update-program' && queueDirektorat) {
-    return <Navigate to={`/ruang-kerja/program/${queueDirektorat}?period=all`} replace />;
-  }
 
   return (
     <PageChromeProvider

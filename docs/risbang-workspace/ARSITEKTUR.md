@@ -3,6 +3,8 @@
 Status: **disetujui; fondasi Tahap 0 diimplementasikan**. Hasil verifikasi dan batas cakupan dicatat di `selesai/tahap-0.md`.
 Tanggal audit: 16 November 2026. Basis kode: branch `workspace-dev` (commit `7cd9ba7`) **ditambah perubahan lokal yang belum di-commit** (lihat 1.1).
 
+> **Perubahan 20 November 2026 (redesign milestone, BERLAKU):** semua pekerjaan, termasuk update program, dilakukan lewat to-do yang melekat ke milestone di Ruang Kerja. Model akses diganti (admin + unit utama + peran di tim, tanpa izin per pengguna dan tanpa PIMPINAN). Ruang Update Program, Monitoring berjenjang, dan Rencana Kerja Program dihapus. **Bagian 10 adalah kontrak yang berlaku.** Bagian 4 (model akses), 5.2 (sebagian), 5.3, 5.4, 5.6, 5.7, 5.9, dan 6 di bawah ini hanya catatan sejarah bila bertentangan dengan bagian 10. Rencana, keputusan pemilik, dan catatan implementasi: `redesign-milestone.md`.
+
 > **Perubahan 17 November 2026 (rencana kerja program, disetujui pemilik Tahap 0):** keputusan 6 direvisi. Tugas Kerja Tim tetap tidak ditautkan ke program, tetapi kini ada hierarki terpisah **Program -> Milestone -> Sub-milestone -> Tugas** (bagian 5.9, migration `20261117090000_program_plan_hierarchy`, murni aditif). Ringkasan: `selesai/rencana-kerja-program.md`.
 
 Dokumen ini adalah kontrak kerja untuk semua jalur (Tahap 0, A sampai F). Bagian yang bertanda **[KONTRAK]** tidak boleh diubah sepihak oleh satu jalur.
@@ -1130,3 +1132,57 @@ Penambahan `queryKeys` dilakukan di file `hooks/queries/<domain>.ts` milik masin
 18. **Login.** Tetap email dan kata sandi (rancangan ini mengasumsikan ya, SSO tidak dirancang)?
 19. **Wireframe.** Rancangan bagian 16 menyebut `wf-2b-todo/milestone/kalender/tautan.png`, tetapi yang ada hanya `wf-2b-ruang-kerja-tim.png.png`. Tab Milestone, Kalender, dan Tautan dirancang dari teks saja. Apakah ada wireframe tambahan? File `prompt-claude-code-risbang-workspace.md` yang dirujuk juga tidak ada di repo.
 20. **Tugas tanpa tenggat** boleh (hanya tampil di filter "Semua"), atau tenggat wajib diisi?
+
+
+---
+
+## 10. Redesign milestone (berlaku sejak 20 November 2026) [KONTRAK]
+
+Rincian, alasan, dan keputusan pemilik: `redesign-milestone.md`. Bahasa sederhana: `hak-akses.md`.
+
+### 10.1 Model akses (`buildAccessContext`, satu tempat)
+
+| Field `req.access` | Isi |
+|---|---|
+| `isSystemAdmin` | Admin (pimpinan Ditjen): akses penuh |
+| `mainUnit` | Unit utama pengguna non-admin (DIREKTORAT DPPM/DHK/DBTPP atau SEKRETARIAT), diturunkan dari tim-timnya. Lebih dari satu = null (fail-closed) |
+| `programViewScope` | `ALL` untuk semua pengguna aktif |
+| `programWriteScope` | Admin dan Setditjen `ALL`; direktorat = `[kode]`; tanpa unit = `[]` |
+| `perm.*` | Nama permission lama sebagai nama aksi; nilai = `programWriteScope`; `KNOWLEDGE_VIEW` = true |
+| `visibleUnitIds` | Unit utama sendiri + turunannya; Setditjen juga ketiga direktorat; admin semua |
+| `memberUnitIds` / `editableUnitIds` | Tim tempat ia anggota / koordinator (admin: semua) |
+| `menu` | Monitoring dan Pengaturan hanya admin; menu lain semua pengguna |
+
+Tidak terlihat = 404; terlihat tetapi tidak boleh diubah = 403. `UserPermission` tidak dibaca (tabel dibiarkan). Peran PIMPINAN diabaikan.
+
+### 10.2 Schema
+
+- `Milestone`: `kind` (`TAHAP_PROGRAM` | `TAHAP_PROPOSAL` | `CUSTOM`), `unitId?`, `programId?`, `stageScheduleId?` (unik), `proposalStageMasterId?`, `targetDate?`, `createdById?`. CHECK per jenis di migration.
+- `WorkTask`: `milestoneId` wajib (cascade), `unitId?` (null = belum ada tim), `picUserId?` (wajib bila ada tim), `dueDate?` wajib kecuali `followsStage`, `createdById?` (null = sistem).
+- Migration: `20261120090000_milestone_redesign` (dengan backfill), `20261120100000_work_task_milestone_cascade`, `20261120110000_drop_program_plan`.
+
+### 10.3 Aturan engine (`modules/milestone`)
+
+- Program dibuat: milestone untuk setiap tahap (termasuk custom) + enam tahap proposal + satu to-do otomatis per tahap (kecuali tahap "Selesai"), di transaksi `createProgram`. Tahap custom ditambah/dihapus dan program diarsipkan ikut menyesuaikan.
+- Progres: rata-rata to-do aktif (0/50/100); `TAHAP_PROPOSAL` dari persentase proposal aktif yang mencapai tahap itu. Terlambat = lewat deadline, progres < 100, tahap belum selesai.
+- To-do pertama BERJALAN/SELESAI mengisi `actualStart` tahap; progres 100 memberi tawaran konfirmasi; konfirmasi memanggil `updateProgramSchedule({ actualEnd })`. Revisi deadline tahap lewat `updateProgramSchedule({ plannedEnd, reason })` (NCE wajib). Upload proposal pertama memulai tahap Pelaksanaan Program bila kosong.
+- Tim yang sah untuk to-do milestone program direktorat D: tim di D atau tim Setditjen. CUSTOM: hanya tim pemilik.
+
+### 10.4 Endpoint
+
+| Endpoint | Akses |
+|---|---|
+| `GET /api/workspace/main-units`, `/main-units/:id/teams`, `/units/:id/board` | Unit/tim terlihat |
+| `GET /api/workspace/units/:id/pic-options` (id + nama) | Tim terlihat |
+| `GET /api/workspace/units/:id/members` | Admin |
+| `GET`, `PATCH`, `DELETE /api/workspace/milestones/:id` | Terlihat; ubah CUSTOM = koordinator; deadline TAHAP_PROGRAM = cakupan ubah program |
+| `POST /api/workspace/milestones/:id/tasks`, `POST /api/workspace/tasks/:id/assign`, `POST /api/workspace/milestones/:id/complete-stage` | Sesuai 10.3 |
+| `GET /api/programs/:id/milestones` | Semua pembaca program |
+| `GET /api/home?unit_id=` | Login; `unit_id` khusus admin |
+| `GET /api/monitoring/overdue-milestones`, `/activity` | Admin |
+
+Dihapus: `/api/program-queue/*`, `/api/program-plan/*`, endpoint Monitoring dan Beranda lama, `/api/org/permissions`, `PUT /api/org/users/:id/permissions`.
+
+### 10.5 Route frontend
+
+`/` Beranda · `/ruang-kerja` unit utama · `/ruang-kerja/unit/:id` daftar tim · `/ruang-kerja/tim/:id` halaman tim (satu halaman tanpa tab) · `/program`, `/program/:id` (tab Milestone) · `/knowledge` · `/monitoring` dan `/pengaturan` (admin). Route lama `/ruang-kerja/tugas-saya` dan `/ruang-kerja/program/:direktorat` dialihkan.

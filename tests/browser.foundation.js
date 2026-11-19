@@ -1,5 +1,7 @@
-/* Uji browser Chrome/Edge headless melalui CDP bawaan, tanpa dependensi npm baru.
- * Jalankan sesudah build: npm run test:browser
+/*
+ * Uji browser alur utama model baru (redesign-milestone.md): menu per jenis akun, Ruang Kerja bertingkat,
+ * halaman tim tanpa tab, hak lihat/ubah di Program dan Ruang Kerja, tampilan mobile.
+ *   npm run test:browser   (setelah build; Chrome/Edge lokal, BROWSER_PATH opsional)
  * BROWSER_PATH opsional. Screenshot di tmp/browser-foundation/ (tidak di-commit).
  */
 require('dotenv').config({ quiet: true });
@@ -138,144 +140,68 @@ async function main() {
       await cdp.waitFor(`location.pathname === ${JSON.stringify(destination)} && !!document.querySelector('[data-app-nav]')`, `login ${email}`);
     };
     const programs = await prisma.program.findMany({ where: { archivedAt: null }, select: { id: true, direktorat: true } });
-    const dppm = programs.find((program) => program.direktorat === 'DPPM');
-    assert.ok(dppm, 'Program DPPM diperlukan untuk pengujian browser.');
+    const dppmProgram = programs.find((program) => program.direktorat === 'DPPM');
+    assert.ok(dppmProgram, 'Program DPPM diperlukan untuk pengujian browser.');
+    const unitId = async (code) => (await prisma.orgUnit.findUnique({ where: { code }, select: { id: true } })).id;
+    const dppmTeam = await unitId('dppm-tim-riset');
+    const dppmMain = await unitId('dppm');
+    const text = (value) => `document.body.textContent.includes(${JSON.stringify(value)})`;
 
-    await login('updater@gmail.com', 'updater123');
-    await cdp.waitFor(hasLink('/knowledge'), 'menu knowledge updater'); // Beranda tampil sebelum /api/me/access selesai
-    assert.equal(await cdp.evaluate(hasLink('/pengaturan')), false);
-    for (const [old, tab] of [['/programs', 'program'], ['/proposals', 'proposal']]) {
-      await goto(old);
-      await cdp.waitFor(`location.pathname === '/program' && new URLSearchParams(location.search).get('tab') === '${tab}'`);
-    }
-    // Panel Admin lama dihapus (Tahap 3): /admin tidak lagi punya route, jatuh ke Beranda.
-    await goto('/admin');
-    await cdp.waitFor(`location.pathname === '/' && document.body.textContent.includes('Lihat semua tugas')`);
-    await goto('/program?tab=program&aksi=create-program');
-    // Tambah program dibuka sebagai pop-up (dialog), bukan tab panel.
-    await cdp.waitFor(`location.pathname === '/program' && !!document.querySelector('[role=dialog][aria-labelledby=create-program-title]')`);
-    await cdp.screenshot('updater-program-actions');
-    await goto('/program?aksi=upload-proposals');
-    await cdp.waitFor(`!!(${select('input[type="file"][accept=".xlsx,.xls"]')})`);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet([
-      { nama_perguruan_tinggi: 'Universitas Browser', judul_riset: 'Pratinjau Proposal Browser', nama_peneliti: 'Peneliti Browser', dana_disetujui: 'Rp 1.000.000' },
-      { nama_perguruan_tinggi: '', judul_riset: 'Baris tidak valid', nama_peneliti: 'Peneliti Browser' },
-    ]), 'Proposal');
-    const excelPath = path.join(output, 'preview.xlsx');
-    XLSX.writeFile(workbook, excelPath);
-    const document = await cdp.send('DOM.getDocument');
-    const input = await cdp.send('DOM.querySelector', { nodeId: document.root.nodeId, selector: 'input[type="file"][accept=".xlsx,.xls"]' });
-    await cdp.send('DOM.setFileInputFiles', { nodeId: input.nodeId, files: [excelPath] });
-    await cdp.waitFor('document.body.textContent.includes("Pratinjau Proposal Browser") && document.body.textContent.includes("Baris 3:")');
-    await cdp.screenshot('excel-preview');
-    checks.push('Upload Excel: pratinjau baris valid dan validasi baris tidak lengkap (tanpa impor data)');
-    await goto(`/programs/${dppm.id}`);
-    await cdp.waitFor(`location.pathname === '/program/${dppm.id}' && !!(${button('Edit Detail')})`);
-    await cdp.click(button('Edit Detail'));
-    await cdp.waitFor('!!document.querySelector("#ep-name")');
-    assert.ok(await cdp.evaluate('document.body.textContent.includes("Update Progres Setiap Tahapan")'));
-    await cdp.click('document.querySelector("[role=dialog] button[aria-label=Tutup]")');
-    await cdp.click(select('button[aria-label="Buka ASRI - Asisten Riset Indonesia"]'));
-    await cdp.waitFor('!!document.querySelector("textarea[placeholder*=ASRI]") || !!document.querySelector("input[placeholder*=ASRI]")');
-    await cdp.screenshot('program-detail-asri');
-    await cdp.click(select('button[title="Tutup ASRI"]'));
-    await goto('/knowledge');
-    await cdp.waitFor('!!document.querySelector("main") && document.body.textContent.includes("Research Knowledge")');
-    checks.push('UPDATER: login UI, navigasi header, redirect lama, modal edit, knowledge, panel ASRI');
-
-    await login('supervisor@gmail.com', 'supervisor123');
-    await goto(`/program/${dppm.id}`);
-    await cdp.waitFor(`!!(${select('nav[aria-label="Program tabs"]')})`);
-    assert.equal(await cdp.evaluate(`!!(${button('Edit Detail')})`), false);
-    assert.equal(await cdp.evaluate(`!!(${button('Hapus')})`), false);
-    checks.push('SUPERVISOR: tombol mutasi tersembunyi');
-
-    for (const [email, password, direktorat] of [
-      ['dppm@gmail.com', 'dppm12345678', 'DPPM'], ['dhk@gmail.com', 'dhk123456789', 'DHK'], ['dbtpp@gmail.com', 'dbtpp1234567', 'DBTPP'],
-    ]) {
-      await login(email, password);
-      assert.equal(await cdp.evaluate(hasLink('/knowledge')), false);
-      assert.equal(await cdp.evaluate(`!!(${button('Upload proposal (Excel)')})`), false);
-      await goto(`/ruang-kerja/program/${direktorat}`);
-      await cdp.waitFor(`!!document.querySelector('main') && document.body.textContent.includes('Update Program ${direktorat}')`);
-      checks.push(`${direktorat}: login dan menu sesuai akses`);
-    }
-
-    // Model akses baru: admin sistem (Administrator) = akses penuh, semua menu terbuka.
+    // Admin: semua menu, Monitoring dan Pengaturan khusus admin.
     await login('admin@gmail.com', 'admin12345678');
-    await cdp.waitFor(hasLink('/pengaturan'), 'menu pengaturan Administrator');
-    for (const link of ['/program', '/monitoring', '/knowledge']) await cdp.waitFor(hasLink(link), `menu ${link} Administrator`);
-    await goto('/program');
-    await cdp.waitFor(`location.pathname === '/program' && document.body.textContent.includes('Tambah program')`, 'Administrator membuka Program dengan tombol aksi');
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-    await cdp.click(select('button[aria-label="Buka menu"]'));
-    await cdp.waitFor(hasLink('/profil'));
-    await cdp.screenshot('pm-mobile-menu');
-    checks.push('Administrator (admin penuh): semua menu, Program & Proposal dengan aksi, menu mobile');
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+    for (const link of ['/ruang-kerja', '/program', '/knowledge', '/monitoring', '/pengaturan']) await cdp.waitFor(hasLink(link), `menu ${link} admin`);
+    await cdp.waitFor(text('Ringkasan admin'), 'Beranda admin dengan filter unit');
+    await goto('/monitoring');
+    await cdp.waitFor(`${text('Milestone lewat deadline')} && ${text('Log aktivitas')}`, 'Monitoring admin');
+    await cdp.screenshot('admin-monitoring');
+    await goto('/pengaturan');
+    await cdp.waitFor(`${text('Struktur & Keanggotaan')} && !Array.from(document.querySelectorAll('button')).some((b) => b.textContent.trim() === 'Izin')`, 'Pengaturan tanpa tab Izin');
+    checks.push('Admin: semua menu, Beranda ringkasan unit, Monitoring, Pengaturan tanpa tab Izin');
 
-    for (const [key, permission] of [['manager', 'PROGRAM_MANAGE'], ['reader', 'PROGRAM_VIEW']]) {
-      const email = `foundation-browser-${key}-${Date.now()}@example.test`;
-      const password = `Foundation-${Date.now()}`;
-      const user = await prisma.user.create({ data: { name: `Browser ${key}`, email,
-        passwordHash: await bcrypt.hash(password, 10), role: null,
-        permissions: { create: { permission, scopeDirektorat: 'DPPM' } },
-      } });
-      users.push(user.id);
-      await login(email, password);
-      await goto(`/program/${dppm.id}`);
-      await cdp.waitFor(`!!(${select('nav[aria-label="Program tabs"]')})`);
-      assert.equal(await cdp.evaluate(`!!(${button('Edit Detail')})`), key === 'manager');
-      if (key === 'manager') {
-        await cdp.click(button('Edit Detail'));
-        await cdp.waitFor('!!document.querySelector("#ep-name")');
-        assert.equal(await cdp.evaluate('document.body.textContent.includes("Update Progres Setiap Tahapan")'), false);
-        const directories = await cdp.evaluate('Array.from(document.querySelectorAll("[role=dialog] select option")).map(el=>el.value)');
-        assert.ok(!directories.includes('DHK') && !directories.includes('DBTPP'));
-        await cdp.screenshot('permission-only-manager');
-      }
-      checks.push(`role null / ${permission} DPPM: aksi sesuai permission, tanpa akses tahap tambahan`);
-    }
-    for (const [key, permissions] of [
-      ['mixed', [{ permission: 'PENCAIRAN_UPDATE', scopeDirektorat: 'DPPM' }, { permission: 'PROPOSAL_STAGE_UPDATE', scopeDirektorat: 'DHK' }]],
-      ['archive', [{ permission: 'PROPOSAL_UPLOAD', scopeDirektorat: 'DPPM' }]],
-    ]) {
-      const email = `foundation-browser-${key}-${Date.now()}@example.test`;
-      const password = `Foundation-${Date.now()}`;
-      const user = await prisma.user.create({ data: { name: `Browser ${key}`, email,
-        passwordHash: await bcrypt.hash(password, 10), role: null,
-        permissions: { create: permissions },
-      } });
-      users.push(user.id);
-      await login(email, password);
-      await goto('/program?aksi=update-proposals');
-      await cdp.click(`${buttons}.find(el => el.textContent.trim().startsWith('Semua Proposal'))`);
-      await cdp.waitFor('!!document.querySelector("tr[data-proposal-id]")');
-      const proposal = await prisma.proposal.findFirst({
-        where: { archivedAt: null, program: { archivedAt: null, direktorat: 'DPPM' } }, select: { id: true },
-      });
-      assert.ok(proposal, 'Proposal DPPM diperlukan untuk tes permission per baris.');
-      const row = `tr[data-proposal-id="${proposal.id}"]`;
-      await cdp.waitFor(`!!(${select(row)})`);
-      assert.equal(await cdp.evaluate(`!!(${select(`${row} select[aria-label="Tahap proposal"]`)})`), false);
-      const disbursementControls = await cdp.evaluate(`document.querySelectorAll(${JSON.stringify(`${row} select[aria-label^="Status pencairan"]`)}).length`);
-      assert.equal(disbursementControls, key === 'mixed' ? 2 : 0);
-      if (key === 'mixed') {
-        const other = await prisma.proposal.findFirst({
-          where: { archivedAt: null, program: { archivedAt: null, direktorat: 'DHK' } }, select: { id: true },
-        });
-        assert.ok(other, 'Proposal DHK diperlukan untuk tes permission per baris.');
-        const otherRow = `tr[data-proposal-id="${other.id}"]`;
-        assert.ok(await cdp.evaluate(`!!(${select(`${otherRow} select[aria-label="Tahap proposal"]`)})`));
-        assert.equal(await cdp.evaluate(`document.querySelectorAll(${JSON.stringify(`${otherRow} select[aria-label^="Status pencairan"]`)}).length`), 0);
-        await cdp.click(select(`${row} input[type=checkbox]`));
-        assert.equal(await cdp.evaluate(`!!(${button('Terapkan Massal')})`), false);
-      } else {
-        assert.ok(await cdp.evaluate(`!!(${button('Hapus Proposal')})`));
-      }
-      checks.push(`role null / ${key}: permission tahap, pencairan, arsip, dan aksi massal per direktorat`);
-    }
+    // Pengguna DPPM: tanpa Monitoring/Pengaturan, Ruang Kerja bertingkat, halaman tim satu halaman.
+    await login('dppm@gmail.com', 'dppm12345678');
+    await cdp.waitFor(hasLink('/knowledge'), 'menu knowledge DPPM');
+    assert.equal(await cdp.evaluate(hasLink('/monitoring')), false, 'DPPM tanpa menu Monitoring');
+    assert.equal(await cdp.evaluate(hasLink('/pengaturan')), false, 'DPPM tanpa menu Pengaturan');
+    await goto('/ruang-kerja');
+    await cdp.waitFor(`!!document.querySelector('a[href="/ruang-kerja/unit/${dppmMain}"]')`, 'kartu unit DPPM');
+    await goto(`/ruang-kerja/unit/${dppmMain}`);
+    await cdp.waitFor(`!!document.querySelector('a[href="/ruang-kerja/tim/${dppmTeam}"]')`, 'daftar tim DPPM');
+    await goto(`/ruang-kerja/tim/${dppmTeam}`);
+    await cdp.waitFor(`${text('Milestone program')} && ${text('Milestone tim')} && ${text('To-do belum ada tim')} && ${text('Timeline jadwal')}`, 'halaman tim satu halaman');
+    assert.equal(await cdp.evaluate('document.querySelectorAll("[role=tab]").length'), 0, 'halaman tim tanpa tab');
+    await cdp.waitFor(`${buttons}.some((b) => b.textContent.trim() === 'Milestone')`, 'tombol + Milestone koordinator');
+    await cdp.screenshot('dppm-halaman-tim');
+    await goto(`/program/${dppmProgram.id}?tab=milestone`);
+    await cdp.waitFor(`${text('Tahap program')} && ${text('Tahap proposal')}`, 'tab Milestone di detail program');
+    await cdp.waitFor(`${buttons}.some((b) => b.textContent.includes('Edit Detail'))`, 'DPPM bisa mengubah program DPPM');
+    checks.push('DPPM: tanpa Monitoring/Pengaturan, unit -> tim -> halaman tim tanpa tab, tab Milestone program, tombol ubah program DPPM');
+
+    // Pengguna DHK: melihat program DPPM tanpa tombol ubah, tidak bisa membuka ruang kerja DPPM.
+    await login('dhk@gmail.com', 'dhk123456789');
+    await goto(`/program/${dppmProgram.id}`);
+    await cdp.waitFor(text('Tahapan program'), 'DHK membuka detail program DPPM');
+    assert.equal(await cdp.evaluate(`${buttons}.some((b) => b.textContent.includes('Edit Detail'))`), false, 'DHK tanpa tombol Edit Detail program DPPM');
+    await goto(`/ruang-kerja/tim/${dppmTeam}`);
+    await cdp.waitFor(text('Tim tidak ditemukan'), 'DHK tidak bisa membuka ruang kerja DPPM');
+    checks.push('DHK: melihat program DPPM tanpa tombol ubah, ruang kerja DPPM tidak ditemukan');
+
+    // Pengguna Setditjen: melihat ruang kerja DPPM tanpa tombol ubah.
+    await login('updater@gmail.com', 'updater123');
+    await goto(`/ruang-kerja/tim/${dppmTeam}`);
+    await cdp.waitFor(`${text('Hanya lihat')} && ${text('Milestone program')}`, 'Setditjen melihat tim DPPM');
+    assert.equal(await cdp.evaluate(`${buttons}.some((b) => b.textContent.trim() === 'Milestone')`), false, 'Setditjen tanpa tombol + Milestone');
+    await cdp.screenshot('setditjen-tim-dppm');
+    checks.push('Setditjen: melihat ruang kerja DPPM (Hanya lihat), tanpa tombol ubah');
+
+    // Mobile: tanpa overflow horizontal di halaman tim.
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await goto(`/ruang-kerja/tim/${dppmTeam}`);
+    await cdp.waitFor(text('Milestone program'), 'halaman tim mobile');
+    assert.ok(await cdp.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), 'halaman tim mobile tanpa overflow horizontal');
+    await cdp.screenshot('mobile-halaman-tim');
+    checks.push('Mobile: halaman tim tanpa overflow horizontal');
+
     assert.deepEqual(cdp.errors, [], 'Tidak boleh ada exception JavaScript di browser');
     fs.writeFileSync(path.join(output, 'results.json'), JSON.stringify({ checks, javascript_errors: cdp.errors }, null, 2));
     for (const check of checks) console.log(`PASS ${check}`);

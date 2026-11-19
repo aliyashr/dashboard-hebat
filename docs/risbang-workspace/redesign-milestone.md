@@ -501,3 +501,12 @@ CLAUDE.md bagian 8 butir 2 ("test:access wajib SAMA terhadap 7cd9ba7") diubah me
 - Migration `20261120100000_work_task_milestone_cascade`: FK `work_tasks.milestoneId` menjadi `ON DELETE CASCADE`. Aplikasi tetap memakai soft delete; cascade hanya berlaku saat program dihapus permanen (pembersihan data uji).
 - `test:regression` tetap dibandingkan dengan Git `7cd9ba7`, kini hanya dengan akun UPDATER (pengguna Setditjen) yang haknya sama di kedua model. Hasil: SAMA, 51 langkah. Hak akses akun lain diuji di `test:milestone` dan `tests/access.services.test.js`.
 - Test model lama dihapus: `access.equivalence.test.js`, `helpers/legacyAccess.js`, `home.services.test.js`, `program-queue.test.js`, `monitoring.test.js`. Pengganti Beranda dan Monitoring ditulis di R4 dan R6. `test:access` dan `test:leak` ditulis ulang di R7.
+
+### R3 sampai R7
+
+- R3 (`7f9d6f4`): Ruang Kerja bertingkat dan halaman tim satu halaman. Tahap program yang sudah selesai dilipat agar fokus pada tahap berjalan, terlambat, dan mendatang.
+- R4 (`cec6a47`): Beranda baru (`GET /api/home`).
+- R5 (`13574e2`): tab Milestone di detail program, tombol cepat proposal/pencairan memakai `ProposalProgressForm` dengan prop aditif `stageFilter`.
+- R6 (`f8f5376`): Monitoring admin dan Pengaturan tanpa izin per pengguna.
+- R7: modul `program-queue` dan `program-plan` dihapus (migration `20261120110000_drop_program_plan`), field kompatibilitas akses dihapus, kolom "Update Jatuh Tempo" di tabel program dihapus, `test:access` dan `test:leak` ditulis ulang, tes browser diganti, dokumen diperbarui.
+- ASRI tidak diubah. Tabel milestone dan to-do tidak ada di allowlist Text-to-SQL sehingga tetap terblokir.

@@ -2,14 +2,12 @@ import React from 'react';
 import { TableStateRow } from '../../../components/ui/TableStateRow';
 import type { ProgramListItem } from '../../../types/api';
 import { ProgramTableRow } from './ProgramTableRow';
-import type { ProgramQueueCountsByProgram } from '../../../types/programQueue';
 
 const COLUMNS: { label: string; className?: string }[] = [
   { label: 'Program', className: 'min-w-[300px] pl-5' },
   { label: 'Tahap Aktif', className: 'min-w-[200px]' },
   { label: 'Fase' },
   { label: 'Serapan' },
-  { label: 'Update Jatuh Tempo', className: 'min-w-[170px]' },
   { label: 'Aksi', className: 'text-center' },
 ];
 
@@ -20,8 +18,7 @@ export const ProgramTable: React.FC<{
   onRetry: () => void;
   onOpen: (program: ProgramListItem) => void;
   onPreview?: (program: ProgramListItem) => void;
-  queueCounts?: ProgramQueueCountsByProgram | null;
-}> = ({ programs, isLoading, error, onRetry, onOpen, onPreview, queueCounts }) => {
+}> = ({ programs, isLoading, error, onRetry, onOpen, onPreview }) => {
   const visiblePrograms = programs;
   const stateRow = (
     <TableStateRow
@@ -62,7 +59,6 @@ export const ProgramTable: React.FC<{
                     index={index}
                     onOpen={onOpen}
                     onPreview={onPreview}
-                    queueCounts={queueCounts?.[prog.id]}
                   />
                 ))
               : stateRow}

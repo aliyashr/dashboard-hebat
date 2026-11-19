@@ -18,8 +18,6 @@ const PROGRAM_PERMISSIONS = [
 ];
 /** Permission yang memberi hak UBAH data program (semuanya juga memberi hak lihat). */
 const PROGRAM_WRITE_PERMISSIONS = PROGRAM_PERMISSIONS.filter((p) => p !== 'PROGRAM_VIEW');
-/** Permission yang membuat ruang Update Program sebuah direktorat tampil (5.4). */
-const QUEUE_PERMISSIONS = ['PROGRAM_STAGE_UPDATE', 'PROPOSAL_STAGE_UPDATE', 'PENCAIRAN_UPDATE'];
 const ALL_PERMISSIONS = [...PROGRAM_PERMISSIONS, 'KNOWLEDGE_VIEW'];
 /** Tipe unit yang boleh punya peran PIMPINAN. Tim, Subbagian, Subdirektorat memakai KOORDINATOR. */
 const PIMPINAN_UNIT_TYPES = ['DITJEN', 'DIREKTORAT', 'SEKRETARIAT', 'BAGIAN'];
@@ -190,19 +188,12 @@ function buildAccessContext({ user, memberships = [], units = [] }) {
     perm,
     programViewScope,
     programWriteScope,
-    /** Kompatibilitas modul rencana kerja program (dihapus di R7). */
-    programContributeScope: programWriteScope,
     direktoratUnitIds,
     secretariatIds,
     memberships: usableMemberships,
     visibleUnitIds,
     editableUnitIds,
     memberUnitIds,
-    /** Kompatibilitas modul monitoring/update program lama (diganti di R6/R7). */
-    monitoring: isSystemAdmin
-      ? { level: 'DITJEN', rootUnitIds: units.filter((u) => u.type === 'DITJEN' || !u.parentId).map((u) => u.id) }
-      : { level: null, rootUnitIds: [] },
-    programQueueDirektorats: programWriteScope === ALL ? [...DIREKTORATS] : programWriteScope,
     menu: {
       beranda: true,
       ruang_kerja: true,
@@ -290,8 +281,6 @@ function toAccessResponse(ctx) {
       main_unit_id: m.mainUnitId,
       path: m.path.map((p) => ({ id: p.id, name: p.name })),
     })),
-    program_queue_direktorats: ctx.programQueueDirektorats,
-    monitoring: { level: ctx.monitoring.level, root_unit_ids: ctx.monitoring.rootUnitIds },
     menu: ctx.menu,
   };
 }
@@ -319,7 +308,6 @@ module.exports = {
   DIREKTORATS,
   PROGRAM_PERMISSIONS,
   PROGRAM_WRITE_PERMISSIONS,
-  QUEUE_PERMISSIONS,
   ALL_PERMISSIONS,
   PIMPINAN_UNIT_TYPES,
   MAIN_UNIT_TYPES,

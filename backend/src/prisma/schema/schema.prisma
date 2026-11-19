@@ -3,7 +3,6 @@
 //   schema.prisma     generator, datasource, dan model Dashboard Program yang sudah ada
 //   org.prisma        struktur organisasi, keanggotaan, permission, activity log, app setting
 //   workspace.prisma  Kerja Tim: tugas, milestone, tautan
-//   program-plan.prisma Rencana kerja program: milestone, sub-milestone, tugas, dokumen tugas
 // Lihat docs/risbang-workspace/ARSITEKTUR.md bagian 3. Jalur paralel DILARANG
 // menambah migration; perubahan schema hanya lewat koordinasi Tahap 0.
 // =============================================================================
@@ -56,17 +55,6 @@ model User {
   linksCreated       WorkLink[]          @relation("LinkCreatedBy")
   linksArchived      WorkLink[]          @relation("LinkArchivedBy")
 
-  // --- Rencana kerja program (program-plan.prisma) ---
-  planMilestonesCreated     ProgramMilestone[]    @relation("ProgramMilestoneCreatedBy")
-  planMilestonesArchived    ProgramMilestone[]    @relation("ProgramMilestoneArchivedBy")
-  planSubMilestonesCreated  ProgramSubMilestone[] @relation("ProgramSubMilestoneCreatedBy")
-  planSubMilestonesArchived ProgramSubMilestone[] @relation("ProgramSubMilestoneArchivedBy")
-  planTasksPic              ProgramTask[]         @relation("ProgramTaskPic")
-  planTasksCreated          ProgramTask[]         @relation("ProgramTaskCreatedBy")
-  planTasksUpdated          ProgramTask[]         @relation("ProgramTaskUpdatedBy")
-  planTasksArchived         ProgramTask[]         @relation("ProgramTaskArchivedBy")
-  planDocumentsUploaded     ProgramTaskDocument[] @relation("ProgramTaskDocumentUploadedBy")
-  planDocumentsArchived     ProgramTaskDocument[] @relation("ProgramTaskDocumentArchivedBy")
 
   @@map("users")
 }
@@ -169,8 +157,6 @@ model Program {
   archivedBy            User?                  @relation("ProgramArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
   currentStage          StageMaster?           @relation("CurrentProgramStage", fields: [currentStageId], references: [id])
   proposals             Proposal[]
-  /// Rencana kerja program (program-plan.prisma).
-  planMilestones        ProgramMilestone[]
   /// Milestone tahap program dan tahap proposal (workspace.prisma).
   milestones            Milestone[]
 

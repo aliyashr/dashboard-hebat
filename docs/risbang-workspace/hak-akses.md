@@ -1,125 +1,91 @@
 # Hak akses Risbang Workspace
 
-Dokumen ini menjelaskan siapa bisa melihat dan mengubah apa. Bahasanya sengaja sederhana. Rincian teknis ada di `ARSITEKTUR.md` bagian 4.
+Dokumen ini menjelaskan siapa bisa melihat dan mengubah apa. Bahasanya sengaja sederhana. Rincian teknis ada di `redesign-milestone.md` bagian 4 dan `ARSITEKTUR.md` bagian 10.
 
-Akses seseorang dirakit dari tiga hal yang bisa digabung:
+Berlaku sejak 20 November 2026.
 
-1. **Admin sistem** (ya atau tidak)
-2. **Peran di unit** (Pimpinan, Koordinator, Anggota)
-3. **Izin program per direktorat** (DPPM, DHK, DBTPP, atau semua)
+## 1. Gambaran singkat
 
-Semua diatur admin di menu **Pengaturan**. Ringkasan singkatnya juga tampil di Pengaturan, di tab Struktur dan tab Izin.
+Hak akses seseorang ditentukan oleh dua hal:
 
-## 1. Admin sistem: akses penuh
+1. **Admin atau bukan.** Admin dipegang pimpinan Ditjen dan bisa melakukan semuanya.
+2. **Unit utama dan peran di tim.** Pengguna lain berada di satu unit utama (DPPM, DHK, DBTPP, atau Setditjen) lewat satu atau lebih tim di bawahnya. Di tiap tim ia menjadi Koordinator atau Anggota.
 
-Admin sistem bisa melihat **dan** mengubah semuanya:
+Tidak ada lagi izin program per orang. Hak mengubah program mengikuti unit utama.
 
-- semua unit dan semua ruang kerja tim (To-do, Milestone, Tautan);
-- semua program dan proposal beserta semua aksinya (tambah, edit, tahapan, upload Excel, tahap proposal, pencairan, arsip);
-- ruang Update Program untuk ketiga direktorat;
-- Research Knowledge dan Monitoring untuk semua cakupan;
-- Pengaturan: pengguna, struktur organisasi, izin, audit log, dan setelan aplikasi.
+Semua pengaturan unit, tim, akun, dan keanggotaan dilakukan admin di menu **Pengaturan**.
 
-Admin bisa menambah, mengubah, memindah, dan menonaktifkan unit kerja (direktorat, sekretariat, bagian, subbagian, tim) dari Pengaturan tanpa mengubah kode. Pengecualiannya: tiga direktorat pemilik program (DPPM, DHK, DBTPP) tidak bisa dipindah atau dinonaktifkan, supaya program selalu punya pemilik.
+## 2. Menu
 
-Semua perubahan yang dibuat admin tetap tercatat di audit log.
-
-Satu catatan: admin tidak otomatis menjadi anggota tim. Karena itu admin tidak muncul sebagai pilihan PIC tugas, kecuali ia memang ditambahkan sebagai anggota tim itu.
-
-## 2. Peran di unit
-
-### Pimpinan
-
-Peran Pimpinan **hanya** bisa diberikan di unit bertipe Ditjen, Direktorat, Sekretariat, atau Bagian. Untuk Tim, Subbagian, dan Subdirektorat, pakai Koordinator. Aturan ini dicek di sistem; Pengaturan tidak menawarkan pilihan Pimpinan untuk unit lain.
-
-Apa yang dilihat Pimpinan tergantung posisi unitnya:
-
-| Posisi | Unit dan ruang kerja tim | Program dan proposal | Lainnya |
+| Menu | Admin | Pengguna DPPM, DHK, DBTPP | Pengguna Setditjen |
 |---|---|---|---|
-| Pimpinan Ditjen | Semua unit dan semua tim | Semua program ketiga direktorat | Research Knowledge, Monitoring semua cakupan |
-| Pimpinan Direktorat (mis. DPPM) | Direktoratnya dan semua unit atau tim di bawahnya | Hanya program direktorat itu | Monitoring untuk unitnya |
-| Pimpinan Bagian di bawah sebuah direktorat | Bagiannya dan semua unit di bawahnya | Hanya program direktorat induknya | Monitoring untuk unitnya |
-| Pimpinan Sekretariat, atau Bagian di bawah Sekretariat | Unitnya dan semua unit di bawahnya | **Tidak ada**, karena Sekretariat tidak memegang program | Monitoring untuk unitnya |
+| Beranda | Ya | Ya | Ya |
+| Ruang Kerja | Ya | Ya | Ya |
+| Program | Ya | Ya | Ya |
+| Research Knowledge | Ya | Ya | Ya |
+| Monitoring | Ya | Tidak | Tidak |
+| Pengaturan | Ya | Tidak | Tidak |
 
-- "Di bawahnya" berarti semua turunan dalam pohon organisasi, berapa pun dalamnya.
-- Pimpinan **hanya melihat**. Untuk mengubah program, ia perlu izin program. Untuk mengubah isi tim, ia perlu menjadi Koordinator tim itu.
-- Akses Pimpinan dihitung dari posisinya, bukan disimpan sebagai izin. Kalau peran Pimpinan dicabut, aksesnya hilang saat itu juga.
+## 3. Siapa bisa apa
 
-### Koordinator
+| Hal | Admin | Pengguna DPPM, DHK, DBTPP | Pengguna Setditjen |
+|---|---|---|---|
+| Ruang kerja yang bisa dibuka | Semua tim | Tim di direktoratnya saja | Tim Setditjen, dan melihat tim ketiga direktorat |
+| Ruang kerja yang bisa diubah | Semua tim | Tim tempat ia menjadi anggota | Tim Setditjen tempat ia menjadi anggota. Tim direktorat hanya dilihat |
+| Melihat program dan proposal | Semua | Semua program ketiga direktorat | Semua |
+| Mengubah program, tahapan, proposal, tahap proposal, pencairan | Semua | Program direktoratnya saja | Semua program |
+| Research Knowledge | Ya | Ya | Ya |
+| Daftar anggota, unit, akun | Ya | Tidak. Hanya bisa memilih nama PIC dari tim | Tidak. Hanya bisa memilih nama PIC dari tim |
 
-Untuk tim, juga subbagian dan subdirektorat.
+Semua anggota tim di sebuah direktorat, baik Koordinator maupun Anggota, boleh mengubah program direktorat itu.
 
-- **To-do:** membuat, mengubah, mengarsipkan, dan mengurutkan semua tugas di timnya.
-- **Milestone:** satu-satunya peran (selain admin) yang boleh membuat, mengubah, dan mengarsipkan milestone.
-- **Tautan:** mengelola grup tautan dan tautan.
-- Monitoring untuk timnya.
+## 4. Di dalam tim
 
-### Melihat tim lain di direktorat yang sama (berlaku untuk Koordinator dan Anggota)
-
-Koordinator dan anggota sebuah tim **bisa melihat** ruang kerja (to-do, milestone, kalender, tautan) **semua tim lain di direktorat atau sekretariat yang sama**. Contoh: anggota Tim Produk melihat Tim Hilirisasi dan Industri, Sub Direktorat Kemitraan, Sub Bagian Tata Usaha DHK, dan unit DHK lainnya. Mereka tidak melihat tim di direktorat lain.
-
-Ini hanya **melihat**. Membuat, mengubah, dan menghapus tetap hanya di timnya sendiri. Tim lain tampil di Ruang Kerja pada bagian "Tim lain yang bisa Anda pantau".
-
-### Anggota
-
-- Melihat ruang kerja timnya (dan, baca saja, tim lain di direktorat yang sama).
-- Mengubah deskripsi dan status tugas tempat ia menjadi PIC atau pendukung.
-- Membuat tugas bila kebijakan tim mengizinkan semua anggota membuat tugas.
-- Tidak bisa mengelola milestone.
-
-## 3. Izin program (per direktorat)
-
-| Izin | Gunanya |
-|---|---|
-| Lihat program | Membuka Program & Proposal (hanya baca) |
-| Kelola program | Tambah, edit, dan arsipkan program |
-| Update tahapan program | Isi realisasi tahap, revisi target (NCE), mulai aktual, dokumen tahap, tahap kustom |
-| Upload proposal | Impor Excel dan arsipkan proposal |
-| Update tahap proposal | Pindahkan proposal antartahap, satuan atau massal |
-| Update pencairan | Ubah status pencairan tahap 1 (70%) dan tahap 2 (30%) |
-| Lihat knowledge | Membuka Research Knowledge |
-
-Setiap izin bisa dibatasi ke satu direktorat atau beberapa, atau berlaku untuk semua direktorat.
-
-Siapa pun yang punya izin update tahapan, update tahap proposal, atau update pencairan di sebuah direktorat otomatis mendapat ruang **Update Program** direktorat itu.
-
-## 4. To-do, Milestone, dan Update Program itu terpisah
-
-Ketiganya modul yang berbeda, masing-masing dengan halaman dan aturan ubahnya sendiri.
-
-| Modul | Tempat | Siapa yang boleh mengubah |
+| Aksi | Koordinator | Anggota |
 |---|---|---|
-| To-do | Tab To-do di halaman tim | Koordinator; Anggota sesuai kebijakan tim; admin |
-| Milestone | Tab Milestone di halaman tim | Hanya Koordinator tim dan admin |
-| Update Program | Ruang Update Program per direktorat | Hanya pemegang izin update di direktorat itu, dan admin |
+| Membuat, mengubah, menghapus, mengurutkan to-do | Semua to-do tim | Membuat to-do bila kebijakan tim mengizinkan |
+| Mengubah status dan deskripsi to-do | Semua to-do tim | To-do tempat ia menjadi PIC atau pendukung |
+| Mengambil atau meng-assign to-do milestone program | Ya | Tidak |
+| Membuat dan mengubah milestone tim (custom) | Ya | Tidak |
+| Mengelola tautan kerja | Ya | Sesuai kebijakan tautan |
 
-- Tab Milestone hanya menampilkan progres dari tugas yang terhubung. Tugas tetap dibuat dan diubah di To-do.
-- Di Beranda, "Pekerjaan saya" punya tiga blok terpisah, masing-masing dengan jumlahnya sendiri:
-  - **Tugas saya:** tugas tempat saya PIC atau pendukung.
-  - **Milestone tim saya:** milestone di tim saya yang targetnya dalam 7 hari atau sudah terlambat, dan belum selesai.
-  - **Update Program jatuh tempo:** hanya tampil kalau saya punya izin update tahapan.
-- Monitoring menampilkan angka ketiganya secara terpisah (tahapan program overdue, tugas terlambat, milestone lewat target), tidak dijumlahkan.
+Kebijakan tim ("semua anggota boleh membuat to-do" atau "hanya koordinator") diatur admin di Pengaturan.
 
-## 5. Peran bisa digabung
+## 5. Milestone dan to-do
 
-Satu orang boleh punya beberapa peran dan izin. Cakupan akhirnya adalah gabungan semuanya. Contoh: Pimpinan DPPM yang juga Koordinator sebuah tim di Sekretariat, dan punya izin update pencairan DHK, akan:
+Semua pekerjaan dilakukan lewat to-do yang melekat ke milestone di Ruang Kerja.
 
-- melihat program DPPM (dari peran Pimpinan) dan DHK (dari izin);
-- melihat semua tim di bawah DPPM;
-- mengelola tim Sekretariatnya;
-- mendapat ruang Update Program DHK.
+| Jenis milestone | Dibuat oleh | Tampil di |
+|---|---|---|
+| Tahap program | Sistem, otomatis untuk setiap tahap program | Semua tim di direktorat pemilik program. Setditjen dan admin juga bisa melihat |
+| Tahap proposal | Sistem, enam per program (Kontrak Pendanaan sampai Laporan Akhir) | Sama seperti tahap program |
+| Milestone tim (custom) | Koordinator tim atau admin | Tim pembuatnya saja |
 
-Data di luar cakupan dijawab "tidak ditemukan" oleh sistem, supaya keberadaannya pun tidak terbuka.
+Aturan penting:
 
-## 6. Akun demo
+- Setiap to-do wajib melekat ke satu milestone dan wajib punya deadline.
+- To-do milestone program DPPM boleh dipegang tim DPPM mana pun atau tim Setditjen. Tim DHK tidak boleh. Aturan yang sama berlaku untuk DHK dan DBTPP.
+- To-do milestone tim hanya untuk tim pemiliknya.
+- Setiap tahap program otomatis mendapat satu to-do yang belum dipegang tim. Koordinator mana pun yang memenuhi syarat bisa mengambilnya.
+- Saat to-do pertama mulai dikerjakan, tahap program dicatat mulai. Saat semua to-do selesai, sistem menawarkan "Tandai tahap selesai?". Tahap baru dianggap selesai setelah dikonfirmasi oleh orang yang berhak mengubah program itu.
+- Mengubah deadline milestone tahap program sama dengan merevisi target tahap, dan wajib mengisi alasan (NCE).
 
-| Akun | Kata sandi | Kombinasinya | Yang ia alami |
+## 6. Jawaban sistem saat akses ditolak
+
+- **Tidak ditemukan (404):** data di luar yang boleh dilihat. Keberadaannya pun tidak dibuka. Contoh: pengguna DPPM membuka ruang kerja DHK.
+- **Akses ditolak (403):** data terlihat tetapi tidak boleh diubah. Contoh: pengguna DPPM mengubah program DHK, atau pengguna Setditjen menambah milestone di tim DPPM.
+
+## 7. Akun demo
+
+| Akun | Kata sandi | Jenis | Yang ia alami |
 |---|---|---|---|
-| `admin@gmail.com` | `admin12345678` | Admin sistem | Semua menu. Melihat dan mengubah semuanya. |
-| `supervisor@gmail.com` | `supervisor123` | Pimpinan Ditjen (ditambah izin lama "lihat semua program" dan Knowledge) | Melihat semua program dan semua tim, Research Knowledge, Monitoring. Tanpa tombol aksi. |
-| `pimpinan-dppm@gmail.com` | `pimpinandppm123` | Pimpinan DPPM | Melihat program DPPM saja (DHK dan DBTPP tidak ditemukan), semua tim di bawah DPPM, Monitoring DPPM. Tanpa aksi. |
-| `pimpinan-setditjen@gmail.com` | `pimpinansetditjen123` | Pimpinan Sekretariat Ditjen | Tanpa menu Program. Melihat 2 Bagian dan 7 Tim di bawah Sekretariat, Monitoring Sekretariat. |
-| `updater@gmail.com` | `updater123` | Semua izin program untuk semua direktorat; Anggota Bagian Program dan Pelaporan | Semua tombol aksi program, Update Program ketiga direktorat, Research Knowledge |
-| `dppm@gmail.com`, `dhk@gmail.com`, `dbtpp@gmail.com` | `dppm12345678`, `dhk123456789`, `dbtpp1234567` | Lihat, kelola, dan update tahapan untuk direktoratnya; Koordinator atau Anggota tim di direktoratnya | Program direktoratnya saja, Update Program direktoratnya, ruang kerja timnya |
+| `admin@gmail.com` | `admin12345678` | Admin | Semua menu, melihat dan mengubah semuanya |
+| `supervisor@gmail.com` | `supervisor123` | Admin | Sama seperti admin |
+| `updater@gmail.com` | `updater123` | Setditjen, Anggota Bagian Program dan Pelaporan | Mengubah semua program, melihat ruang kerja ketiga direktorat |
+| `pimpinan-setditjen@gmail.com` | `pimpinansetditjen123` | Setditjen, Koordinator Sespim Sesditjen | Sama seperti updater, ditambah mengelola timnya |
+| `dppm@gmail.com` | `dppm12345678` | DPPM, Koordinator Tim Riset dan Anggota Tim Konsorsium | Ruang kerja DPPM, mengubah program DPPM, melihat program lain |
+| `pimpinan-dppm@gmail.com` | `pimpinandppm123` | DPPM, Koordinator Sespim Direktur PPM | Sama seperti dppm |
+| `dhk@gmail.com` | `dhk123456789` | DHK, Koordinator Tim Produk | Ruang kerja DHK, mengubah program DHK |
+| `dbtpp@gmail.com` | `dbtpp1234567` | DBTPP, Koordinator Tim Kompetensi | Ruang kerja DBTPP, mengubah program DBTPP |
 
-Akun lama (updater, operator per direktorat, supervisor) berperilaku sama seperti sebelum Risbang Workspace dibangun. Ini diuji otomatis dengan `npm run test:access` dan `npm run test:regression`.
+Perilaku ini diuji otomatis dengan `npm run test:access`, `npm run test:leak`, `npm run test:milestone`, dan `npm run test:browser`.
