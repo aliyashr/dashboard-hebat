@@ -110,7 +110,7 @@ async function main() {
     await cdp.click(query('button[type=submit]'));
     await cdp.waitFor('location.pathname === "/"'); // Tahap 3: login mendarat di Beranda
     await goto('/ruang-kerja');
-    await cdp.waitFor('document.body.textContent.includes("proposal perlu pindah tahap")');
+    await cdp.waitFor('document.body.textContent.includes("Perlu update") && document.body.textContent.includes("Lihat antrean")');
     checks.push('Kartu Update Program memuat ringkasan nyata');
     await goto(queuePath);
     await cdp.waitFor(`!!(${query('#queue-overdue')}) && !!(${query('#queue-proposals')})`);

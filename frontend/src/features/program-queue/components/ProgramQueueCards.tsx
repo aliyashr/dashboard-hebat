@@ -1,8 +1,12 @@
-// Milik Jalur B. Dipakai Jalur A (halaman pilih ruang kerja, 2a) dan Jalur E (Beranda).
+// Milik Jalur B. Dipakai Jalur A (halaman Ruang Kerja).
 // PROPS FINAL (Tahap 0): jangan diubah tanpa koordinasi. Isi tampilan boleh diubah Jalur B.
+//
+// Satu baris per direktorat dengan hierarki sederhana: jumlah PROGRAM yang perlu ditindaklanjuti (angka utama),
+// status ("Perlu update" / "Tidak ada antrean"), dan satu aksi "Lihat antrean". Rincian (tahap overdue, jatuh tempo,
+// proposal, pencairan) sengaja tidak ditampilkan di sini; semuanya ada di halaman antrean direktorat.
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ClipboardList } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ClipboardList } from 'lucide-react';
 import { useAccess } from '../../../hooks/useAccess';
 import { useProgramQueueSummary } from '../../../hooks/queries/programQueue';
 import type { Direktorat } from '../../../types/access';
@@ -17,26 +21,60 @@ export interface ProgramQueueCardsProps {
   items?: ProgramQueueSummaryItem[];
   /** Periode untuk angka "jatuh tempo". Default 'week'. */
   period?: Period;
-  /** 'full' = kartu besar (Ruang Kerja), 'compact' = baris ringkas (Beranda). */
+  /** 'full' = baris besar (Ruang Kerja), 'compact' = baris ringkas. */
   variant?: 'full' | 'compact';
   /** Default: navigasi ke /ruang-kerja/program/:direktorat. */
   onSelect?: (direktorat: Direktorat) => void;
   className?: string;
 }
 
-
-/** Satu angka berlabel. Nilai null = kelompok tanpa izin (tidak ditampilkan, bukan nol). */
-const Metric: React.FC<{ value: number | null; label: string; tone: string }> = ({ value, label, tone }) =>
-  value === null ? null : (
-    <span className={`flex min-w-0 flex-col rounded-2xl px-3 py-2.5 ${value > 0 ? tone : 'bg-slate-50 text-slate-400'}`}>
-      <span className="text-xl font-semibold tabular-nums leading-tight">{value}</span>
-      <span className="text-xs font-medium leading-snug">{label}</span>
-    </span>
+const DirektoratRow: React.FC<{ direktorat: Direktorat; item?: ProgramQueueSummaryItem; loading: boolean; compact: boolean }> = ({
+  direktorat, item, loading, compact,
+}) => {
+  const count = item?.program_count ?? 0;
+  const pending = count > 0;
+  return (
+    <>
+      <span className={`flex shrink-0 items-center justify-center rounded-2xl ${compact ? 'h-10 w-10' : 'h-12 w-12'} ${pending ? 'bg-[#0b2447] text-white' : 'bg-emerald-50 text-emerald-600'}`}>
+        {!loading && !pending ? <CheckCircle2 className="h-5 w-5" aria-hidden /> : <ClipboardList className="h-5 w-5" aria-hidden />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={`block font-semibold text-[#0b2447] ${compact ? 'text-[15px]' : 'text-lg'}`}>{direktorat}</span>
+        {loading ? (
+          <span className="mt-1 block h-4 w-28 animate-pulse rounded bg-slate-100" aria-label="Memuat" />
+        ) : pending ? (
+          <>
+            <span className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-amber-700">
+              <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden />Perlu update
+            </span>
+            {/* Seberapa mendesak: tahap yang paling lama melewati target. */}
+            {item?.oldest_overdue_days ? (
+              <span className="mt-0.5 block text-xs font-medium leading-snug text-red-600">
+                Terlama lewat {item.oldest_overdue_days} hari
+              </span>
+            ) : null}
+          </>
+        ) : (
+          <span className="mt-0.5 block whitespace-nowrap text-sm text-emerald-700">Tidak ada antrean</span>
+        )}
+      </span>
+      {!loading && pending && (
+        <span className="shrink-0 text-right">
+          <span className={`block font-semibold tabular-nums leading-none text-[#0b2447] ${compact ? 'text-2xl' : 'text-3xl'}`}>{count}</span>
+          <span className="mt-1 block text-xs text-slate-500">program</span>
+        </span>
+      )}
+      <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-sm font-semibold text-blue-700 transition group-hover:bg-blue-50">
+        <span className="hidden sm:inline">Lihat antrean</span>
+        <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden />
+      </span>
+    </>
   );
+};
 
 /**
- * Kartu "Update Program <Direktorat>" — hanya untuk direktorat tempat pengguna punya permission program.
- * Kelompok tanpa permission tidak menampilkan hitungan; null tidak dianggap nol.
+ * Baris "Update Program" per direktorat, hanya untuk direktorat tempat pengguna punya permission antrean.
+ * Angka utama = program unik yang perlu ditindaklanjuti di kelompok yang boleh dilihat pengguna.
  */
 export const ProgramQueueCards: React.FC<ProgramQueueCardsProps> = ({ items, period = 'week', variant = 'full', onSelect, className = '' }) => {
   const { access } = useAccess();
@@ -45,51 +83,36 @@ export const ProgramQueueCards: React.FC<ProgramQueueCardsProps> = ({ items, per
   const summaries = items ?? query.data;
   const direktorats = allowed.filter((direktorat) => !summaries || summaries.some((item) => item.direktorat === direktorat));
   if (direktorats.length === 0) return null;
+  const loading = !summaries && !query.isError;
+  const compact = variant === 'compact';
 
   return (
     <div className={className}>
-      {items === undefined && query.isError && <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-red-50 p-3 text-sm text-red-800">Ringkasan belum dapat dimuat.<button type="button" onClick={() => void query.refetch()} className="shrink-0 font-semibold underline">Coba lagi</button></div>}
-      <div className={`grid gap-4 ${variant === 'full' ? 'sm:grid-cols-2 xl:grid-cols-3' : ''}`}>
-      {direktorats.map((direktorat) => {
-        const counts = summaries?.find((i) => i.direktorat === direktorat)?.counts;
-        const total = counts ? [counts.overdue_stages, counts.due_stages, counts.proposals_need_move, counts.pencairan_need_action].reduce<number>((sum, n) => sum + (n ?? 0), 0) : null;
-        const body = (
-          <>
-            <span className="flex items-start justify-between gap-3">
-              <span className="flex items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0b2447] text-white"><ClipboardList className="h-5 w-5" /></span>
-                <span>
-                  <span className="block text-lg font-semibold text-[#0b2447]">Update Program {direktorat}</span>
-                  <span className="block text-sm text-slate-500">
-                    {counts ? (total ? `${total} hal perlu ditindaklanjuti` : 'Semua beres, tidak ada antrean') : query.isError ? 'Buka antrean untuk melihat detail' : 'Memuat ringkasan...'}
-                  </span>
-                </span>
-              </span>
-              <ArrowRight className="mt-1 h-5 w-5 shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-600" />
-            </span>
-            {counts && variant === 'full' && (
-              <span className="mt-4 grid grid-cols-2 gap-2">
-                <Metric value={counts.overdue_stages} label="tahap overdue" tone="bg-red-50 text-red-700" />
-                <Metric value={counts.due_stages} label="jatuh tempo" tone="bg-amber-50 text-amber-800" />
-                <Metric value={counts.proposals_need_move} label="proposal perlu pindah tahap" tone="bg-blue-50 text-blue-800" />
-                <Metric value={counts.pencairan_need_action} label="pencairan perlu tindak lanjut" tone="bg-violet-50 text-violet-800" />
-              </span>
-            )}
-          </>
-        );
-        const cls =
-          'group block rounded-[28px] bg-white p-5 text-left shadow-[0_14px_40px_-24px_rgba(30,90,230,0.35)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_44px_-20px_rgba(30,90,230,0.45)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200';
-        return onSelect ? (
-          <button key={direktorat} type="button" className={cls} onClick={() => onSelect(direktorat)}>
-            {body}
-          </button>
-        ) : (
-          <Link key={direktorat} to={`/ruang-kerja/program/${direktorat}?period=${period}`} className={cls}>
-            {body}
-          </Link>
-        );
-      })}
-      </div>
+      {items === undefined && query.isError && (
+        <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-red-50 p-3 text-sm text-red-800">
+          Ringkasan belum dapat dimuat.
+          <button type="button" onClick={() => void query.refetch()} className="shrink-0 font-semibold underline">Coba lagi</button>
+        </div>
+      )}
+      <ul className="space-y-3">
+        {direktorats.map((direktorat) => {
+          const item = summaries?.find((i) => i.direktorat === direktorat);
+          const pending = (item?.program_count ?? 0) > 0;
+          const urgency = item?.oldest_overdue_days ? `, terlama lewat ${item.oldest_overdue_days} hari` : '';
+          const label = `Lihat antrean Update Program ${direktorat}${item ? (pending ? `, ${item.program_count} program perlu update${urgency}` : ', tidak ada antrean') : ''}`;
+          const cls = `group flex w-full items-center gap-3 rounded-3xl bg-white text-left transition hover:shadow-md hover:shadow-blue-200/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${compact ? 'px-4 py-3' : 'px-5 py-4'}`;
+          const body = <DirektoratRow direktorat={direktorat} item={item} loading={loading} compact={compact} />;
+          return (
+            <li key={direktorat}>
+              {onSelect ? (
+                <button type="button" aria-label={label} className={cls} onClick={() => onSelect(direktorat)}>{body}</button>
+              ) : (
+                <Link to={`/ruang-kerja/program/${direktorat}?period=${period}`} aria-label={label} className={cls}>{body}</Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 };

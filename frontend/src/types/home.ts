@@ -118,3 +118,75 @@ export interface HomeActivityItem {
   link: string | null;
   created_at: ISODateTime;
 }
+
+/** GET /api/home/tasks: satu sumber untuk daftar To-do dan kalender tenggat Beranda. */
+export interface HomeTaskItem {
+  id: string;
+  source: 'team' | 'program';
+  title: string;
+  status: WorkTaskStatus;
+  due_date: ISODate | null;
+  is_late: boolean;
+  is_pic: boolean;
+  program: { id: string; name: string; direktorat: Direktorat } | null;
+  unit: { id: string; name: string } | null;
+  milestone: { id: string; title: string } | null;
+  sub_milestone_title?: string;
+  /** Rute frontend untuk membuka detail tugas. */
+  link: string;
+}
+
+/** Target milestone tim saya (keanggotaan Koordinator/Anggota), ditampilkan di Timeline Beranda. */
+export interface HomeTeamMilestone {
+  id: string;
+  title: string;
+  target_date: ISODate;
+  unit: { id: string; name: string };
+  progress: { total: number; done: number; percent: number };
+  is_complete: boolean;
+  is_late: boolean;
+  link: string;
+}
+
+export interface HomeTasks {
+  today: ISODate;
+  items: HomeTaskItem[];
+  milestones: HomeTeamMilestone[];
+}
+
+/** GET /api/home/program-updates: program per direktorat yang tahapannya perlu diperbarui. */
+export interface HomeProgramUpdateProgram {
+  program_id: string;
+  program_name: string;
+  schedule_id: string;
+  /** Tahap tertunda paling awal. */
+  stage_name: string;
+  /** Target selesai tahap. */
+  date: ISODate;
+  is_overdue: boolean;
+  days_late: number;
+  /** Jumlah tahap tertunda program ini (termasuk stage_name). */
+  pending_stages: number;
+}
+
+export interface HomeProgramUpdateGroup {
+  direktorat: Direktorat;
+  /** false bila pengguna tidak punya izin update tahapan di direktorat ini (kartu program tidak ditampilkan). */
+  can_update_stages: boolean;
+  stage_count: number;
+  overdue_count: number;
+  program_count: number;
+  /** Maksimal 5 program teratas; sisanya di antrean Update Program. */
+  programs: HomeProgramUpdateProgram[];
+  /** Grup "Proposal perlu pindah tahap" antrean; null = tanpa izin PROPOSAL_STAGE_UPDATE. */
+  proposals: { proposal_count: number; stage_count: number; max_days_in_stage: number } | null;
+  /** Grup "Pencairan perlu tindak lanjut" antrean; null = tanpa izin PENCAIRAN_UPDATE. */
+  pencairan: { proposal_count: number; returned_count: number } | null;
+}
+
+export interface HomeProgramUpdates {
+  /** update: punya izin update tahapan; view: hanya lihat (tahap overdue); none: tanpa cakupan program. */
+  mode: 'update' | 'view' | 'none';
+  period: { start: ISODate | null; end: ISODate | null };
+  groups: HomeProgramUpdateGroup[];
+}

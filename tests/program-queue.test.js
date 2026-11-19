@@ -178,6 +178,11 @@ describe('Cakupan dan kesamaan ringkasan', () => {
     const summary = await services.getSummary(accessFor('stage'), { now: NOW });
     expect(summary[0].counts.overdue_stages).toBe(queue.groups.overdue_stages.items.length);
     expect(summary[0].counts.due_stages).toBe(queue.groups.due_stages.items.length);
+    // program_count: program unik dari semua kelompok yang terlihat.
+    const ids = new Set(Object.values(queue.groups).filter((g) => g.visible).flatMap((g) => g.items.map((i) => i.program_id)));
+    expect(summary[0].program_count).toBe(ids.size);
+    const lateDays = queue.groups.overdue_stages.items.map((i) => i.days_late);
+    expect(summary[0].oldest_overdue_days).toBe(lateDays.length ? Math.max(...lateDays) : null);
   });
 });
 

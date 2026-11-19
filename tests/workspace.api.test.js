@@ -25,6 +25,7 @@ jest.mock('../backend/src/middlewares/access.middleware', () => ({
 
 jest.mock('../backend/src/modules/workspace/workspace.services', () => ({
   listUnits: jest.fn(),
+  listUpcomingMilestones: jest.fn(),
   getUnitHeader: jest.fn(),
   listMembers: jest.fn(),
   listTasks: jest.fn(),
@@ -79,6 +80,16 @@ beforeEach(() => {
 });
 
 describe('kontrak endpoint /api/workspace', () => {
+  it('milestone mendatang: default 14 hari, meneruskan ?days dan cakupan akses', async () => {
+    controller.listUpcomingMilestones.mockResolvedValue({ days: 14, teams: [] });
+    const response = await fetch(`${baseUrl}/upcoming-milestones`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ data: { days: 14, teams: [] } });
+    await fetch(`${baseUrl}/upcoming-milestones?days=7`);
+    expect(controller.listUpcomingMilestones.mock.calls.map((call) => call[1])).toEqual([14, '7']);
+    expect(controller.listUpcomingMilestones).toHaveBeenCalledWith(expect.objectContaining({ userId: 'user-1' }), 14);
+  });
+
   it('mengirim daftar tugas bersama meta dan hitungan di level respons yang sama', async () => {
     const result = { data: [{ id: 'task-1' }], meta: { page: 1, limit: 50, total: 1 }, counts: { total: 1, done: 0, late: 0 } };
     controller.listTasks.mockResolvedValue(result);

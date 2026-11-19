@@ -37,7 +37,12 @@ async function getQueue(access, direktorat, { period = 'week', programId, now = 
 async function getSummary(access, options = {}) {
   return Promise.all(availableDirektorats(access).map(async (direktorat) => {
     const { groups } = await getQueue(access, direktorat, options);
-    return { direktorat, name: direktorat, counts: {
+    // Program unik di semua kelompok yang terlihat (tahap overdue/jatuh tempo, proposal, pencairan).
+    const programIds = new Set(Object.values(groups).filter((g) => g.visible).flatMap((g) => g.items.map((item) => item.program_id)));
+    // Tahap paling lama terlambat (hari); null bila tidak boleh melihat tahapan atau tidak ada yang terlambat.
+    const overdue = groups.overdue_stages;
+    const oldestOverdueDays = overdue.visible && overdue.items.length ? Math.max(...overdue.items.map((item) => item.days_late)) : null;
+    return { direktorat, name: direktorat, program_count: programIds.size, oldest_overdue_days: oldestOverdueDays, counts: {
       overdue_stages: groups.overdue_stages.visible ? groups.overdue_stages.items.length : null,
       due_stages: groups.due_stages.visible ? groups.due_stages.items.length : null,
       proposal_programs: groups.proposals_need_move.visible ? new Set(groups.proposals_need_move.items.map((item) => item.program_id)).size : null,

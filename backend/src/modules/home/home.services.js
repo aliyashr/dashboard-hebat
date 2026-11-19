@@ -234,11 +234,16 @@ function updateItem(stage, direktorat, kind) {
  * belum 100% dan target <= hari ini + MILESTONE_SOON_DAYS (termasuk yang terlambat).
  * Terpisah dari tugas: hanya menampilkan progres; pengeditan tugas tetap di To-do.
  */
-async function myMilestones(access, { today }) {
-  const unitIds = [...new Set((access.memberships || [])
+/** Unit "tim saya": keanggotaan nyata KOORDINATOR/ANGGOTA (bukan cakupan admin/pimpinan). */
+function myTeamUnitIds(access) {
+  return [...new Set((access.memberships || [])
     .filter((m) => m.role === 'KOORDINATOR' || m.role === 'ANGGOTA')
     .map((m) => m.unitId)
     .filter((id) => access.visibleUnitIds?.has(id)))];
+}
+
+async function myMilestones(access, { today }) {
+  const unitIds = myTeamUnitIds(access);
   if (!unitIds.length) return { items: [], total: 0 };
   const rows = await prisma.milestone.findMany({
     where: {
@@ -297,6 +302,226 @@ async function getMyWork(access, { period = 'week', now = new Date() } = {}) {
     program_update_direktorats: updates.direktorats,
     program_update_summary: updates.summary,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Tugas saya (satu sumber untuk daftar To-do dan kalender tenggat Beranda)
+// ---------------------------------------------------------------------------
+/** Tugas selesai ikut dikirim bila tenggat atau tanggal selesainya dalam N hari terakhir (filter "Selesai" + kalender). */
+const DONE_LOOKBACK_DAYS = 90;
+const MAX_TASKS_PER_SOURCE = 300;
+/** Milestone tim untuk Timeline: target dari 90 hari lalu sampai 1 tahun ke depan. */
+const MILESTONE_AHEAD_DAYS = 365;
+const MAX_MILESTONES = 200;
+
+/** Target milestone tim saya (untuk Timeline Beranda), dengan progres tugas. */
+async function teamMilestonesForCalendar(access, today) {
+  const unitIds = myTeamUnitIds(access);
+  if (!unitIds.length) return [];
+  const rows = await prisma.milestone.findMany({
+    where: {
+      unitId: { in: unitIds },
+      archivedAt: null,
+      unit: { isActive: true, hasWorkspace: true },
+      targetDate: {
+        gte: isoToDbDate(addDaysISO(today, -DONE_LOOKBACK_DAYS)),
+        lte: isoToDbDate(addDaysISO(today, MILESTONE_AHEAD_DAYS)),
+      },
+    },
+    select: {
+      id: true, unitId: true, title: true, targetDate: true,
+      unit: { select: { name: true } },
+      tasks: { where: { archivedAt: null }, select: { status: true } },
+    },
+    orderBy: [{ targetDate: 'asc' }, { id: 'asc' }],
+    take: MAX_MILESTONES,
+  });
+  return rows.map((m) => {
+    const target = isoDate(m.targetDate);
+    const total = m.tasks.length;
+    const done = m.tasks.filter((t) => t.status === 'SELESAI').length;
+    const complete = total > 0 && done === total;
+    return {
+      id: m.id,
+      title: m.title,
+      target_date: target,
+      unit: { id: m.unitId, name: m.unit?.name || '' },
+      progress: { total, done, percent: total ? Math.round((done * 100) / total) : 0 },
+      is_complete: complete,
+      is_late: !complete && target < today,
+      link: `/ruang-kerja/tim/${m.unitId}?tab=milestone`,
+    };
+  });
+}
+
+function recentOrOpen(today) {
+  const cutoff = isoToDbDate(addDaysISO(today, -DONE_LOOKBACK_DAYS));
+  return { OR: [{ status: { not: 'SELESAI' } }, { dueDate: { gte: cutoff } }, { completedAt: { gte: cutoff } }] };
+}
+
+/**
+ * Tugas tim (PIC/pendukung, unit terlihat) + tugas rencana kerja program (PIC), semua status.
+ * Bentuk seragam agar frontend cukup satu daftar: program, milestone, tenggat, status, tautan detail.
+ */
+async function getTasks(access, { now = new Date() } = {}) {
+  const today = todayJakarta(now);
+  const recent = recentOrOpen(today);
+  const hasUnits = access.visibleUnitIds && access.visibleUnitIds.size > 0;
+  const [teamRows, programRows, milestones] = await Promise.all([
+    hasUnits
+      ? prisma.workTask.findMany({
+        where: { AND: [myTaskWhere(access), recent] },
+        select: {
+          id: true, unitId: true, title: true, status: true, dueDate: true, picUserId: true,
+          unit: { select: { name: true } },
+          milestone: { select: { id: true, title: true } },
+        },
+        orderBy: [{ dueDate: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+        take: MAX_TASKS_PER_SOURCE,
+      })
+      : [],
+    planQueries.listPicTasks(access.userId, {
+      where: { AND: [recent] },
+      select: {
+        id: true, title: true, status: true, dueDate: true,
+        subMilestone: { select: { title: true, milestone: { select: { id: true, title: true, program: { select: { id: true, name: true, direktorat: true } } } } } },
+      },
+      take: MAX_TASKS_PER_SOURCE,
+    }),
+    teamMilestonesForCalendar(access, today),
+  ]);
+  const late = (status, due) => Boolean(status !== 'SELESAI' && due && due < today);
+  const team = teamRows.map((t) => {
+    const due = isoDate(t.dueDate);
+    return {
+      id: t.id,
+      source: 'team',
+      title: t.title,
+      status: t.status,
+      due_date: due,
+      is_late: late(t.status, due),
+      is_pic: t.picUserId === access.userId,
+      program: null,
+      unit: { id: t.unitId, name: t.unit?.name || '' },
+      milestone: t.milestone ? { id: t.milestone.id, title: t.milestone.title } : null,
+      link: `/ruang-kerja/tim/${t.unitId}?task=${t.id}`,
+    };
+  });
+  const program = programRows.map((t) => {
+    const due = isoDate(t.dueDate);
+    const { milestone } = t.subMilestone;
+    const canOpen = scopeIncludes(access.programViewScope, milestone.program.direktorat);
+    return {
+      id: t.id,
+      source: 'program',
+      title: t.title,
+      status: t.status,
+      due_date: due,
+      is_late: late(t.status, due),
+      is_pic: true,
+      program: { id: milestone.program.id, name: milestone.program.name, direktorat: milestone.program.direktorat },
+      unit: null,
+      milestone: { id: milestone.id, title: milestone.title },
+      sub_milestone_title: t.subMilestone.title,
+      link: canOpen ? `/program/${milestone.program.id}?tab=rencana` : '/ruang-kerja/tugas-saya',
+    };
+  });
+  return { today, items: [...team, ...program].sort(compareByDue), milestones };
+}
+
+// ---------------------------------------------------------------------------
+// Program yang perlu update tahapan, dikelompokkan per direktorat
+// ---------------------------------------------------------------------------
+const PROGRAMS_PER_DIREKTORAT = 5;
+
+/** Satu baris per program: tahap tertunda paling awal + jumlah tahap tertunda lainnya. */
+function groupStagesByProgram(stages) {
+  const byProgram = new Map();
+  for (const stage of stages) {
+    const current = byProgram.get(stage.program_id);
+    if (current) {
+      current.pending_stages += 1;
+      continue;
+    }
+    byProgram.set(stage.program_id, {
+      program_id: stage.program_id,
+      program_name: stage.program_name,
+      schedule_id: stage.schedule_id,
+      stage_name: stage.stage_name,
+      date: stage.planned_end,
+      is_overdue: stage.is_overdue,
+      days_late: stage.days_late || 0,
+      pending_stages: 1,
+    });
+  }
+  return [...byProgram.values()];
+}
+
+const can = (access, permission, direktorat) => scopeIncludes(access.perm?.[permission] || [], direktorat);
+
+/** Ringkasan grup "Proposal perlu pindah tahap" antrean Jalur B (definisi dari program-queue.queries.js). */
+function proposalSummary(groups) {
+  return {
+    proposal_count: groups.reduce((sum, g) => sum + g.proposal_count, 0),
+    stage_count: groups.length,
+    max_days_in_stage: groups.reduce((max, g) => Math.max(max, g.max_days_in_stage), 0),
+  };
+}
+
+/** Ringkasan grup "Pencairan perlu tindak lanjut" antrean Jalur B; dikembalikan PMO/LPDP dihitung terpisah. */
+function pencairanSummary(groups) {
+  return {
+    proposal_count: groups.reduce((sum, g) => sum + g.proposal_count, 0),
+    returned_count: groups.filter((g) => g.status.startsWith('DIKEMBALIKAN')).reduce((sum, g) => sum + g.proposal_count, 0),
+  };
+}
+
+/**
+ * mode 'update': direktorat antrean Update Program (PROGRAM_STAGE_UPDATE, PROPOSAL_STAGE_UPDATE, atau PENCAIRAN_UPDATE).
+ *   Setiap kelompok hanya diisi bila pengguna punya izinnya di direktorat itu (aturan sama dengan antrean Jalur B):
+ *   tahapan overdue + jatuh tempo minggu ini, proposal tertahan, pencairan perlu tindak lanjut.
+ * mode 'view'  : hanya lihat program (mis. pimpinan): tahap overdue di programViewScope, tanpa aksi.
+ * mode 'none'  : tidak ada cakupan program.
+ */
+async function getProgramUpdates(access, { now = new Date() } = {}) {
+  const today = todayJakarta(now);
+  const range = rangeFor('week', now);
+  const queueDirektorats = (access.programQueueDirektorats || []).filter((d) => DIREKTORATS.includes(d));
+  const mode = queueDirektorats.length ? 'update' : scopeIsEmpty(access.programViewScope) ? 'none' : 'view';
+  const direktorats = mode === 'update' ? queueDirektorats : mode === 'view' ? scopeList(access.programViewScope) : [];
+  const settings = mode === 'update' ? await queueQueries.queueSettings() : null;
+
+  const groups = await Promise.all(direktorats.map(async (direktorat) => {
+    const canStages = mode === 'view' || can(access, 'PROGRAM_STAGE_UPDATE', direktorat);
+    const canProposals = mode === 'update' && can(access, 'PROPOSAL_STAGE_UPDATE', direktorat);
+    const canPencairan = mode === 'update' && can(access, 'PENCAIRAN_UPDATE', direktorat);
+    const options = { today, period: range };
+    if (canStages) options.stageItems = await queueQueries.stageItems([direktorat], { today });
+    const [overdue, due, proposals, pencairan] = await Promise.all([
+      canStages ? queueQueries.overdueStages([direktorat], options) : [],
+      canStages && mode === 'update' ? queueQueries.dueStages([direktorat], options) : [],
+      canProposals ? queueQueries.proposalsNeedMove([direktorat], { today, staleDays: settings.proposal_stale_days }) : null,
+      canPencairan ? queueQueries.pencairanNeedAction([direktorat], { today, staleDays: settings.pencairan_stale_days }) : null,
+    ]);
+    const stages = [
+      ...overdue.map((st) => ({ ...st, is_overdue: true })),
+      ...due.map((st) => ({ ...st, is_overdue: false })),
+    ];
+    const programs = groupStagesByProgram(stages).sort((a, b) =>
+      Number(b.is_overdue) - Number(a.is_overdue) || a.date.localeCompare(b.date) || a.program_name.localeCompare(b.program_name));
+    return {
+      direktorat,
+      can_update_stages: canStages,
+      stage_count: stages.length,
+      overdue_count: overdue.length,
+      program_count: programs.length,
+      programs: programs.slice(0, PROGRAMS_PER_DIREKTORAT),
+      /** null = tidak punya izin di direktorat ini. */
+      proposals: proposals ? proposalSummary(proposals) : null,
+      pencairan: pencairan ? pencairanSummary(pencairan) : null,
+    };
+  }));
+  return { mode, period: { start: range.start, end: range.end }, groups };
 }
 
 // ---------------------------------------------------------------------------
@@ -440,6 +665,8 @@ async function getActivity(access, { limit = 20 } = {}) {
 module.exports = {
   getSummary,
   getMyWork,
+  getTasks,
+  getProgramUpdates,
   getAttention,
   getActivity,
   // diekspor untuk tes

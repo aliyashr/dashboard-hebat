@@ -186,7 +186,7 @@ async function main() {
     await browser.screenshot('mobile');
     await login(member); await goto(`/monitoring?month=${month}`);
     // Tahap 3: guard tanpa akses mengalihkan ke Beranda (/).
-    await browser.waitFor('location.pathname === "/" && document.body.textContent.includes("Pekerjaan saya")');
+    await browser.waitFor('location.pathname === "/" && document.body.textContent.includes("Lihat semua tugas")');
     assert.equal(await browser.evaluate('Array.from(document.querySelectorAll("a")).some(a=>a.getAttribute("href")==="/monitoring")'), false);
     checks.push('Browser: pilihan terkunci direktur/koordinator; menu dan URL anggota ditolak; mobile tanpa overflow');
     assert.deepEqual(browser.errors, []);

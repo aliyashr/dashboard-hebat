@@ -22,6 +22,28 @@ export interface UnitCard {
   my_role: UnitMemberRole | null;
   access: 'EDIT' | 'READ';
   progress: UnitProgress;
+  /** Grup organisasi terdekat (direktorat/sekretariat); hanya diisi oleh GET /workspace/units. */
+  group?: { id: string; name: string; type: UnitType } | null;
+}
+
+/** Ringkasan milestone dengan target mendatang (GET /workspace/upcoming-milestones). */
+export interface UpcomingMilestone {
+  id: string;
+  title: string;
+  target_date: ISODate;
+  /** 0 = hari ini. */
+  days_left: number;
+  progress: { total: number; done: number; percent: number };
+  is_complete: boolean;
+}
+
+/** GET /workspace/upcoming-milestones?days=7|14 */
+export interface UpcomingMilestonesResponse {
+  days: 7 | 14;
+  start: ISODate;
+  end: ISODate;
+  total: number;
+  teams: { unit: { id: string; name: string }; mine: boolean; milestones: UpcomingMilestone[] }[];
 }
 
 export interface WorkspaceUnitsResponse {

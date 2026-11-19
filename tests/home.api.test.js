@@ -15,6 +15,8 @@ jest.mock('../backend/src/middlewares/access.middleware', () => ({
 jest.mock('../backend/src/modules/home/home.services', () => ({
   getSummary: jest.fn(),
   getMyWork: jest.fn(),
+  getTasks: jest.fn(),
+  getProgramUpdates: jest.fn(),
   getAttention: jest.fn(),
   getActivity: jest.fn(),
 }));
@@ -40,7 +42,7 @@ afterAll(() => new Promise((resolve) => server.close(resolve)));
 beforeEach(() => jest.clearAllMocks());
 
 describe('/api/home', () => {
-  it.each(['/summary', '/my-work', '/attention', '/activity'])('%s wajib login', async (path) => {
+  it.each(['/summary', '/my-work', '/tasks', '/program-updates', '/attention', '/activity'])('%s wajib login', async (path) => {
     const response = await get(path, false);
     expect(response.status).toBe(401);
   });
@@ -81,6 +83,17 @@ describe('/api/home', () => {
     for (const limit of ['0', '51', 'abc', '2.5']) {
       expect((await get(`/activity?limit=${limit}`)).status).toBe(400);
     }
+  });
+
+  it('tasks dan program-updates meneruskan req.access, respons { data }', async () => {
+    services.getTasks.mockResolvedValue({ today: '2026-11-16', items: [] });
+    services.getProgramUpdates.mockResolvedValue({ mode: 'none', groups: [] });
+    const tasks = await get('/tasks');
+    expect(tasks.status).toBe(200);
+    expect(await tasks.json()).toEqual({ data: { today: '2026-11-16', items: [] } });
+    expect((await get('/program-updates')).status).toBe(200);
+    expect(services.getTasks).toHaveBeenCalledWith(expect.objectContaining({ marker: 'access-ctx' }));
+    expect(services.getProgramUpdates).toHaveBeenCalledWith(expect.objectContaining({ marker: 'access-ctx' }));
   });
 
   it('attention meneruskan error service', async () => {

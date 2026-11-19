@@ -1,127 +1,73 @@
-// Milik Jalur E. Beranda personal (/) sesuai wf-1-beranda: sapaan + unit & peran, filter periode,
-// 4 kotak angka tugas (tugas tim + tugas program), Pekerjaan saya, SATU kartu program (antrean Update Program
-// bila punya izin tahapan, selain itu Program yang perlu perhatian), Timeline, Akses cepat, Aktivitas terbaru.
-// Semua data disaring backend (/api/home) ke cakupan pengguna.
-import React from 'react';
-import { useSearchParams } from 'react-router-dom';
+// Milik Jalur E. Beranda (/): fokus pada apa yang perlu dikerjakan.
+//  1. To-do saya (utama): tugas tim + tugas rencana kerja program, urut tenggat, filter milestone & status.
+//  2. Update Program (samping, desktop): program per direktorat yang tahapannya perlu diperbarui.
+//  3. Kalender tenggat (bawah): tugas yang SAMA dengan To-do (satu query + filter yang sama).
+// Semua data disaring backend (/api/home/tasks, /api/home/program-updates) ke cakupan pengguna.
+import React, { useMemo, useState } from 'react';
 import { AppShell } from '../../components/layout/AppShell';
 import { useAccess } from '../../hooks/useAccess';
-import { useHomeActivity, useHomeAttention, useHomeMyWork, useHomeSummary } from '../../hooks/queries/home';
-import { ActivityFeed } from './components/ActivityFeed';
-import { MyWorkCard } from './components/MyWorkCard';
-import { ProgramFocusCard } from './components/ProgramFocusCard';
-import { QuickActions } from './components/QuickActions';
-import { TaskStatCards } from './components/TaskStatCards';
-import { HomeTimeline } from './components/HomeTimeline';
-import { greetingWord, longDate } from './lib/homeFormat';
-
-type HomePeriod = 'week' | 'month';
-const PERIODS: { key: HomePeriod; label: string }[] = [
-  { key: 'week', label: 'Minggu ini' },
-  { key: 'month', label: 'Bulan ini' },
-];
-
-const jakartaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
-
-const PeriodToggle: React.FC<{ value: HomePeriod; onChange: (value: HomePeriod) => void }> = ({ value, onChange }) => (
-  <div role="group" aria-label="Periode" className="inline-flex rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200/80">
-    {PERIODS.map((p) => (
-      <button
-        key={p.key}
-        type="button"
-        aria-pressed={value === p.key}
-        onClick={() => onChange(p.key)}
-        className={`rounded-xl px-5 py-2 text-[15px] transition ${
-          value === p.key ? 'bg-[#0b2447] font-semibold text-white shadow' : 'font-medium text-slate-600 hover:bg-slate-100'
-        }`}
-      >
-        {p.label}
-      </button>
-    ))}
-  </div>
-);
+import { useHomeProgramUpdates, useHomeTasks } from '../../hooks/queries/home';
+import { DeadlineCalendar } from './components/DeadlineCalendar';
+import { ProgramUpdates } from './components/ProgramUpdates';
+import { TodoList } from './components/TodoList';
+import { jakartaToday, longDate } from './lib/homeFormat';
+import { applyFilters, DEFAULT_FILTERS, filterTeamMilestones, milestoneOptions, sortTasks, type TaskFilters } from './lib/homeTasks';
 
 export const HomePage: React.FC = () => {
-  const [params, setParams] = useSearchParams();
-  const period: HomePeriod = params.get('period') === 'month' ? 'month' : 'week';
-  const setPeriod = (value: HomePeriod) => {
-    const next = new URLSearchParams(params);
-    if (value === 'week') next.delete('period');
-    else next.set('period', value);
-    setParams(next, { replace: true });
-  };
+  const { access } = useAccess();
+  const tasksQuery = useHomeTasks();
+  const updatesQuery = useHomeProgramUpdates();
+  const [filters, setFilters] = useState<TaskFilters>(DEFAULT_FILTERS);
 
-  const { access, can } = useAccess();
-  // Sama dengan backend (home.services myProgramUpdates): direktorat antrean yang punya izin tahapan.
-  const hasQueue = (access?.program_queue_direktorats ?? []).some((d) => can('stage_update', d));
-  const canSeePrograms = Boolean(access?.menu.program);
-  const showAttention = canSeePrograms && !hasQueue;
-  const summary = useHomeSummary(period);
-  const myWork = useHomeMyWork(period);
-  const attention = useHomeAttention(showAttention);
-  const activity = useHomeActivity(20);
+  const today = tasksQuery.data?.today ?? jakartaToday();
+  const allTasks = useMemo(() => tasksQuery.data?.items ?? [], [tasksQuery.data]);
+  const options = useMemo(() => milestoneOptions(allTasks), [allTasks]);
+  const tasks = useMemo(() => sortTasks(applyFilters(allTasks, filters), today), [allTasks, filters, today]);
+  const teamMilestones = useMemo(
+    () => filterTeamMilestones(tasksQuery.data?.milestones ?? [], filters),
+    [tasksQuery.data, filters],
+  );
 
-  const today = summary.data?.greeting.date ?? jakartaToday();
-  const name = summary.data?.greeting.name || access?.user.name || '';
-  const membershipsLabel = summary.data?.greeting.memberships_label;
+  // Sebelum data datang, tebak dari menu agar tata letak tidak melompat; setelahnya ikuti backend.
+  const showUpdates = updatesQuery.data ? updatesQuery.data.mode !== 'none' : Boolean(access?.menu.program);
+  const taskLoading = tasksQuery.isPending;
+  const taskError = tasksQuery.isError && !tasksQuery.data ? tasksQuery.error : null;
+  const retryTasks = () => void tasksQuery.refetch();
 
   return (
-    <AppShell
-      header={{
-        breadcrumb: [longDate(today)],
-        title: <>{greetingWord()}{name ? <>, <span className="text-[#2f80ed]">{name}</span></> : ''}</>,
-        description: membershipsLabel || (summary.isSuccess ? 'Belum tergabung di unit kerja.' : undefined),
-        actions: <PeriodToggle value={period} onChange={setPeriod} />,
-      }}
-    >
+    <AppShell>
       <div className="space-y-6">
-        {summary.isError && !summary.data && (
-          <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
-            Ringkasan tugas belum dapat dimuat.
-            <button type="button" onClick={() => void summary.refetch()} className="shrink-0 font-bold underline">Coba lagi</button>
-          </div>
-        )}
-        <TaskStatCards stats={summary.data?.task_stats} loading={summary.isPending} />
+        <header className="px-1">
+          <h1 className="text-3xl font-bold tracking-tight text-[#0b2447] sm:text-4xl lg:text-5xl">
+            Halo{access?.user.name ? <>, <span className="text-[#2f80ed]">{access.user.name}</span></> : ''}
+          </h1>
+          <p className="mt-2 text-base text-slate-500 sm:text-lg">{longDate(today)}</p>
+        </header>
 
-        <div className={`grid grid-cols-[minmax(0,1fr)] gap-6 ${hasQueue || showAttention ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}`}>
-          <MyWorkCard
-            data={myWork.data}
+        <div className={`grid grid-cols-1 items-start gap-6 ${showUpdates ? 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}`}>
+          <TodoList
+            tasks={tasks}
+            allTasks={allTasks}
             today={today}
-            isLoading={myWork.isPending}
-            error={myWork.error}
-            onRetry={() => void myWork.refetch()}
+            filters={filters}
+            milestoneOptions={options}
+            onFiltersChange={setFilters}
+            isLoading={taskLoading}
+            error={taskError}
+            onRetry={retryTasks}
           />
-          {hasQueue ? (
-            <ProgramFocusCard
-              mode="queue"
-              period={period}
-              data={myWork.data}
-              isLoading={myWork.isPending}
-              error={myWork.error}
-              onRetry={() => void myWork.refetch()}
+          {showUpdates && (
+            <ProgramUpdates
+              data={updatesQuery.data}
+              today={today}
+              isLoading={updatesQuery.isPending}
+              error={updatesQuery.error}
+              onRetry={() => void updatesQuery.refetch()}
             />
-          ) : showAttention ? (
-            <ProgramFocusCard
-              mode="attention"
-              data={attention.data}
-              isLoading={attention.isPending}
-              error={attention.error}
-              onRetry={() => void attention.refetch()}
-              monitoringPath={access?.menu.monitoring ? '/monitoring' : '/program?tab=program'}
-            />
-          ) : null}
+          )}
         </div>
 
-        <HomeTimeline data={myWork.data} today={today} />
-
-        <QuickActions />
-
-        <ActivityFeed
-          items={activity.data}
-          isLoading={activity.isPending}
-          error={activity.error}
-          onRetry={() => void activity.refetch()}
-        />
+        <DeadlineCalendar tasks={tasks} milestones={teamMilestones} today={today} isLoading={taskLoading} error={taskError} onRetry={retryTasks} />
       </div>
     </AppShell>
   );

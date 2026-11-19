@@ -14,6 +14,10 @@ export interface ProgramQueueCounts {
 export interface ProgramQueueSummaryItem {
   direktorat: Direktorat;
   name: string;
+  /** Jumlah program unik yang perlu ditindaklanjuti (semua kelompok yang terlihat). */
+  program_count: number;
+  /** Tahap paling lama terlambat (hari); null = tidak ada / tidak boleh melihat tahapan. */
+  oldest_overdue_days: number | null;
   counts: ProgramQueueCounts;
 }
 

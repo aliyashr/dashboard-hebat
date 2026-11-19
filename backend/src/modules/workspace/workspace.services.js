@@ -52,6 +52,64 @@ function unitCard(u, a, progress) {
   const role=unitRoles(a,u.id)[0]||null;
   return {id:u.id,name:u.name,code:u.code,type:u.type,parent_name:u.parent?.name||null,my_role:role,access:member(a,u.id)?'EDIT':'READ',progress:progress.get(u.id)||{total:0,done:0,percent:0,late:0}};
 }
+// ---------------------------------------------------------------------------
+// Milestone mendatang (daftar "Milestone mendatang" di halaman Ruang Kerja)
+// ---------------------------------------------------------------------------
+const DAY_MS = 86400000;
+const UPCOMING_DAYS = [7, 14];
+
+/** Milestone aktif dengan target >= hari ini (Jakarta), opsional sampai `until`, beserta progres tugasnya. */
+async function upcomingMilestoneRows(unitIds, { until } = {}) {
+  if (!unitIds.length) return [];
+  const today = jakartaToday();
+  return prisma.milestone.findMany({
+    where: { unitId: { in: unitIds }, archivedAt: null, targetDate: { gte: today, ...(until ? { lte: until } : {}) } },
+    select: { id: true, unitId: true, title: true, targetDate: true, tasks: { where: { archivedAt: null }, select: { status: true } } },
+    orderBy: [{ targetDate: 'asc' }, { title: 'asc' }],
+  });
+}
+
+function milestoneSummary(m) {
+  const total = m.tasks.length;
+  const done = m.tasks.filter((t) => t.status === 'SELESAI').length;
+  return {
+    id: m.id,
+    title: m.title,
+    target_date: isoDate(m.targetDate),
+    days_left: Math.round((Date.parse(`${isoDate(m.targetDate)}T00:00:00.000Z`) - jakartaToday().getTime()) / DAY_MS),
+    progress: { total, done, percent: total ? Math.round((done * 100) / total) : 0 },
+    is_complete: total > 0 && done === total,
+  };
+}
+
+/**
+ * Milestone yang jatuh tempo dalam `days` hari ke depan (termasuk hari ini) di semua tim yang terlihat,
+ * dikelompokkan per tim. Tim saya lebih dulu, lalu tim dengan milestone paling dekat.
+ */
+async function listUpcomingMilestones(a, days = 14) {
+  const span = Number(days);
+  if (!UPCOMING_DAYS.includes(span)) throw fail('Rentang hari harus 7 atau 14.');
+  const today = jakartaToday();
+  const until = new Date(today.getTime() + span * DAY_MS);
+  const units = await prisma.orgUnit.findMany({
+    where: { id: { in: [...a.visibleUnitIds] }, isActive: true, hasWorkspace: true },
+    select: { id: true, name: true },
+  });
+  const rows = await upcomingMilestoneRows(units.map((u) => u.id), { until });
+  const byUnit = new Map();
+  for (const m of rows) {
+    if (!byUnit.has(m.unitId)) byUnit.set(m.unitId, []);
+    byUnit.get(m.unitId).push(milestoneSummary(m));
+  }
+  const teams = units
+    .filter((u) => byUnit.has(u.id))
+    .map((u) => ({ unit: { id: u.id, name: u.name }, mine: member(a, u.id), milestones: byUnit.get(u.id) }))
+    .sort((x, y) => Number(y.mine) - Number(x.mine)
+      || x.milestones[0].target_date.localeCompare(y.milestones[0].target_date)
+      || x.unit.name.localeCompare(y.unit.name));
+  return { days: span, start: isoDate(today), end: isoDate(until), total: rows.length, teams };
+}
+
 async function listUnits(a, search='') {
   const units=await prisma.orgUnit.findMany({where:{id:{in:[...a.visibleUnitIds]},isActive:true,hasWorkspace:true},include:{parent:{select:{id:true,name:true,type:true,parent:{select:{id:true,name:true,type:true,parent:{select:{id:true,name:true,type:true,parent:{select:{id:true,name:true,type:true}}}}}}}}},orderBy:[{sortOrder:'asc'},{name:'asc'}]});
   const q=String(search).trim().toLocaleLowerCase();
@@ -61,15 +119,19 @@ async function listUnits(a, search='') {
     while(parent){names.push(parent.name);parent=parent.parent;}
     return names.join(' ').toLocaleLowerCase().includes(q);
   }):units;
-  const progress=await unitProgress(filtered.map(u=>u.id));
-  const myTeams=filtered.filter(u=>member(a,u.id)).map(u=>unitCard(u,a,progress));
+  const ids=filtered.map(u=>u.id);
+  const progress=await unitProgress(ids);
+  // Grup organisasi (direktorat/sekretariat terdekat) tiap unit; ikut dikirim sebagai `group` (aditif).
+  const groupOf=(u)=>{let group=u.parent;while(group && !['DIREKTORAT','SEKRETARIAT'].includes(group.type)) group=group.parent;return group;};
+  // Aditif: `group` (grup organisasi terdekat) agar tim saya dan tim lain bisa disusun per grup.
+  const card=(u)=>{const g=groupOf(u);return {...unitCard(u,a,progress),group:g?{id:g.id,name:g.name,type:g.type}:null};};
+  const myTeams=filtered.filter(u=>member(a,u.id)).map(card);
   const groupsMap=new Map();
   for(const u of filtered.filter(u=>!member(a,u.id))){
-    let group=u.parent;
-    while(group && !['DIREKTORAT','SEKRETARIAT'].includes(group.type)) group=group.parent;
+    const group=groupOf(u);
     if(!group) continue;
     if(!groupsMap.has(group.id))groupsMap.set(group.id,{unit_id:group.id,name:group.name,type:group.type,teams:[]});
-    groupsMap.get(group.id).teams.push(unitCard(u,a,progress));
+    groupsMap.get(group.id).teams.push(card(u));
   }
   return {my_teams:myTeams,groups:[...groupsMap.values()]};
 }
@@ -299,4 +361,4 @@ async function reorderLinks(id,a,ids,groupId){
   return{updated:ids.length};
 }
 
-module.exports={listUnits,getUnitHeader,listMembers,listTasks,createTask,reorderTasks,getTask,updateTask,archiveTask,listMilestones,createMilestone,updateMilestone,archiveMilestone,getCalendar,listLinks,createLinkGroup,updateLinkGroup,archiveLinkGroup,createLink,updateLink,archiveLink,reorderLinks};
+module.exports={listUnits,listUpcomingMilestones,getUnitHeader,listMembers,listTasks,createTask,reorderTasks,getTask,updateTask,archiveTask,listMilestones,createMilestone,updateMilestone,archiveMilestone,getCalendar,listLinks,createLinkGroup,updateLinkGroup,archiveLinkGroup,createLink,updateLink,archiveLink,reorderLinks};

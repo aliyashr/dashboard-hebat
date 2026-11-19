@@ -93,3 +93,31 @@ Fungsi milik jalur lain hanya **diimpor**: `program-queue.queries.js` (B) dan `a
 - **Satu pintu update tahapan.** Tombol "Update tahapan program" dihapus dari header Program & Proposal dan Akses cepat; tempatnya antrean Update Program (Ruang Kerja) atau detail program. Tautan lama `/program?aksi=update-program` dialihkan ke antrean. "Update tahapan & pencairan" proposal lintas program kini tombol kontekstual di tab Proposal (`?aksi=update-proposals` tetap berlaku).
 - Penamaan: panel tim "Milestone tim", rencana kerja "Milestone program".
 - Tes: `tests/home.services.test.js` +3 kasus (tugas program di angka & daftar, ringkasan antrean). Jest 329/329, test:plan 73/73, test:leak 284/284, 5 tes browser lolos.
+
+## Desain ulang Beranda 19 Nov 2026
+
+Tujuan: pengguna langsung tahu apa yang harus dikerjakan. Urutan: **To-do saya** (utama) → **Update Program** (samping, desktop) → **Kalender tenggat** (bawah).
+
+- **Dihapus dari Beranda:** sapaan besar + filter periode, 4 kotak angka, Milestone tim saya, Timeline mingguan, Akses cepat, Aktivitas terbaru. Komponennya dihapus (`ActivityFeed`, `TaskStatCards`, `HomeTimeline`, `QuickActions`, `MyWorkCard`, `ProgramFocusCard`). Endpoint lamanya (`/home/summary`, `/my-work`, `/attention`, `/activity`) **tetap ada**, tidak diubah.
+- **Endpoint baru (aditif, hanya baca, cakupan `req.access`):**
+  - `GET /home/tasks` → `{ today, items: HomeTaskItem[] }`: tugas tim (PIC/pendukung, unit terlihat) + tugas rencana kerja program (PIC), semua status. Tugas selesai hanya yang tenggat/tanggal selesainya ≤ 90 hari lalu. Maks 300 per sumber. Setiap item membawa `program`, `unit`, `milestone`, dan `link` detail (program di luar `programViewScope` → `/ruang-kerja/tugas-saya`).
+  - `GET /home/program-updates` → `{ mode, period, groups }`. `update`: direktorat antrean dengan `PROGRAM_STAGE_UPDATE` (overdue + jatuh tempo minggu ini, definisi dari `program-queue.queries.js`). `view`: hanya lihat program, tahap overdue di `programViewScope`. `none`: kosong, bagian disembunyikan. Satu baris per program (tahap tertunda paling awal + `pending_stages`), maks 5 per direktorat.
+- **To-do dan kalender satu sumber:** satu query `['home','tasks']` + satu state filter di `HomePage`. Kalender selalu menampilkan himpunan tugas yang sama dengan daftar. Mutasi tugas/rencana kerja sudah menginvalidasi `['home']`.
+- To-do: urutan Terlambat → Hari ini → 7 hari ke depan → Mendatang → Tanpa tenggat. Filter status (Aktif / Belum / Berjalan / Selesai) dan milestone (dikelompokkan per program/tim). Maks 8 baris, tautan "Lihat semua tugas".
+- Kalender: tampilan Bulan/Minggu, navigasi + "Hari ini", tanggal bertenggat disorot (merah bila ada yang terlambat), klik tanggal → daftar tugas hari itu.
+- Tes: `home.services.test.js` +5 kasus, `home.api.test.js` +1 kasus (+ wajib login untuk 2 route baru), `api.access-leak.js` mencakup 2 route baru (293 pemeriksaan lolos). Tes browser yang menunggu teks "Pekerjaan saya" diganti "To-do saya".
+- Catatan: `test:api` dan `test:flow` gagal login di DB lokal **sebelum maupun sesudah** perubahan ini (`updater@lpdp.go.id` tidak ada di DB). Ini bukan regresi Beranda.
+- **Revisi tampilan (19 Nov 2026):** To-do dan Timeline memakai gaya panel Kerja Tim. Primitif dipakai ulang dari `features/workspace/components/ui.tsx` (Jalur A) tanpa diubah: `Segmented`, `ProgressLine`, `AddButton`, `softInput`.
+  - To-do: progres "x dari y selesai", pil Semua/Belum/Berjalan/Selesai (default Semua), filter milestone, kartu tugas putih dengan centang.
+  - Centang memakai `useUpdateTask` (tugas tim) dan `useUpdateProgramTask` (tugas program). Semua tugas Beranda milik PIC/pendukung, yang memang boleh mengubah status. Backend tetap memeriksa.
+  - Tombol + mengarah ke form tambah tugas tim.
+  - Timeline: kartu hari putih (Minggu/Bulan), chip tugas, daftar tugas tanggal terpilih.
+  - Update Program diselaraskan: judul 2xl, teks 15/16px, kartu putih per program.
+- **Tambahan 19 Nov 2026: proposal, pencairan, milestone tim.**
+  - `GET /home/program-updates`: mode `update` sekarang memakai seluruh direktorat antrean (`programQueueDirektorats`: izin tahapan, proposal, atau pencairan). Setiap kelompok diisi hanya bila pengguna punya izinnya di direktorat itu, sama dengan `GROUP_PERMISSIONS` Jalur B.
+    - Field baru per kelompok: `can_update_stages`, `proposals` (`proposal_count`, `stage_count`, `max_days_in_stage`; `null` = tanpa `PROPOSAL_STAGE_UPDATE`), `pencairan` (`proposal_count`, `returned_count`; `null` = tanpa `PENCAIRAN_UPDATE`).
+    - Definisi dan ambang hari diambil dari `program-queue.queries.js` + `queueSettings()`; tidak ada logika baru.
+  - UI: kartu "Proposal perlu pindah tahap" dan "Pencairan perlu tindak lanjut" (label & ikon sama dengan halaman antrean, seluruh kartu tautan ke antrean). Jumlah "dikembalikan PMO/LPDP" disorot merah. Kosong semua → "Tidak ada yang perlu ditindaklanjuti."
+  - `GET /home/tasks` menambah `milestones`: milestone tim saya (keanggotaan Koordinator/Anggota, sama dengan blok milestone lama), target −90 s.d. +365 hari, dengan progres, `is_late`, `is_complete`.
+  - Timeline menampilkannya sebagai chip bendera (kuning; merah bila terlambat; hijau bila selesai) + kartu progres di daftar tanggal terpilih, dengan keterangan warna. Mengikuti filter milestone To-do.
+  - Tes: +2 kasus (izin proposal/pencairan per direktorat, milestone tim), Jest 340/340, test:leak 293 lolos.

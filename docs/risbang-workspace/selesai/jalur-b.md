@@ -42,3 +42,14 @@ Permintaan di `docs/risbang-workspace/permintaan/jalur-b.md`:
 
 1. Pencatatan detail kriteria ke bagian 5.4 `ARSITEKTUR.md` oleh pemilik Tahap 0. Dokumen bersama tetap dibekukan; sementara kriterianya tercatat di README modul B, dengan kontrak yang sama.
 2. Field **Mulai aktual** di wireframe belum diekspos oleh form tahap bersama, meskipun endpoint backend existing mendukungnya. B memakai kemampuan form bersama yang tersedia: target/NCE, selesai aktual, dan dokumen. Penambahan kontrol/hook bersama diajukan kepada pemilik Tahap 0.
+
+## Penyederhanaan ProgramQueueCards (19 Nov 2026)
+
+- Props tidak berubah. Tampilan menjadi satu baris per direktorat:
+  - angka utama = jumlah program yang perlu ditindaklanjuti;
+  - status "Perlu update" (titik kuning) atau "Tidak ada antrean" (ikon centang hijau, tanpa angka nol);
+  - satu aksi "Lihat antrean".
+  - Kotak metrik (tahap overdue, jatuh tempo, proposal, pencairan) dihapus dari kartu; rinciannya tetap di halaman antrean.
+- `GET /program-queue/summary` (aditif): `program_count` per direktorat = program unik di semua kelompok yang terlihat oleh pengguna. `counts` tetap ada.
+- Tes: `program-queue.test.js` memeriksa `program_count` = program unik antrean. `program-queue.browser.js` menunggu "Perlu update" + "Lihat antrean" (teks metrik lama sudah tidak ada).
+- **Tingkat urgensi (19 Nov 2026):** `GET /program-queue/summary` menambah `oldest_overdue_days` (tahap paling lama terlambat; `null` bila tidak boleh melihat tahapan atau tidak ada yang terlambat). Baris direktorat menampilkan "Terlama lewat N hari" (merah) di bawah "Perlu update".

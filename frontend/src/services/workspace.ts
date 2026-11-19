@@ -18,11 +18,17 @@ import type {
   UnitMember,
   WorkLink,
   WorkLinkGroup,
+  UpcomingMilestonesResponse,
   WorkLinksResponse,
   WorkspaceUnitsResponse,
 } from '../types/workspace';
 
 const base = '/workspace';
+
+export async function fetchUpcomingMilestones(days: 7 | 14 = 14): Promise<UpcomingMilestonesResponse> {
+  const { data } = await api.get(`${base}/upcoming-milestones`, { params: { days } });
+  return data.data;
+}
 
 export async function fetchWorkspaceUnits(search?: string): Promise<WorkspaceUnitsResponse> {
   const { data } = await api.get(`${base}/units`, { params: cleanParams({ search }) });

@@ -1,6 +1,8 @@
 // Hook TanStack Query /api/home (milik Jalur E).
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { fetchHomeActivity, fetchHomeAttention, fetchHomeMyWork, fetchHomeSummary } from '../../services/home';
+import {
+  fetchHomeActivity, fetchHomeAttention, fetchHomeMyWork, fetchHomeProgramUpdates, fetchHomeSummary, fetchHomeTasks,
+} from '../../services/home';
 import type { Period } from '../../types/common';
 
 export const homeKeys = {
@@ -9,6 +11,8 @@ export const homeKeys = {
   myWork: (period: Period) => ['home', 'my-work', period] as const,
   attention: ['home', 'attention'] as const,
   activity: (limit: number) => ['home', 'activity', limit] as const,
+  tasks: ['home', 'tasks'] as const,
+  programUpdates: ['home', 'program-updates'] as const,
 };
 
 // Beranda tidak memakai realtime: data segar saat fokus kembali ke tab, plus polling ringan 2 menit.
@@ -26,3 +30,9 @@ export const useHomeAttention = (enabled = true) =>
 
 export const useHomeActivity = (limit = 20) =>
   useQuery({ queryKey: homeKeys.activity(limit), queryFn: () => fetchHomeActivity(limit), ...live });
+
+/** Satu query untuk daftar To-do dan kalender agar keduanya selalu sinkron. */
+export const useHomeTasks = () => useQuery({ queryKey: homeKeys.tasks, queryFn: fetchHomeTasks, ...live });
+
+export const useHomeProgramUpdates = () =>
+  useQuery({ queryKey: homeKeys.programUpdates, queryFn: fetchHomeProgramUpdates, ...live });

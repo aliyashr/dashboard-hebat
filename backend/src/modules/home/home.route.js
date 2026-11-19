@@ -12,6 +12,8 @@ router.use(verifyToken, loadAccess);
 
 router.get('/summary', controller.getSummary);
 router.get('/my-work', controller.getMyWork);
+router.get('/tasks', controller.getTasks);
+router.get('/program-updates', controller.getProgramUpdates);
 router.get('/attention', controller.getAttention);
 router.get('/activity', controller.getActivity);
 

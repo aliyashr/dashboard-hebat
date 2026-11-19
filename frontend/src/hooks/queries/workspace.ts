@@ -17,6 +17,7 @@ import {
   fetchTasks,
   fetchUnitHeader,
   fetchUnitMembers,
+  fetchUpcomingMilestones,
   fetchWorkspaceUnits,
   reorderLinks,
   reorderTasks,
@@ -36,6 +37,7 @@ import type {
 export const workspaceKeys = {
   all: ['workspace'] as const,
   units: (search?: string) => ['workspace', 'units', search ?? ''] as const,
+  upcomingMilestones: (days: number) => ['workspace', 'upcoming-milestones', days] as const,
   unit: (unitId: string) => ['workspace', 'unit', unitId] as const,
   members: (unitId: string) => ['workspace', 'unit', unitId, 'members'] as const,
   tasks: (unitId: string, params: TaskListParams = {}) => ['workspace', 'unit', unitId, 'tasks', params] as const,
@@ -50,6 +52,9 @@ const live = { staleTime: 30_000, refetchOnWindowFocus: true } as const;
 
 export const useWorkspaceUnits = (search?: string) =>
   useQuery({ queryKey: workspaceKeys.units(search), queryFn: () => fetchWorkspaceUnits(search), placeholderData: keepPreviousData, ...live });
+
+export const useUpcomingMilestones = (days: 7 | 14) =>
+  useQuery({ queryKey: workspaceKeys.upcomingMilestones(days), queryFn: () => fetchUpcomingMilestones(days), placeholderData: keepPreviousData, ...live });
 
 export const useUnitHeader = (unitId?: string) =>
   useQuery({ queryKey: workspaceKeys.unit(unitId ?? ''), queryFn: () => fetchUnitHeader(unitId as string), enabled: !!unitId, ...live });

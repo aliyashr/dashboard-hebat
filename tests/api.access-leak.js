@@ -140,9 +140,13 @@ async function main() {
 
     // ------------------------------------------------------------- workspace
     allowedCall('koordinator melihat unit X', await call(api, `/workspace/units/${unitX.id}`, { token: T.coordX }));
+    allowedCall('koordinator melihat milestone mendatang X', await call(api, '/workspace/upcoming-milestones?days=14', { token: T.coordX }),
+      // Hanya bentuk respons: milestone X (target 2026-12-01) keluar dari rentang setelah tanggal itu.
+      200, (res) => Array.isArray(res.data.data.teams));
     allowedCall('anggota X melihat tugas 1', await call(api, `/workspace/tasks/${task1}`, { token: T.memberX }));
     for (const who of ['memberY', 'noPerm', 'opDhk', 'pimpinanDhk']) {
       filtered(`[${who}] daftar unit tanpa unit X`, await call(api, '/workspace/units', { token: T[who] }));
+      filtered(`[${who}] milestone mendatang tanpa milestone X`, await call(api, '/workspace/upcoming-milestones?days=14', { token: T[who] }));
       for (const route of ['', '/members', '/tasks?period=all', '/milestones', '/calendar?from=2026-11-01&to=2026-12-31', '/links']) {
         denied(`[${who}] GET /workspace/units/X${route}`, await call(api, `/workspace/units/${unitX.id}${route}`, { token: T[who] }));
       }
@@ -251,12 +255,14 @@ async function main() {
 
     // ----------------------------------------------------------------- home
     for (const who of ['memberY', 'noPerm', 'opDhk', 'pimpinanDhk']) {
-      for (const route of ['/home/summary', '/home/my-work?period=all', '/home/attention', '/home/activity?limit=50']) {
+      for (const route of ['/home/summary', '/home/my-work?period=all', '/home/tasks', '/home/program-updates', '/home/attention', '/home/activity?limit=50']) {
         filtered(`[${who}] GET ${route} tanpa data X / program DPPM`, await call(api, route, { token: T[who] }));
       }
     }
     const memberXWork = await call(api, '/home/my-work?period=week', { token: T.memberX });
     allowedCall('anggota X melihat tugasnya di Beranda', memberXWork, 200, (res) => res.data.data.team_tasks.some((t) => t.id === task1));
+    const memberXTasks = await call(api, '/home/tasks', { token: T.memberX });
+    allowedCall('anggota X melihat tugasnya di To-do Beranda', memberXTasks, 200, (res) => res.data.data.items.some((t) => t.id === task1));
 
     // ------------------------------------------------- program (Jalur D) & uploads
     for (const who of ['opDhk', 'noPerm', 'memberX', 'pimpinanDhk']) {

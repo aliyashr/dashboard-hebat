@@ -150,7 +150,7 @@ async function main() {
     }
     // Panel Admin lama dihapus (Tahap 3): /admin tidak lagi punya route, jatuh ke Beranda.
     await goto('/admin');
-    await cdp.waitFor(`location.pathname === '/' && document.body.textContent.includes('Pekerjaan saya')`);
+    await cdp.waitFor(`location.pathname === '/' && document.body.textContent.includes('Lihat semua tugas')`);
     await goto('/program?tab=program&aksi=create-program');
     // Tambah program dibuka sebagai pop-up (dialog), bukan tab panel.
     await cdp.waitFor(`location.pathname === '/program' && !!document.querySelector('[role=dialog][aria-labelledby=create-program-title]')`);

@@ -12,6 +12,8 @@ const controller = require('./workspace.controller');
 router.use(verifyToken, loadAccess);
 
 router.get('/units', controller.listUnits);
+// Data disaring ke access.visibleUnitIds di service (sama dengan /units).
+router.get('/upcoming-milestones', controller.listUpcomingMilestones);
 const viewUnit = requireUnitAccess('view');
 const memberUnit = requireUnitAccess('member');
 // Milestone: hanya Koordinator unit (dan admin, lewat editableUnitIds di konteks akses). Modul terpisah dari To-do.

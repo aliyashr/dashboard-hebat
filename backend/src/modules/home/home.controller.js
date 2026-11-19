@@ -35,6 +35,8 @@ const handle = (fn) => async (req, res, next) => {
 module.exports = {
   getSummary: handle((req) => services.getSummary(req.access, { period: periodFrom(req.query, ['week', 'month']) })),
   getMyWork: handle((req) => services.getMyWork(req.access, { period: periodFrom(req.query) })),
+  getTasks: handle((req) => services.getTasks(req.access)),
+  getProgramUpdates: handle((req) => services.getProgramUpdates(req.access)),
   getAttention: handle((req) => services.getAttention(req.access)),
   getActivity: handle((req) => services.getActivity(req.access, { limit: limitFrom(req.query) })),
 };

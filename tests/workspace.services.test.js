@@ -33,6 +33,61 @@ beforeEach(() => {
   prisma.orgUnit.findFirst.mockResolvedValue(unit);
 });
 
+describe('milestone mendatang', () => {
+  const NOW = new Date('2026-11-16T03:00:00Z'); // Senin 16 Nov 2026, 10.00 WIB
+  const d = (iso) => new Date(`${iso}T00:00:00.000Z`);
+  const ms = (id, unitId, target, statuses = []) => ({
+    id, unitId, title: `Milestone ${id}`, targetDate: d(target), tasks: statuses.map((status) => ({ status })),
+  });
+  beforeEach(() => { jest.useFakeTimers({ now: NOW, doNotFake: ['nextTick', 'setImmediate'] }); });
+  afterEach(() => { jest.useRealTimers(); });
+
+  it('listUpcomingMilestones: rentang 7/14 hari, hanya unit terlihat, dikelompokkan per tim, tim saya dulu', async () => {
+    const access = memberAccess({ visibleUnitIds: new Set(['unit-1', 'unit-2']) });
+    prisma.orgUnit.findMany.mockResolvedValue([{ id: 'unit-2', name: 'Tim Lain' }, { id: 'unit-1', name: 'Tim Riset' }]);
+    prisma.milestone.findMany.mockResolvedValue([
+      ms('a', 'unit-2', '2026-11-17'),
+      ms('b', 'unit-1', '2026-11-25', ['SELESAI']),
+      ms('c', 'unit-1', '2026-11-28'),
+    ]);
+
+    const result = await service.listUpcomingMilestones(access, '14');
+
+    expect(prisma.orgUnit.findMany.mock.calls[0][0].where).toEqual({ id: { in: ['unit-1', 'unit-2'] }, isActive: true, hasWorkspace: true });
+    expect(prisma.milestone.findMany.mock.calls[0][0].where.targetDate).toEqual({ gte: d('2026-11-16'), lte: d('2026-11-30') });
+    expect(result).toMatchObject({ days: 14, start: '2026-11-16', end: '2026-11-30', total: 3 });
+    expect(result.teams.map((t) => [t.unit.id, t.mine, t.milestones.map((m) => m.id)])).toEqual([
+      ['unit-1', true, ['b', 'c']],
+      ['unit-2', false, ['a']],
+    ]);
+    expect(result.teams[0].milestones[0]).toMatchObject({ days_left: 9, is_complete: true });
+  });
+
+  it('listUpcomingMilestones menolak rentang selain 7 atau 14', async () => {
+    await expect(service.listUpcomingMilestones(memberAccess(), '30')).rejects.toMatchObject({ statusCode: 400 });
+  });
+});
+
+describe('daftar ruang kerja (listUnits)', () => {
+  it('kartu membawa grup organisasinya (direktorat/sekretariat terdekat)', async () => {
+    const dppm = { id: 'dppm', name: 'DPPM', type: 'DIREKTORAT', parent: null };
+    prisma.orgUnit.findMany.mockResolvedValue([
+      { id: 'unit-1', name: 'Tim Riset', code: 'riset', type: 'TIM', parent: dppm },
+      { id: 'unit-2', name: 'Tim Lain', code: 'lain', type: 'TIM', parent: dppm },
+    ]);
+    prisma.workTask.findMany.mockResolvedValue([]);
+    const access = memberAccess({ visibleUnitIds: new Set(['unit-1', 'unit-2']) });
+
+    const result = await service.listUnits(access);
+
+    expect(result.my_teams).toHaveLength(1);
+    expect(result.my_teams[0]).toMatchObject({
+      id: 'unit-1', group: { id: 'dppm', name: 'DPPM', type: 'DIREKTORAT' },
+    });
+    expect(result.groups[0].teams[0]).toMatchObject({ id: 'unit-2', group: { id: 'dppm' } });
+  });
+});
+
 describe('aturan Kerja Tim', () => {
   it('header unit: koordinator & jumlah anggota dari keanggotaan, subdivisi dari unit anak', async () => {
     prisma.orgUnit.findFirst.mockResolvedValue({ ...unit, name: 'Tim', code: 'tim', type: 'TIM', parentId: null, parent: null });
