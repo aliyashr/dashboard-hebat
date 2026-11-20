@@ -1,78 +1,512 @@
 {
   "database_name": "lpdp_db",
-  "description": "Kamus Skema Database Operasional Monitoring Program Strategis Ditjen Risbang Kemdiktisaintek",
+  "description": "Kamus skema database Dashboard Program Strategis dan Risbang Workspace (Ditjen Risbang Kemdiktisaintek). Struktur: unit utama (Direktorat DPPM/DHK/DBTPP atau Sekretariat Ditjen) -> tim -> anggota (Koordinator/Anggota). Program -> milestone (tahap program, tahap proposal) -> to-do; tim juga punya milestone tim sendiri (CUSTOM) -> to-do. Semua tabel ruang kerja sudah otomatis disaring sesuai hak akses penanya; jangan menambah filter hak akses sendiri.",
   "tables": {
     "programs": {
       "description": "Tabel utama yang menyimpan data Program Strategis Riset Nasional di bawah Ditjen Risbang.",
       "columns": {
-        "id": { "type": "string", "description": "Primary key UUID program" },
-        "name": { "type": "string", "description": "Nama program strategis (contoh: 'Riset Inovasi Teknologi Pangan Nasional', 'Program Hilirisasi Alat Medis & Farmasi Cerdas', 'Pengembangan SDM Peneliti Unggulan', 'Kolaborasi Riset Internasional ASEAN', 'Hilirisasi Produk Riset ke Industri')" },
-        "direktorat": { "type": "enum", "values": ["DPPM", "DBTPP", "DHK"], "description": "Direktorat pengampu: DPPM (Penelitian & Pengabdian Masyarakat), DBTPP (Bina Talenta & Peneliti Pemula), DHK (Hilirisasi & Komersialisasi)" },
-        "sumberDana": { "type": "enum", "values": ["DAPT", "DAPL", "BOPTN", "APBN"], "description": "Sumber pendanaan alokasi program" },
-        "tahunAnggaran": { "type": "integer", "description": "Tahun anggaran berjalan (contoh: 2026)" },
-        "fase": { "type": "enum", "values": ["PERUMUSAN", "BERJALAN", "SELESAI"], "description": "Fase siklus hidup program strategis" },
-        "currentStageId": { "type": "integer", "description": "Foreign key ke stage_masters.id. PERHATIAN: Nilai ID ini adalah ID primary key database dan BUKAN nomor urutan tahapan (skema APBN dan reguler memiliki ID berbeda, misal order 10 memiliki ID 10 untuk reguler dan ID 157 untuk APBN). JANGAN filter currentStageId = X untuk nomor urut tahap; selalu JOIN stage_masters sm ON programs.\"currentStageId\" = sm.id dan filter menggunakan sm.\"order\" = X." },
-        "pagu": { "type": "numeric", "description": "Total pagu anggaran program dalam Rupiah" },
-        "deskripsi": { "type": "text", "description": "Deskripsi ruang lingkup, fokus, dan tujuan program strategis" },
-        "archivedAt": { "type": "timestamp", "description": "Null jika program aktif, terisi jika diarsipkan" }
+        "id": {
+          "type": "string",
+          "description": "Primary key UUID program"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama program strategis (contoh: 'Riset Inovasi Teknologi Pangan Nasional', 'Program Hilirisasi Alat Medis & Farmasi Cerdas', 'Pengembangan SDM Peneliti Unggulan', 'Kolaborasi Riset Internasional ASEAN', 'Hilirisasi Produk Riset ke Industri')"
+        },
+        "direktorat": {
+          "type": "enum",
+          "values": [
+            "DPPM",
+            "DBTPP",
+            "DHK"
+          ],
+          "description": "Direktorat pengampu: DPPM (Penelitian & Pengabdian Masyarakat), DBTPP (Bina Talenta & Peneliti Pemula), DHK (Hilirisasi & Komersialisasi)"
+        },
+        "sumberDana": {
+          "type": "enum",
+          "values": [
+            "DAPT",
+            "DAPL",
+            "BOPTN",
+            "APBN"
+          ],
+          "description": "Sumber pendanaan alokasi program"
+        },
+        "tahunAnggaran": {
+          "type": "integer",
+          "description": "Tahun anggaran berjalan (contoh: 2026)"
+        },
+        "fase": {
+          "type": "enum",
+          "values": [
+            "PERUMUSAN",
+            "BERJALAN",
+            "SELESAI"
+          ],
+          "description": "Fase siklus hidup program strategis"
+        },
+        "currentStageId": {
+          "type": "integer",
+          "description": "Foreign key ke stage_masters.id. PERHATIAN: Nilai ID ini adalah ID primary key database dan BUKAN nomor urutan tahapan (skema APBN dan reguler memiliki ID berbeda, misal order 10 memiliki ID 10 untuk reguler dan ID 157 untuk APBN). JANGAN filter currentStageId = X untuk nomor urut tahap; selalu JOIN stage_masters sm ON programs.\"currentStageId\" = sm.id dan filter menggunakan sm.\"order\" = X."
+        },
+        "pagu": {
+          "type": "numeric",
+          "description": "Total pagu anggaran program dalam Rupiah"
+        },
+        "deskripsi": {
+          "type": "text",
+          "description": "Deskripsi ruang lingkup, fokus, dan tujuan program strategis"
+        },
+        "archivedAt": {
+          "type": "timestamp",
+          "description": "Null jika program aktif, terisi jika diarsipkan"
+        }
       }
     },
     "proposals": {
       "description": "Tabel kegiatan/proposal riset yang disetujui di bawah program strategis.",
       "columns": {
-        "id": { "type": "string", "description": "Primary key UUID proposal riset" },
-        "programId": { "type": "string", "description": "Foreign key ke programs.id" },
-        "perguruanTinggiId": { "type": "string", "description": "Foreign key ke perguruan_tinggis.id" },
-        "judulRiset": { "type": "string", "description": "Judul lengkap riset/penelitian/proposal (contoh: 'Biofortifikasi Padi Gogo...', 'Kapsul Minyak Ikan Sidat Terenkapsulasi Nano...', 'Stent Jantung Bioabsorbable...')" },
-        "namaPeneliti": { "type": "string", "description": "Nama ketua peneliti beserta gelar (contoh: 'Prof. Dr. Ir. Achmad Subagio', 'Dr. apt. Maya Sinaga')" },
-        "danaDisetujui": { "type": "numeric", "description": "Nominal pendanaan yang disetujui dalam Rupiah" },
-        "abstrak": { "type": "text", "description": "Ringkasan isi penelitian, metodologi, dan target keluaran paten/hilirisasi" },
-        "currentStageId": { "type": "integer", "description": "ID tahapan proposal aktif (merujuk ke stage_masters.id, Tahap 16 sampai 21)" }
+        "id": {
+          "type": "string",
+          "description": "Primary key UUID proposal riset"
+        },
+        "programId": {
+          "type": "string",
+          "description": "Foreign key ke programs.id"
+        },
+        "perguruanTinggiId": {
+          "type": "string",
+          "description": "Foreign key ke perguruan_tinggis.id"
+        },
+        "judulRiset": {
+          "type": "string",
+          "description": "Judul lengkap riset/penelitian/proposal (contoh: 'Biofortifikasi Padi Gogo...', 'Kapsul Minyak Ikan Sidat Terenkapsulasi Nano...', 'Stent Jantung Bioabsorbable...')"
+        },
+        "namaPeneliti": {
+          "type": "string",
+          "description": "Nama ketua peneliti beserta gelar (contoh: 'Prof. Dr. Ir. Achmad Subagio', 'Dr. apt. Maya Sinaga')"
+        },
+        "danaDisetujui": {
+          "type": "numeric",
+          "description": "Nominal pendanaan yang disetujui dalam Rupiah"
+        },
+        "abstrak": {
+          "type": "text",
+          "description": "Ringkasan isi penelitian, metodologi, dan target keluaran paten/hilirisasi"
+        },
+        "currentStageId": {
+          "type": "integer",
+          "description": "ID tahapan proposal aktif (merujuk ke stage_masters.id, Tahap 16 sampai 21)"
+        }
       }
     },
     "program_stage_schedules": {
       "description": "Tabel linimasa jadwal pelaksanaan 15 tahapan untuk setiap program strategis.",
       "columns": {
-        "id": { "type": "string", "description": "Primary key UUID jadwal tahapan" },
-        "programId": { "type": "string", "description": "Foreign key ke programs.id" },
-        "stageMasterId": { "type": "integer", "description": "Foreign key ke stage_masters.id" },
-        "plannedStart": { "type": "date", "description": "Tanggal target mulai" },
-        "plannedEnd": { "type": "date", "description": "Tanggal target selesai (deadline SLA)" },
-        "actualStart": { "type": "date", "description": "Tanggal realisasi mulai" },
-        "actualEnd": { "type": "date", "description": "Tanggal realisasi selesai (Null jika belum selesai)" },
-        "is_overdue": { "type": "boolean", "derived": true, "description": "True jika actualEnd IS NULL dan plannedEnd < CURRENT_DATE (mengalami keterlambatan/overdue)" },
-        "overdue_days": { "type": "integer", "derived": true, "description": "Selisih hari keterlambatan jika overdue" }
+        "id": {
+          "type": "string",
+          "description": "Primary key UUID jadwal tahapan"
+        },
+        "programId": {
+          "type": "string",
+          "description": "Foreign key ke programs.id"
+        },
+        "stageMasterId": {
+          "type": "integer",
+          "description": "Foreign key ke stage_masters.id"
+        },
+        "plannedStart": {
+          "type": "date",
+          "description": "Tanggal target mulai"
+        },
+        "plannedEnd": {
+          "type": "date",
+          "description": "Tanggal target selesai (deadline SLA)"
+        },
+        "actualStart": {
+          "type": "date",
+          "description": "Tanggal realisasi mulai"
+        },
+        "actualEnd": {
+          "type": "date",
+          "description": "Tanggal realisasi selesai (Null jika belum selesai)"
+        },
+        "is_overdue": {
+          "type": "boolean",
+          "derived": true,
+          "description": "True jika actualEnd IS NULL dan plannedEnd < CURRENT_DATE (mengalami keterlambatan/overdue)"
+        },
+        "overdue_days": {
+          "type": "integer",
+          "derived": true,
+          "description": "Selisih hari keterlambatan jika overdue"
+        }
       }
     },
     "stage_masters": {
       "description": "Daftar master tahapan resmi Ditjen Risbang.",
       "columns": {
-        "id": { "type": "integer", "description": "Primary key ID tahapan" },
-        "order": { "type": "integer", "description": "Nomor urut resmi tahapan (Tahap 1, Tahap 2, ... Tahap 10, Tahap 15, dst.). PENTING: Jika pengguna menanyakan program di 'tahap X' (contoh: 'tahap 10', 'tahap 5'), JOIN stage_masters sm ON p.\"currentStageId\" = sm.id dan gunakan filter sm.\"order\" = X." },
-        "name": { "type": "string", "description": "Nama resmi tahapan (contoh: 'Penyusunan KAK & RAB', 'Seleksi Administrasi', 'Penetapan Penerima', 'Pencairan Tahap I', 'Pelaksanaan Program', 'Monev')" },
-        "category": { "type": "string", "description": "Kategori tahapan (Perencanaan, Seleksi, Penetapan, Pencairan, Pelaksanaan, Pelaporan)" },
-        "scope": { "type": "enum", "values": ["PROGRAM", "PROPOSAL"], "description": "Cakupan tahapan" }
+        "id": {
+          "type": "integer",
+          "description": "Primary key ID tahapan"
+        },
+        "order": {
+          "type": "integer",
+          "description": "Nomor urut resmi tahapan (Tahap 1, Tahap 2, ... Tahap 10, Tahap 15, dst.). PENTING: Jika pengguna menanyakan program di 'tahap X' (contoh: 'tahap 10', 'tahap 5'), JOIN stage_masters sm ON p.\"currentStageId\" = sm.id dan gunakan filter sm.\"order\" = X."
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama resmi tahapan (contoh: 'Penyusunan KAK & RAB', 'Seleksi Administrasi', 'Penetapan Penerima', 'Pencairan Tahap I', 'Pelaksanaan Program', 'Monev')"
+        },
+        "category": {
+          "type": "string",
+          "description": "Kategori tahapan (Perencanaan, Seleksi, Penetapan, Pencairan, Pelaksanaan, Pelaporan)"
+        },
+        "scope": {
+          "type": "enum",
+          "values": [
+            "PROGRAM",
+            "PROPOSAL"
+          ],
+          "description": "Cakupan tahapan"
+        }
       }
     },
     "perguruan_tinggis": {
       "description": "Daftar perguruan tinggi mitra pelaksana riset.",
       "columns": {
-        "id": { "type": "string", "description": "Primary key UUID perguruan tinggi" },
-        "name": { "type": "string", "description": "Nama institusi/kampus (contoh: 'Institut Pertanian Bogor', 'Universitas Sumatera Utara', 'Institut Teknologi Bandung')" },
-        "province": { "type": "string", "description": "Provinsi lokasi perguruan tinggi" },
-        "isPTNBH": { "type": "boolean", "description": "Status apakah PTN Badan Hukum" }
+        "id": {
+          "type": "string",
+          "description": "Primary key UUID perguruan tinggi"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama institusi/kampus (contoh: 'Institut Pertanian Bogor', 'Universitas Sumatera Utara', 'Institut Teknologi Bandung')"
+        },
+        "province": {
+          "type": "string",
+          "description": "Provinsi lokasi perguruan tinggi"
+        },
+        "isPTNBH": {
+          "type": "boolean",
+          "description": "Status apakah PTN Badan Hukum"
+        }
       }
     },
     "pencairans": {
       "description": "Tabel data pencairan dana dan termin untuk proposal riset (Tahap I 70% dan Tahap II 30%). Hubungkan ke proposals via 'proposalId' dan ke programs via proposals.'programId'.",
       "columns": {
-        "id": { "type": "string", "description": "Primary key UUID pencairan" },
-        "proposalId": { "type": "string", "description": "Foreign key ke proposals.id" },
-        "tahap": { "type": "enum", "values": ["TAHAP_1", "TAHAP_2"], "description": "Termin pencairan dana: 'TAHAP_1' (70%) atau 'TAHAP_2' (30%)" },
-        "jumlah": { "type": "numeric", "description": "Nominal dana yang dicairkan dalam Rupiah" },
-        "status": { "type": "enum", "values": ["MENUNGGU_PENCAIRAN", "VERIFIKASI_PMO", "DIKEMBALIKAN_PMO", "VERIFIKASI_LPDP", "DIKEMBALIKAN_LPDP", "CAIR_KE_PT", "CAIR_KE_PENELITI"], "description": "Status proses pencairan: 'CAIR_KE_PT' atau 'CAIR_KE_PENELITI' berarti dana SUDAH cair/berhasil dicairkan" },
-        "tanggalCair": { "type": "timestamp", "description": "Tanggal dan waktu dana berhasil dicairkan (Null jika belum cair)" },
-        "catatan": { "type": "text", "description": "Catatan atau keterangan verifikasi pencairan" }
+        "id": {
+          "type": "string",
+          "description": "Primary key UUID pencairan"
+        },
+        "proposalId": {
+          "type": "string",
+          "description": "Foreign key ke proposals.id"
+        },
+        "tahap": {
+          "type": "enum",
+          "values": [
+            "TAHAP_1",
+            "TAHAP_2"
+          ],
+          "description": "Termin pencairan dana: 'TAHAP_1' (70%) atau 'TAHAP_2' (30%)"
+        },
+        "jumlah": {
+          "type": "numeric",
+          "description": "Nominal dana yang dicairkan dalam Rupiah"
+        },
+        "status": {
+          "type": "enum",
+          "values": [
+            "MENUNGGU_PENCAIRAN",
+            "VERIFIKASI_PMO",
+            "DIKEMBALIKAN_PMO",
+            "VERIFIKASI_LPDP",
+            "DIKEMBALIKAN_LPDP",
+            "CAIR_KE_PT",
+            "CAIR_KE_PENELITI"
+          ],
+          "description": "Status proses pencairan: 'CAIR_KE_PT' atau 'CAIR_KE_PENELITI' berarti dana SUDAH cair/berhasil dicairkan"
+        },
+        "tanggalCair": {
+          "type": "timestamp",
+          "description": "Tanggal dan waktu dana berhasil dicairkan (Null jika belum cair)"
+        },
+        "catatan": {
+          "type": "text",
+          "description": "Catatan atau keterangan verifikasi pencairan"
+        }
+      }
+    },
+    "org_units": {
+      "description": "Struktur organisasi: unit utama (type DIREKTORAT atau SEKRETARIAT) dan tim di bawahnya (parentId = unit induk). Hanya unit yang ruang kerjanya boleh dilihat penanya.",
+      "columns": {
+        "id": {
+          "type": "string",
+          "description": "Primary key unit/tim"
+        },
+        "parentId": {
+          "type": "string",
+          "description": "Unit induk (null untuk unit utama)"
+        },
+        "type": {
+          "type": "enum",
+          "values": [
+            "DITJEN",
+            "DIREKTORAT",
+            "SEKRETARIAT",
+            "SUBDIREKTORAT",
+            "BAGIAN",
+            "SUBBAGIAN",
+            "TIM"
+          ],
+          "description": "Jenis unit"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama unit atau tim (contoh: 'Tim Riset', 'Tim Produk')"
+        },
+        "direktoratCode": {
+          "type": "enum",
+          "values": [
+            "DPPM",
+            "DBTPP",
+            "DHK"
+          ],
+          "description": "Kode direktorat, hanya terisi di unit utama direktorat"
+        },
+        "hasWorkspace": {
+          "type": "boolean",
+          "description": "True jika tim punya ruang kerja (to-do, milestone tim, tautan)"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Unit aktif"
+        }
+      }
+    },
+    "unit_memberships": {
+      "description": "Keanggotaan pengguna di tim beserta perannya. Hanya keanggotaan di tim tempat penanya menjadi anggota (admin: semua).",
+      "columns": {
+        "userId": {
+          "type": "string",
+          "description": "FK users.id"
+        },
+        "unitId": {
+          "type": "string",
+          "description": "FK org_units.id"
+        },
+        "role": {
+          "type": "enum",
+          "values": [
+            "KOORDINATOR",
+            "ANGGOTA"
+          ],
+          "description": "Peran di tim"
+        }
+      }
+    },
+    "users": {
+      "description": "Pengguna aplikasi. HANYA kolom id dan name yang tersedia (tanpa email/kata sandi).",
+      "columns": {
+        "id": {
+          "type": "string",
+          "description": "Primary key pengguna"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama pengguna"
+        }
+      }
+    },
+    "milestones": {
+      "description": "Milestone. kind TAHAP_PROGRAM = satu per tahap program (deadline = program_stage_schedules.plannedEnd lewat stageScheduleId); TAHAP_PROPOSAL = enam per program (progres dari posisi proposal); CUSTOM = milestone milik satu tim (deadline = targetDate). Hanya milestone yang terlihat oleh penanya.",
+      "columns": {
+        "id": {
+          "type": "string",
+          "description": "Primary key"
+        },
+        "kind": {
+          "type": "enum",
+          "values": [
+            "TAHAP_PROGRAM",
+            "TAHAP_PROPOSAL",
+            "CUSTOM"
+          ],
+          "description": "Jenis milestone"
+        },
+        "unitId": {
+          "type": "string",
+          "description": "Tim pemilik (hanya CUSTOM)"
+        },
+        "programId": {
+          "type": "string",
+          "description": "FK programs.id (TAHAP_PROGRAM dan TAHAP_PROPOSAL)"
+        },
+        "stageScheduleId": {
+          "type": "string",
+          "description": "FK program_stage_schedules.id (TAHAP_PROGRAM). Deadline = pss.\"plannedEnd\", selesai jika pss.\"actualEnd\" terisi"
+        },
+        "title": {
+          "type": "string",
+          "description": "Judul milestone"
+        },
+        "targetDate": {
+          "type": "date",
+          "description": "Deadline milestone CUSTOM"
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Urutan"
+        }
+      }
+    },
+    "work_tasks": {
+      "description": "To-do. Setiap to-do melekat ke satu milestone. unitId = tim pemegang (boleh null untuk to-do tahap program yang belum diambil tim). Hanya to-do yang terlihat oleh penanya.",
+      "columns": {
+        "id": {
+          "type": "string",
+          "description": "Primary key"
+        },
+        "unitId": {
+          "type": "string",
+          "description": "FK org_units.id (tim pemegang), boleh null"
+        },
+        "milestoneId": {
+          "type": "string",
+          "description": "FK milestones.id"
+        },
+        "title": {
+          "type": "string",
+          "description": "Judul to-do"
+        },
+        "description": {
+          "type": "text",
+          "description": "Deskripsi"
+        },
+        "picUserId": {
+          "type": "string",
+          "description": "FK users.id, penanggung jawab (PIC)"
+        },
+        "dueDate": {
+          "type": "date",
+          "description": "Deadline to-do. Terlambat jika dueDate < CURRENT_DATE dan status <> 'SELESAI'"
+        },
+        "followsStage": {
+          "type": "boolean",
+          "description": "True jika deadline mengikuti plannedEnd tahap program"
+        },
+        "status": {
+          "type": "enum",
+          "values": [
+            "BELUM_MULAI",
+            "BERJALAN",
+            "SELESAI"
+          ],
+          "description": "Status to-do"
+        },
+        "completedAt": {
+          "type": "timestamp",
+          "description": "Waktu selesai"
+        }
+      }
+    },
+    "work_task_supporters": {
+      "description": "Pendukung to-do selain PIC.",
+      "columns": {
+        "taskId": {
+          "type": "string",
+          "description": "FK work_tasks.id"
+        },
+        "userId": {
+          "type": "string",
+          "description": "FK users.id"
+        }
+      }
+    },
+    "work_links": {
+      "description": "Tautan penting milik tim (link list).",
+      "columns": {
+        "unitId": {
+          "type": "string",
+          "description": "FK org_units.id"
+        },
+        "title": {
+          "type": "string",
+          "description": "Judul"
+        },
+        "url": {
+          "type": "string",
+          "description": "Alamat tautan"
+        },
+        "isPinned": {
+          "type": "boolean",
+          "description": "Disematkan"
+        }
+      }
+    },
+    "activity_logs": {
+      "description": "Log aktivitas (perubahan status to-do, milestone, tahap, pencairan). KHUSUS ADMIN: untuk pengguna lain tabel ini kosong.",
+      "columns": {
+        "actorId": {
+          "type": "string",
+          "description": "FK users.id pelaku"
+        },
+        "action": {
+          "type": "string",
+          "description": "Kode aksi"
+        },
+        "unitId": {
+          "type": "string",
+          "description": "Tim terkait"
+        },
+        "direktorat": {
+          "type": "string",
+          "description": "Direktorat terkait"
+        },
+        "programId": {
+          "type": "string",
+          "description": "Program terkait"
+        },
+        "summary": {
+          "type": "string",
+          "description": "Ringkasan aktivitas"
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "description": "Waktu"
+        }
+      }
+    },
+    "pengguna_saya": {
+      "description": "Tabel bantu satu baris: pengguna yang sedang bertanya. Pakai untuk pertanyaan 'saya' (contoh: JOIN pengguna_saya me ON t.\"picUserId\" = me.id).",
+      "columns": {
+        "id": {
+          "type": "string",
+          "description": "id pengguna penanya"
+        },
+        "name": {
+          "type": "string",
+          "description": "nama penanya"
+        }
+      }
+    },
+    "tim_saya": {
+      "description": "Tabel bantu: tim-tim penanya. Pakai untuk pertanyaan 'tim saya' (contoh: WHERE t.\"unitId\" IN (SELECT unit_id FROM tim_saya)).",
+      "columns": {
+        "unit_id": {
+          "type": "string",
+          "description": "id tim"
+        },
+        "unit_name": {
+          "type": "string",
+          "description": "nama tim"
+        },
+        "role": {
+          "type": "string",
+          "description": "KOORDINATOR atau ANGGOTA"
+        }
       }
     }
   },
@@ -85,8 +519,7 @@
     "tahap_pencairan": "Filter termin pencairan ('TAHAP_1' atau 'TAHAP_2')",
     "status_pencairan": "Filter status pencairan (misal: 'CAIR_KE_PT', 'CAIR_KE_PENELITI', 'MENUNGGU_PENCAIRAN')",
     "stage_order": "Filter nomor urut tahapan aktif program (stage_masters.\"order\" = X, contoh: tahap 10)",
-    "stage_name": "Filter nama tahapan program/proposal (stage_masters.name ILIKE '%...%')", 
+    "stage_name": "Filter nama tahapan program/proposal (stage_masters.name ILIKE '%...%')",
     "limit": "Batasan jumlah baris yang diambil (default 10)"
   }
 }
-

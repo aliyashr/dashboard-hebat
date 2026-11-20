@@ -11,14 +11,18 @@ const {
   getUserChatHistory,
   clearUserChatHistory,
 } = require('./ai.services');
-const { getAccessContext, toAiRole, scopeToFilter } = require('../access/access.services');
+const { getAccessContext, scopeToFilter } = require('../access/access.services');
 const { direktoratFilter } = require('../../utils/direktoratScope');
+const { buildAiScope, loadSessionHistory } = require('./ai.scope');
 
-/** Peran & direktorat untuk FastAPI (ARSITEKTUR.md 4.6). Akun lama: identik dengan role lamanya. */
+/**
+ * Cakupan akses untuk FastAPI, dihitung dari buildAccessContext() (model akses yang sama dengan aplikasi).
+ * Program: semua pengguna melihat semua. Ruang kerja, pengguna, log aktivitas: disaring di FastAPI
+ * (scoped_sql.py) memakai access_scope. user_role tetap SUPERVISOR agar FastAPI tidak memakai aturan role lama.
+ */
 async function resolveAiScope(req) {
   const access = req.access || (await getAccessContext(req.user?.id || req.user?.userId));
-  if (!access) return { user_role: 'OPERATOR', operator_direktorat: '__TANPA_DIREKTORAT__', access: null };
-  return { ...toAiRole(access), access };
+  return { user_role: 'SUPERVISOR', operator_direktorat: null, access_scope: buildAiScope(access), access };
 }
 
 
@@ -71,7 +75,7 @@ function forwardToAIService(path, payload = {}, method = 'POST') {
 
 async function handleAIChat(req, res) {
   try {
-    const { query, programId, proposalId, limitProposals, history, sessionId } = req.body;
+    const { query, programId, proposalId, limitProposals, sessionId } = req.body;
     if (!query || !query.trim()) {
       return res.status(400).json({ message: 'Query pertanyaan tidak boleh kosong.' });
     }
@@ -82,6 +86,7 @@ async function handleAIChat(req, res) {
     const operatorDirektorat = aiScope.operator_direktorat;
 
     let activeSessionId = sessionId || null;
+    let savedMessageId = null;
 
     // [1] Simpan pesan pengguna ke DB (dan otomatis create session baru jika sessionId kosong)
     if (userId) {
@@ -90,10 +95,21 @@ async function handleAIChat(req, res) {
         if (saved?.sessionId) {
           activeSessionId = saved.sessionId;
         }
+        savedMessageId = saved?.message?.id || null;
       } catch (e) {
         console.error('[AI] saveUserMessage failed:', e.message);
       }
     }
+
+    // Memori sesi: riwayat diambil dari database (sesi milik pengguna), bukan dari klien. Klien hanya cadangan
+    // bila sesi belum tersimpan.
+    let history = [];
+    try {
+      history = await loadSessionHistory(userId, activeSessionId, { excludeId: savedMessageId });
+    } catch (e) {
+      console.error('[AI] loadSessionHistory failed:', e.message);
+    }
+    if (!history.length && Array.isArray(req.body.history)) history = req.body.history.slice(-6);
 
     const payload = {
       query: query.trim(),
@@ -104,7 +120,8 @@ async function handleAIChat(req, res) {
       proposal_id: proposalId || null,
       include_proposals: Boolean(proposalId || req.body.include_proposals || req.body.includeProposals),
       limit_proposals: limitProposals || 15,
-      history: Array.isArray(history) ? history.slice(-6) : [],
+      history,
+      access_scope: aiScope.access_scope,
     };
 
     const response = await forwardToAIService('/api/ai/chat', payload);
@@ -306,6 +323,7 @@ async function handleProactiveSummary(req, res) {
       operator_direktorat: operatorDirektorat,
       include_proposals: false,
       limit_proposals: 3,
+      access_scope: aiScope.access_scope,
     };
 
     const response = await forwardToAIService('/api/ai/chat', payload);

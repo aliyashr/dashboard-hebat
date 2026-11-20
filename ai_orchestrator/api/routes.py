@@ -17,11 +17,9 @@ from services.memory_service import MemoryService
 
 router = APIRouter(prefix="/api/ai", tags=["AI Orchestrator"])
 
-def _operator_scope(req: QueryRequest) -> Optional[str]:
-    """Direktorat akun OPERATOR untuk membatasi planner; None untuk role lain."""
-    if req.user_role == UserRole.OPERATOR:
-        return req.operator_direktorat or "__TANPA_DIREKTORAT__"
-    return None
+def _plan(req: QueryRequest) -> IntentClassification:
+    """Rencana kueri. Cakupan data dibatasi saat eksekusi (scoped_sql), bukan di planner."""
+    return LLMQueryPlanner.plan(req.query, history=req.history, access_scope=req.access_scope)
 
 @router.get("/health")
 def health_check():
@@ -40,7 +38,7 @@ def classify_intent(req: QueryRequest):
     - OUT_OF_SCOPE
     """
     try:
-        return LLMQueryPlanner.plan(req.query, history=req.history, scope_direktorat=_operator_scope(req))
+        return _plan(req)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Gagal merencanakan kueri AI: {str(e)}")
 
@@ -50,7 +48,7 @@ def get_dynamic_context(req: QueryRequest):
     Mengambil data operasional real-time dari PostgreSQL dengan keamanan read-only & RBAC.
     """
     try:
-        classification = LLMQueryPlanner.plan(req.query, history=req.history, scope_direktorat=_operator_scope(req))
+        classification = _plan(req)
         return ContextGatherer.gather_context(req, classification.parsed_params)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Gagal mengambil konteks database: {str(e)}")
@@ -73,7 +71,7 @@ def orchestrate_query(req: QueryRequest):
     """
     try:
         user_id = req.user_id or "default_user"
-        classification = LLMQueryPlanner.plan(req.query, history=req.history, scope_direktorat=_operator_scope(req))
+        classification = _plan(req)
         context_data = ContextGatherer.gather_context(req, classification)
         
         retrieved_regulations = []
@@ -94,9 +92,11 @@ def orchestrate_query(req: QueryRequest):
             memory_context=recalled_memory
         )
 
+        scope = req.access_scope
         user_context_info = {
-            "role": req.user_role.value if req.user_role else "SUPERVISOR",
-            "directorate": req.operator_direktorat,
+            "user": scope.user_name if scope else None,
+            "is_admin": bool(scope and scope.is_admin),
+            "main_unit": scope.main_unit_name if scope else None,
             "target_program_id": req.program_id,
             "target_proposal_id": req.proposal_id,
         }
@@ -126,7 +126,7 @@ def chat_with_qwen(req: QueryRequest, background_tasks: BackgroundTasks):
         user_id = req.user_id or "default_user"
 
         # 1. LLM Semantic Query Planning & Parameter Dispatch
-        classification = LLMQueryPlanner.plan(req.query, history=req.history, scope_direktorat=_operator_scope(req))
+        classification = _plan(req)
 
         # 2. Eksekusi Kueri Data Dinamis PostgreSQL berdasarkan Perintah LLM
         context_data = ContextGatherer.gather_context(req, classification)

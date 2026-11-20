@@ -54,6 +54,7 @@ Akses berasal dari **admin** atau **unit utama** pengguna (DPPM, DHK, DBTPP, Set
 | `npm run test:milestone` | Engine milestone: pembentukan otomatis, progres, sinkron tahap, assign, akses |
 | `npm run test:browser` | Uji browser headless (Chrome/Edge lokal; `BROWSER_PATH` opsional) |
 | `npm run test:ai` | Pengaman Text-to-SQL ASRI (Python) |
+| `npm run test:asri` | Batas akses ASRI per akun demo (DB nyata, tanpa LLM) |
 
 Tes yang memakai DB nyata membuat data uji sementara dan menghapusnya kembali.
 
@@ -77,7 +78,7 @@ dashboard-hebat/
 │   ├── lib/                   activityLog, notImplemented
 │   ├── utils/                 period (Asia/Jakarta), direktoratScope, timeline
 │   └── prisma/schema/         schema.prisma, org.prisma, workspace.prisma + migrations/
-├── ai_orchestrator/           ASRI (FastAPI). Tabel Risbang Workspace diblokir dari Text-to-SQL
+├── ai_orchestrator/           ASRI (FastAPI). Text-to-SQL berbatas akses pengguna
 ├── tests/                     Jest (*.test.js) + skrip DB nyata (api.*.js, *.browser.js)
 ├── docs/risbang-workspace/    ARSITEKTUR, wireframe, permintaan lintas jalur, ringkasan per tahap
 ├── uploads/                   Berkas unggahan (hanya lewat /uploads dengan login & cakupan)

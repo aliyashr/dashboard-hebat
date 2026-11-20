@@ -21,9 +21,9 @@ class ContextBuilder:
         lines = []
         lines.append("=== [DATA FAKTA AKTUAL DITJEN RISBANG KEMDIKTISAINTEK] ===")
         
-        # 0. User & Session Metadata
-        if req.operator_direktorat:
-            lines.append(f"• Pengguna: Operator Direktorat {req.operator_direktorat}")
+        # 0. Siapa yang bertanya (unit utama, tim, peran) agar jawaban "saya"/"tim saya" tepat.
+        from services.llm_planner import LLMQueryPlanner
+        lines.append(f"• {LLMQueryPlanner.describe_user(req.access_scope)}")
 
         # 0.5. Memori Jangka Panjang (agent-memory by tigerless-labs)
         if memory_context and memory_context.strip():
@@ -32,7 +32,7 @@ class ContextBuilder:
         # 1. Riwayat Percakapan Singkat (Multi-Turn Context)
         if req.history:
             lines.append("\n### RIWAYAT PERCAKAPAN SEBELUMNYA:")
-            for turn in req.history[-3:]:
+            for turn in req.history[-4:]:
                 lines.append(f"- {turn.role.capitalize()}: {turn.content}")
 
         # 2. Rujukan Hukum & Regulasi (RAG pgvector)
@@ -41,10 +41,15 @@ class ContextBuilder:
 
         # 3. Hasil Kueri SQL Dinamis (Text-to-SQL yang dieksekusi)
         if data.query_results is not None:
-            lines.append("\n### HASIL PENELUSURAN DATABASE SPESIFIK:")
+            lines.append("\n### HASIL PENELUSURAN DATABASE SPESIFIK (sudah dibatasi sesuai hak akses penanya):")
+            if not data.query_results:
+                lines.append("Tidak ada baris yang dapat diakses penanya untuk pertanyaan ini.")
             import json
             lines.append("Data Tabel Hasil Eksekusi:")
-            lines.append(json.dumps(data.query_results, default=str, indent=2))
+            rows = data.query_results[:25]  # konteks model 4096 token: batasi baris yang dikirim
+            lines.append(json.dumps(rows, default=str, ensure_ascii=False, separators=(",", ":")))
+            if len(data.query_results) > len(rows):
+                lines.append(f"(menampilkan {len(rows)} dari {len(data.query_results)} baris)")
 
         # 4. Data Operasional Program Strategis Dinamis
         if data.programs:

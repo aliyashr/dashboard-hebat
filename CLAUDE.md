@@ -32,7 +32,8 @@ npm run test:access         # matriks akses model baru per jenis akun (DB nyata,
 npm run test:regression     # skenario MUTASI aturan bisnis program vs acuan Git 7cd9ba7 (wajib SAMA)
 npm run test:leak           # audit kebocoran semua endpoint baru/berubah dengan akun tidak berhak
 npm run test:milestone      # engine milestone: pembentukan otomatis, progres, sinkron tahap, assign, akses (DB nyata)
-npm run test:ai             # pengaman Text-to-SQL ASRI (python)
+npm run test:ai             # pengaman Text-to-SQL ASRI (python, tanpa DB)
+npm run test:asri           # batas akses ASRI ujung ke ujung per akun demo (DB nyata + python, tanpa LLM)
 npm run test:browser        # Chrome/Edge headless lokal; sesudah build, BROWSER_PATH opsional
 
 cd frontend && npx tsc --noEmit -p . && npm run build   # wajib lolos sebelum commit
@@ -49,7 +50,7 @@ Akun demo (seed): admin `admin@gmail.com/admin12345678`; Setditjen `setditjen@gm
 - **Semua aturan akses dihitung di satu tempat: `buildAccessContext()`** (`modules/access/access.services.js`). Jangan menulis "if admin" di controller/service; baca dari `req.access` (`programWriteScope`, `visibleUnitIds`, `editableUnitIds`, `memberUnitIds`, `mainUnit`).
 - Backend: `backend/src/middlewares/access.middleware.js` (`loadAccess`, `requirePermission`, `requireUnitAccess`, `requireSystemAdmin`, `toServiceActor`). Akses to-do dan milestone dicek di service (to-do program bisa tanpa tim).
 - Tidak terlihat = **404**; terlihat tetapi tidak boleh diubah = **403** (mis. pengguna DPPM mengubah program DHK).
-- **Jangan** memeriksa `req.user.role` di kode baru. Role lama hanya untuk JWT dan ASRI (ASRI belum diubah).
+- **Jangan** memeriksa `req.user.role` di kode baru. Role lama hanya untuk JWT.
 - Frontend: `useAccess()` untuk menyembunyikan menu/tombol; pengecekan sebenarnya selalu di backend.
 
 ### Milestone dan to-do (engine: `backend/src/modules/milestone/`)
@@ -119,7 +120,7 @@ Sementara menunggu, pakai data tiruan di sisi sendiri. Jangan menyalin logika mi
 - Halaman baru memakai `AppShell` (prop `header`). Halaman lama tetap memakai `DashboardLayout` (pembungkus `AppShell`).
 - Wireframe (`docs/risbang-workspace/wireframe/`) hanya acuan tata letak, bukan gaya visual. Gaya ikuti token Tailwind yang ada (`brand-*`, biru `#17389a` sampai `#2557ce`).
 - Aturan bisnis program yang sudah ada **tidak boleh berubah**: 15 tahap DAPT/DAPL, 11 tahap APBN, tahap custom, `recomputeProgramState`, `maybeMarkProgramSelesai`, NCE, impor Excel per baris, `ProposalStageHistory`, pencairan 70/30, `archivedAt`, proteksi `/uploads`.
-- ASRI tidak boleh membaca tabel Risbang Workspace. Tabel di luar allowlist di `context_gatherer.py` otomatis diblokir. Jangan menambah tabel baru ke `db_schema.json`. ASRI belum disesuaikan dengan model akses baru (keputusan Q9).
+- ASRI (20 November 2026) mengikuti model akses baru. Node mengirim `access_scope` dari `buildAccessContext()` (`modules/ai/ai.scope.js`); SQL buatan LLM dijalankan lewat `ai_orchestrator/services/scoped_sql.py`, yang mendefinisikan ulang tabel ruang kerja, `users` (id, nama saja), dan `activity_logs` (khusus admin) sebagai CTE berbatas akses dengan nama yang sama. Rujukan `public.<tabel>`, tabel chat/izin/pengaturan, katalog sistem, dan tabel di luar allowlist selalu ditolak. Tabel baru yang boleh dibaca ASRI wajib ditambahkan ke `SCOPED_TABLES` (bila perlu disaring) atau `OPEN_TABLES`, ke `db_schema.json`, dan diuji di `test:asri`. Memori sesi diambil Node dari `chat_messages` sesi pengguna sendiri.
 
 ## 8. Sebelum selesai
 

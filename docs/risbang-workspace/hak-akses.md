@@ -75,7 +75,25 @@ Aturan penting:
 - **Tidak ditemukan (404):** data di luar yang boleh dilihat. Keberadaannya pun tidak dibuka. Contoh: pengguna DPPM membuka ruang kerja DHK.
 - **Akses ditolak (403):** data terlihat tetapi tidak boleh diubah. Contoh: pengguna DPPM mengubah program DHK, atau pengguna Setditjen menambah milestone di tim DPPM.
 
-## 7. Akun demo
+## 7. ASRI (asisten AI)
+
+ASRI hanya membaca data yang boleh dilihat penanya di aplikasi. Aturannya sama dengan bagian 3 sampai 5.
+
+| Data | Yang terbaca ASRI |
+|---|---|
+| Program, proposal, jadwal tahap, pencairan | Semua (program yang diarsipkan tidak ikut) |
+| Tim, to-do, milestone tim, tautan | Tim yang ruang kerjanya boleh dilihat penanya |
+| Milestone tahap program dan tahap proposal | Program milik direktorat yang ruang kerjanya boleh dilihat penanya |
+| Anggota tim | Tim tempat penanya menjadi anggota (admin: semua) |
+| Pengguna | Nama saja, tanpa email dan kata sandi |
+| Log aktivitas | Khusus admin |
+| Riwayat chat orang lain, izin lama, pengaturan aplikasi | Tidak pernah |
+
+ASRI bisa menjawab pertanyaan tentang "saya" dan "tim saya" (misalnya "to-do saya yang terlambat"), karena ia tahu siapa penanya, unit utamanya, dan tim-timnya.
+
+ASRI mengingat percakapan dalam satu sesi. Riwayatnya diambil dari sesi obrolan penanya sendiri yang tersimpan di database.
+
+## 8. Akun demo
 
 | Akun | Kata sandi | Jenis | Yang ia alami |
 |---|---|---|---|
@@ -85,4 +103,4 @@ Aturan penting:
 | `dhk@gmail.com` | `dhk123456789` | DHK, Koordinator Tim Produk | Ruang kerja DHK, mengubah program DHK |
 | `dbtpp@gmail.com` | `dbtpp1234567` | DBTPP, Koordinator Tim Kompetensi | Ruang kerja DBTPP, mengubah program DBTPP |
 
-Perilaku ini diuji otomatis dengan `npm run test:access`, `npm run test:leak`, `npm run test:milestone`, dan `npm run test:browser`.
+Perilaku ini diuji otomatis dengan `npm run test:access`, `npm run test:leak`, `npm run test:milestone`, `npm run test:asri`, dan `npm run test:browser`.

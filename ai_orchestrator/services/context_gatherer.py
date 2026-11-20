@@ -4,123 +4,30 @@ import time
 from typing import Dict, Any, List, Optional
 from psycopg2 import sql
 from database import execute_readonly_query
-from schemas import QueryRequest, DynamicContextData, ParsedQueryParameters, UserRole
+from schemas import QueryRequest, DynamicContextData, ParsedQueryParameters, AccessScope
 
-# Tabel/kolom yang tidak boleh dibaca lewat Text-to-SQL (kredensial, chat pengguna lain, katalog sistem)
-FORBIDDEN_SQL_PATTERNS = [
-    r"\busers\b", r"passwordhash", r"\bchat_sessions\b", r"\bchat_messages\b",
-    r"\bpg_\w+", r"\binformation_schema\b", r"\bregulation_embeddings\b",
-    r"\b_prisma_migrations\b",
-    # Risbang Workspace (Tahap 0): organisasi, keanggotaan, izin, dan Ruang Kerja DIBLOKIR sampai ada
-    # integrasi resmi dengan aturan akses yang sama dengan aplikasi (ARSITEKTUR.md 4.6).
-    # Tabel-tabel ini sengaja TIDAK dimasukkan ke knowledge_base/db_schema.json.
-    r"\borg_units\b", r"\bunit_memberships\b", r"\buser_permissions\b",
-    r"\bwork_tasks\b", r"\bwork_task_supporters\b", r"\bmilestones\b",
-    r"\bwork_link_groups\b", r"\bwork_links\b", r"\bactivity_logs\b", r"\bapp_settings\b",
-]
+# SQL buatan LLM dijalankan lewat services/scoped_sql.py: tabel ruang kerja, pengguna, dan log aktivitas
+# didefinisikan ulang sebagai CTE berbatas akses (buildAccessContext di Node), tabel rahasia selalu diblokir.
+from services import scoped_sql
+from services.scoped_sql import (  # noqa: F401  (diekspor ulang untuk kompatibilitas tes lama)
+    FORBIDDEN_PATTERNS as FORBIDDEN_SQL_PATTERNS,
+    ALLOWED_TABLES as TEXT_TO_SQL_ALLOWED_TABLES,
+    _PUBLIC_TABLES_CACHE,
+)
 
-# Tabel publik yang BOLEH dibaca Text-to-SQL: tabel Dashboard Program yang sudah ada sebelum Tahap 0.
-# Tabel publik lain, termasuk tabel yang ditambahkan di masa depan, otomatis diblokir oleh
-# _unlisted_table_referenced() tanpa perlu memperbarui FORBIDDEN_SQL_PATTERNS.
-TEXT_TO_SQL_ALLOWED_TABLES = {
-    "programs", "proposals", "program_stage_schedules", "stage_masters", "perguruan_tinggis", "pencairans",
-    "program_stage_histories", "proposal_stage_histories", "proposal_stage_schedules", "proposal_outputs",
-    "proposal_tags", "research_tags", "program_documents", "stage_documents", "data_imports",
-    "program_catalogs", "program_catalog_categories", "program_catalog_items",
-}
-
-_PUBLIC_TABLES_CACHE: Dict[str, Any] = {"tables": None, "at": 0.0}
-_PUBLIC_TABLES_TTL_SECONDS = 300
-
-
-def _list_public_tables() -> List[str]:
-    """Daftar tabel di schema public (di-cache 5 menit). Kueri internal, bukan SQL buatan LLM."""
-    now = time.time()
-    cached = _PUBLIC_TABLES_CACHE["tables"]
-    if cached is not None and now - _PUBLIC_TABLES_CACHE["at"] < _PUBLIC_TABLES_TTL_SECONDS:
-        return cached
-    rows = execute_readonly_query(
-        "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
-    )
-    tables = [r["table_name"] for r in rows]
-    _PUBLIC_TABLES_CACHE.update({"tables": tables, "at": now})
-    return tables
-
-
-def _unlisted_table_referenced(sql_text: str) -> Optional[str]:
-    """Nama tabel publik di luar allowlist yang disebut di SQL, atau None.
-    Bila katalog tabel tidak bisa dibaca, query diblokir (fail closed)."""
-    try:
-        tables = _list_public_tables()
-    except Exception as e:
-        print(f">>> Tidak dapat membaca daftar tabel untuk validasi Text-to-SQL: {e}")
-        return "<katalog-tidak-terbaca>"
-    for table in tables:
-        if table in TEXT_TO_SQL_ALLOWED_TABLES:
-            continue
-        if re.search(r'(?<![\w])"?' + re.escape(table) + r'"?(?![\w])', sql_text, re.IGNORECASE):
-            return table
-    return None
-
-CAMEL_COLS = [
-    'sumberDana', 'tahunAnggaran', 'currentStageId', 'currentStageEnteredAt',
-    'archivedAt', 'archivedById', 'createdAt', 'updatedAt', 'programId',
-    'perguruanTinggiId', 'judulRiset', 'namaPeneliti', 'danaDisetujui',
-    'stageMasterId', 'plannedStart', 'plannedEnd', 'actualStart', 'actualEnd',
-    'isPTNBH', 'tanggalCair', 'stageScheduleId', 'importId', 'categoryId', 'proposalId', 'updatedById'
-]
 
 class ContextGatherer:
     """
-    Dynamic SQL & Text-to-SQL Execution Engine (Lokal - Tanpa AI):
-    Menerima 'generated_sql' atau dictionary 'sql_filters' dari LLM Planner
-    dan mengeksekusi kueri SELECT PostgreSQL secara aman dan terisolasi.
+    Pengambil data dinamis:
+    - generated_sql dari LLM Planner dijalankan berbatas akses (scoped_sql),
+    - kueri berparameter untuk program, jadwal, proposal, pencairan (semua pengguna melihat semua program).
     """
 
     @classmethod
-    def sanitize_and_execute_custom_sql(cls, sql_query: str) -> Optional[List[Dict[str, Any]]]:
-        """Validasi dan eksekusi query Text-to-SQL yang dibuat oleh Gemma."""
-        if not sql_query or not isinstance(sql_query, str):
-            return None
-        cleaned = sql_query.strip().strip(";").strip()
-        cleaned = re.sub(r"^```(?:sql)?\s*", "", cleaned, flags=re.IGNORECASE)
-        cleaned = re.sub(r"\s*```$", "", cleaned).strip()
-
-        if not cleaned.upper().startswith("SELECT"):
-            print(f">>> Query bukan SELECT, diabaikan: {cleaned[:40]}")
-            return None
-
-        for bad in ["INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "TRUNCATE", "EXEC"]:
-            if re.search(r"\b" + bad + r"\b", cleaned, re.IGNORECASE):
-                print(f">>> Query mengandung kata terlarang {bad}, diabaikan.")
-                return None
-
-        for pattern in FORBIDDEN_SQL_PATTERNS:
-            if re.search(pattern, cleaned, re.IGNORECASE):
-                print(f">>> Query mengakses tabel/kolom terlarang ({pattern}), diabaikan.")
-                return None
-
-        unlisted = _unlisted_table_referenced(cleaned)
-        if unlisted:
-            print(f">>> Query mengakses tabel di luar allowlist Text-to-SQL ({unlisted}), diabaikan.")
-            return None
-
-        # Auto-quote camelCase kolom Prisma jika belum berkutip
-        for col in CAMEL_COLS:
-            cleaned = re.sub(r'(?<!")\b' + col + r'\b(?!")', f'"{col}"', cleaned)
-
-        # Safeguard: jika query keliru memfilter currentStageId = X (urutan tahap 1-21), arahkan ke sm."order" = X
-        if "stage_masters" in cleaned.lower():
-            cleaned = re.sub(r'\b(?:p\.)?"currentStageId"\s*=\s*(\d{1,2})\b', r'sm."order" = \1', cleaned)
-            cleaned = re.sub(r'\b(?:p\.)?currentStageId\s*=\s*(\d{1,2})\b', r'sm."order" = \1', cleaned)
-
-        try:
-            results = execute_readonly_query(cleaned)
-            print(f">>> Dynamic Text-to-SQL Berhasil Dieksekusi ({len(results)} baris data)")
-            return results
-        except Exception as e:
-            print(f">>> Gagal mengeksekusi Text-to-SQL ({cleaned}): {e}")
-            return None
+    def sanitize_and_execute_custom_sql(cls, sql_query: str, scope: Optional[AccessScope] = None) -> Optional[List[Dict[str, Any]]]:
+        """Validasi dan eksekusi query Text-to-SQL berbatas akses pengguna."""
+        rows, _ = scoped_sql.run_scoped_sql(sql_query, scope)
+        return rows
 
     @classmethod
     def gather_context(cls, req: QueryRequest, parsed_params_or_filters: Any = None) -> DynamicContextData:
@@ -134,15 +41,11 @@ class ContextGatherer:
         elif hasattr(parsed_params_or_filters, "generated_sql"):
             generated_sql = getattr(parsed_params_or_filters, "generated_sql", None)
 
-        # SQL bebas buatan LLM tidak bisa dipagari per direktorat secara andal, jadi operator
-        # hanya memakai kueri berparameter di bawah yang selalu difilter direktorat akunnya.
-        is_operator = req.user_role == UserRole.OPERATOR
-        if is_operator:
-            generated_sql = None
-
+        # SQL buatan LLM selalu dijalankan berbatas akses pengguna (lihat services/scoped_sql.py).
         custom_sql_results = None
+        executed_sql = None
         if generated_sql:
-            custom_sql_results = cls.sanitize_and_execute_custom_sql(generated_sql)
+            custom_sql_results, executed_sql = scoped_sql.run_scoped_sql(generated_sql, req.access_scope)
 
         # Ekstraksi dictionary filters sebagai pelengkap / fallback
         sql_filters: Dict[str, Any] = {}
@@ -184,18 +87,20 @@ class ContextGatherer:
             if po_filters and isinstance(po_filters, dict):
                 sql_filters.update({k: v for k, v in po_filters.items() if v is not None})
 
-        # Override dari session/request pengguna: direktorat akun operator selalu menang
-        # atas filter dari planner (yang bisa menyebut direktorat lain).
-        if is_operator:
-            sql_filters["direktorat"] = req.operator_direktorat or "__TANPA_DIREKTORAT__"
-        elif req.operator_direktorat and "direktorat" not in sql_filters:
-            sql_filters["direktorat"] = req.operator_direktorat
+        # Semua pengguna melihat semua program (hak-akses.md), jadi tidak ada filter direktorat paksa.
         if req.program_id:
             sql_filters["program_id"] = req.program_id
         if req.proposal_id:
             sql_filters["proposal_id"] = req.proposal_id
 
         limit = req.limit_proposals or int(sql_filters.get("limit", 10))
+
+        # Pertanyaan ruang kerja (to-do, milestone, tim, log): jawab dari hasil SQL berbatas akses saja, tanpa
+        # data program umum, supaya jawaban tidak melenceng dan prompt muat di konteks model.
+        planner_output = getattr(parsed_params_or_filters, "planner_output", None)
+        target_table = str(getattr(planner_output, "target_table", "") or "")
+        if sql_filters.get("workspace") or (custom_sql_results is not None and target_table in scoped_sql.WORKSPACE_TABLES):
+            return DynamicContextData(query_results=custom_sql_results, executed_sql=executed_sql)
 
         # 1. Eksekusi Query Program Dinamis
         programs = cls._query_programs_dynamic(sql_filters)
@@ -243,7 +148,7 @@ class ContextGatherer:
             stage_logs=stage_logs,
             stats=stats,
             query_results=custom_sql_results,
-            executed_sql=generated_sql if custom_sql_results is not None else None
+            executed_sql=executed_sql
         )
 
     @classmethod

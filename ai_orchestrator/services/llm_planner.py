@@ -9,17 +9,42 @@ from schemas import (
     IntentType, 
     ParsedQueryParameters, 
     PlannerOutput, 
-    ChatTurn
+    ChatTurn,
+    AccessScope,
 )
 from openai import OpenAI
 
 # 1. Baca Kamus Database (db_schema.json) saat inisialisasi modul
 SCHEMA_PATH = Path(__file__).resolve().parent.parent / "knowledge_base" / "db_schema.json"
 DB_SCHEMA_TEXT = "{}"
+
+
+def compact_schema(schema: Dict[str, Any]) -> str:
+    """
+    Ringkas db_schema.json menjadi satu baris per tabel: nama(kolom, kolom[enum], ...): deskripsi singkat.
+    Model planner hanya punya konteks 4096 token, jadi JSON lengkap (deskripsi per kolom) tidak muat.
+    Kolom camelCase dan kata kunci SQL ditulis berkutip sesuai cara menuliskannya di query.
+    """
+    lines = [schema.get("description", "")]
+    for name, table in schema.get("tables", {}).items():
+        cols = []
+        for col, info in table.get("columns", {}).items():
+            if info.get("derived"):
+                continue
+            label = f'"{col}"' if (any(ch.isupper() for ch in col) or col in ("order",)) else col
+            if info.get("type") == "enum" and info.get("values"):
+                label += "[" + "|".join(info["values"]) + "]"
+            cols.append(label)
+        desc = table.get("description", "")
+        desc = desc if len(desc) <= 220 else desc[:217] + "..."
+        lines.append(f"- {name}({', '.join(cols)}): {desc}")
+    return "\n".join(lines)
+
+
 if SCHEMA_PATH.exists():
     try:
         with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
-            DB_SCHEMA_TEXT = f.read()
+            DB_SCHEMA_TEXT = compact_schema(json.load(f))
     except Exception as e:
         print(f"⚠️ Gagal membaca db_schema.json: {e}")
 
@@ -41,6 +66,17 @@ PANDUAN PEMBUATAN QUERY:
       * Jika menanyakan PROGRAM PADA NOMOR/URUTAN TAHAP TERTENTU (contoh: 'tahap 10', 'tahap 5', 'tahapan 2'): JOIN 'programs' p dengan 'stage_masters' sm MENGGUNAKAN `p."currentStageId" = sm.id`. Filter nomor urutan tahap MENGGUNAKAN `sm."order" = X` (DILARANG KERAS menggunakan `p."currentStageId" = X` karena kolom currentStageId adalah ID unik internal, bukan nomor urutan tahap. Sebagai contoh, program APBN seperti UKRI berada di tahap 10 dengan currentStageId = 157 dan sm."order" = 10).
      * Jika menghitung persentase, gunakan `NULLIF(pembagi, 0)` untuk mencegah division by zero. Contoh: `ROUND((SUM(pr."danaDisetujui") / NULLIF(SUM(p.pagu), 0)) * 100, 2) AS persentase_realisasi`.
      * Gunakan agregasi (SUM, COUNT, AVG, ROUND) dan GROUP BY jika menanyakan perbandingan direktorat atau statistik.
+   - RUANG KERJA (to-do, milestone, tim, tautan, log aktivitas): pakai tabel work_tasks, milestones, org_units,
+     unit_memberships, users, work_links, activity_logs. Tabel-tabel ini SUDAH disaring sesuai hak akses penanya,
+     jadi JANGAN menambah filter hak akses sendiri dan JANGAN menulis prefix schema (public.).
+     * "saya" / "tugas saya" / "to-do saya": JOIN pengguna_saya me ON t."picUserId" = me.id.
+     * "tim saya": t."unitId" IN (SELECT unit_id FROM tim_saya).
+     * Nama PIC: LEFT JOIN users u ON u.id = t."picUserId" (users hanya punya id dan name).
+     * To-do terlambat: t."dueDate" < CURRENT_DATE AND t.status <> 'SELESAI'.
+     * Deadline milestone: COALESCE(m."targetDate", pss."plannedEnd"::date) dengan
+       LEFT JOIN program_stage_schedules pss ON pss.id = m."stageScheduleId".
+     * Progres milestone: persentase to-do berstatus SELESAI dari to-do milestone itu.
+   - Hanya SATU pernyataan SELECT (boleh WITH biasa), tanpa komentar, tanpa titik koma di tengah.
 2. Jika pertanyaan menanyakan DASAR HUKUM, REGULASI, PASAL UU, ATURAN ROYALTI PATEN, ATAU SOP:
    - Set "generated_sql": null
    - Isi "rag_keywords" dengan kata kunci pencarian dokumen regulasi.
@@ -73,23 +109,34 @@ class LLMQueryPlanner:
             default_headers={"ngrok-skip-browser-warning": "true"}
         )
 
+    @staticmethod
+    def describe_user(access_scope: Optional[AccessScope]) -> str:
+        """Ringkasan penanya untuk prompt (siapa, unit utama, tim, peran). Bukan pengaman akses."""
+        if access_scope is None:
+            return "Penanya: tidak dikenal (data ruang kerja tidak tersedia)."
+        if access_scope.is_admin:
+            return f"Penanya: {access_scope.user_name or '-'} (Administrator, akses penuh)."
+        unit = access_scope.main_unit_name or "belum punya unit"
+        teams = ", ".join(f"{m.unit_name} ({m.role.title()})" for m in access_scope.memberships) or "belum tergabung di tim"
+        return f"Penanya: {access_scope.user_name or '-'}; unit utama: {unit}; tim: {teams}."
+
     @classmethod
     def plan(
         cls,
         query: str,
         history: Optional[List[ChatTurn]] = None,
-        scope_direktorat: Optional[str] = None,
+        access_scope: Optional[AccessScope] = None,
+        scope_direktorat: Optional[str] = None,  # tidak dipakai lagi; semua pengguna melihat semua program
     ) -> IntentClassification:
         """
         Kirim kueri ke remote Gemma 4 vLLM server untuk mengekstrak PlannerOutput (generated_sql / sql_filters + rag_keywords).
         Jika remote server belum aktif / timeout, gunakan Local Fast Heuristic Router sebagai fail-safe.
-        `scope_direktorat` diisi untuk akun OPERATOR: rencana kueri dibatasi ke direktorat tersebut.
+        Hak akses tidak ditegakkan di sini: SQL apa pun dijalankan berbatas akses oleh services/scoped_sql.py.
         """
         # 1. Coba panggil remote Gemma via OpenAI-compatible endpoint
-        remote_output = cls._call_remote_gemma_planner(query, history)
+        remote_output = cls._call_remote_gemma_planner(query, history, access_scope)
         if remote_output:
             print(f"[AI PLANNER: GEMMA 4] (SUCCESS) Query dipetakan oleh Gemma Planner (Colab vLLM: {settings.VLLM_BASE_URL})")
-            remote_output = cls._apply_direktorat_scope(remote_output, scope_direktorat)
             return cls._build_classification_from_planner_output(remote_output, query, planner_source="gemma")
 
         # Jika user mengaktifkan STRICT_LLM_ONLY, cegah fallback diam-diam
@@ -102,39 +149,26 @@ class LLMQueryPlanner:
 
         # 2. Local Fallback Heuristic Router (Fail-Safe jika Colab/Ngrok offline)
         print(f"[AI PLANNER: FALLBACK] (OFFLINE) Colab vLLM tidak terjangkau ({settings.VLLM_BASE_URL}). Menggunakan Local Fast Heuristic Planner.")
-        local_output = cls._local_fast_planner_fallback(query, history, scope_direktorat)
-        local_output = cls._apply_direktorat_scope(local_output, scope_direktorat)
+        local_output = cls._local_fast_planner_fallback(query, history)
         return cls._build_classification_from_planner_output(local_output, query, planner_source="heuristic_fallback")
 
     @classmethod
-    def _apply_direktorat_scope(cls, output: PlannerOutput, scope_direktorat: Optional[str]) -> PlannerOutput:
-        """Paksa rencana kueri operator ke direktorat akunnya dan buang rujukan ke program di luar scope."""
-        if not scope_direktorat:
-            return output
-        from services.metadata_catalog import DynamicMetadataCatalog
-
-        filters = dict(output.sql_filters or {})
-        filters["direktorat"] = scope_direktorat
-        program_name = filters.get("program_name")
-        if program_name:
-            scoped_names = {p.get("name", "").lower() for p in DynamicMetadataCatalog.get_programs(scope_direktorat)}
-            if str(program_name).lower() not in scoped_names:
-                filters.pop("program_name", None)
-
-        # SQL bebas tidak dapat dipagari per direktorat secara andal, jadi tidak dipakai untuk operator
-        return output.model_copy(update={"sql_filters": filters, "generated_sql": None})
-
-    @classmethod
-    def _call_remote_gemma_planner(cls, query: str, history: Optional[List[ChatTurn]] = None) -> Optional[PlannerOutput]:
+    def _call_remote_gemma_planner(
+        cls, query: str, history: Optional[List[ChatTurn]] = None, access_scope: Optional[AccessScope] = None
+    ) -> Optional[PlannerOutput]:
         """Tembak API OpenAI-compatible ke remote vLLM endpoint."""
         try:
             client = cls.get_client()
 
             messages = [{"role": "system", "content": PLANNER_SYSTEM_PROMPT}]
+            # Memori sesi: beberapa giliran terakhir dari riwayat sesi di database (dimuat Node).
             if history:
-                for turn in history[-3:]:
-                    messages.append({"role": turn.role, "content": turn.content[:200]})
-            messages.append({"role": "user", "content": f'Pertanyaan Pengguna: "{query}"'})
+                for turn in history[-4:]:
+                    messages.append({"role": turn.role, "content": turn.content[:300]})
+            messages.append({
+                "role": "user",
+                "content": f'{cls.describe_user(access_scope)}\nPertanyaan Pengguna: "{query}"',
+            })
 
             response = client.chat.completions.create(
                 model=settings.LLM_MODEL,
@@ -173,12 +207,16 @@ class LLMQueryPlanner:
         cls,
         query: str,
         history: Optional[List[ChatTurn]] = None,
-        scope_direktorat: Optional[str] = None,
     ) -> PlannerOutput:
         """Pencocokan aturan dinamis berbasis katalog database sebagai fail-safe bila remote Colab vLLM belum terhubung."""
         from services.metadata_catalog import DynamicMetadataCatalog
 
         q_lower = query.lower().strip()
+        scope_direktorat = None
+
+        workspace = cls._workspace_fallback(q_lower)
+        if workspace:
+            return workspace
         sql_filters: Dict[str, Any] = {}
         target_table = "programs"
         rag_keywords = None
@@ -273,6 +311,79 @@ class LLMQueryPlanner:
             rag_keywords=rag_keywords,
             reasoning="Direncanakan secara dinamis oleh Dynamic Database-Driven Planner"
         )
+
+    @classmethod
+    def _workspace_fallback(cls, q: str) -> Optional[PlannerOutput]:
+        """
+        Aturan cadangan (LLM offline) untuk pertanyaan ruang kerja. SQL di sini juga dijalankan berbatas akses,
+        jadi cukup menulis query biasa terhadap tabel ruang kerja.
+        """
+        mine = any(w in q for w in ["saya", "aku", "ku "]) or q.endswith("ku")
+        late = any(w in q for w in ["terlambat", "telat", "lewat deadline", "overdue"])
+        my_team = "tim saya" in q or "timku" in q or "tim aku" in q
+        todo = any(w in q for w in ["to-do", "todo", "to do", "tugas"])
+        milestone = "milestone" in q
+        member = any(w in q for w in ["anggota", "koordinator", "siapa saja di tim"])
+        activity = any(w in q for w in ["aktivitas", "log "]) or q.endswith("log")
+
+        if todo:
+            where = ["t.status <> 'SELESAI'"]
+            joins = ""
+            if mine and not my_team:
+                joins = " JOIN pengguna_saya me ON t.\"picUserId\" = me.id"
+            elif my_team or mine:
+                where.append("t.\"unitId\" IN (SELECT unit_id FROM tim_saya)")
+            if late:
+                where.append("t.\"dueDate\" < CURRENT_DATE")
+            if any(w in q for w in ["selesai", "sudah beres"]) and not late:
+                where[0] = "t.status = 'SELESAI'"
+            sql = (
+                "SELECT t.title AS judul_todo, t.status, t.\"dueDate\" AS deadline, m.title AS milestone, "
+                "ou.name AS tim, u.name AS pic FROM work_tasks t" + joins +
+                " JOIN milestones m ON m.id = t.\"milestoneId\" LEFT JOIN org_units ou ON ou.id = t.\"unitId\" "
+                "LEFT JOIN users u ON u.id = t.\"picUserId\" WHERE " + " AND ".join(where) +
+                " ORDER BY t.\"dueDate\" NULLS LAST, t.title"
+            )
+            return PlannerOutput(intent=IntentType.PERTANYAAN_UMUM, target_table="work_tasks", sql_filters={"workspace": True},
+                                 generated_sql=sql, reasoning="Aturan cadangan: daftar to-do berbatas akses")
+
+        if milestone:
+            where = ["NOT (COALESCE(pss.\"actualEnd\" IS NOT NULL, FALSE))"]
+            if late:
+                where.append("COALESCE(m.\"targetDate\", pss.\"plannedEnd\"::date) < CURRENT_DATE")
+            if my_team or mine:
+                where.append("(m.\"unitId\" IN (SELECT unit_id FROM tim_saya) OR m.id IN "
+                             "(SELECT \"milestoneId\" FROM work_tasks WHERE \"unitId\" IN (SELECT unit_id FROM tim_saya)))")
+            sql = (
+                "SELECT m.title AS milestone, m.kind AS jenis, COALESCE(p.name, ou.name) AS program_atau_tim, "
+                "COALESCE(m.\"targetDate\", pss.\"plannedEnd\"::date) AS deadline, "
+                "COUNT(t.id) AS jumlah_todo, COUNT(t.id) FILTER (WHERE t.status = 'SELESAI') AS todo_selesai "
+                "FROM milestones m LEFT JOIN program_stage_schedules pss ON pss.id = m.\"stageScheduleId\" "
+                "LEFT JOIN programs p ON p.id = m.\"programId\" LEFT JOIN org_units ou ON ou.id = m.\"unitId\" "
+                "LEFT JOIN work_tasks t ON t.\"milestoneId\" = m.id WHERE " + " AND ".join(where) +
+                " GROUP BY m.id, m.title, m.kind, p.name, ou.name, m.\"targetDate\", pss.\"plannedEnd\" "
+                "ORDER BY deadline NULLS LAST LIMIT 30"
+            )
+            return PlannerOutput(intent=IntentType.PERTANYAAN_UMUM, target_table="milestones", sql_filters={"workspace": True},
+                                 generated_sql=sql, reasoning="Aturan cadangan: milestone berbatas akses")
+
+        if member or my_team:
+            sql = (
+                "SELECT ou.name AS tim, u.name AS anggota, um.role AS peran FROM unit_memberships um "
+                "JOIN org_units ou ON ou.id = um.\"unitId\" JOIN users u ON u.id = um.\"userId\" "
+                "WHERE um.\"unitId\" IN (SELECT unit_id FROM tim_saya) ORDER BY ou.name, um.role DESC, u.name"
+            )
+            return PlannerOutput(intent=IntentType.PERTANYAAN_UMUM, target_table="unit_memberships", sql_filters={"workspace": True},
+                                 generated_sql=sql, reasoning="Aturan cadangan: anggota tim penanya")
+
+        if activity:
+            sql = (
+                "SELECT a.\"createdAt\" AS waktu, u.name AS pelaku, a.summary AS aktivitas FROM activity_logs a "
+                "LEFT JOIN users u ON u.id = a.\"actorId\" ORDER BY a.\"createdAt\" DESC LIMIT 20"
+            )
+            return PlannerOutput(intent=IntentType.PERTANYAAN_UMUM, target_table="activity_logs", sql_filters={"workspace": True},
+                                 generated_sql=sql, reasoning="Aturan cadangan: log aktivitas (khusus admin)")
+        return None
 
     @classmethod
     def _build_classification_from_planner_output(

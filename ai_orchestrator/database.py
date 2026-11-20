@@ -40,13 +40,19 @@ class DatabaseConnection:
         finally:
             cls._pool.putconn(conn)
 
-def execute_readonly_query(query: Any, params: Optional[Union[tuple, list]] = None) -> list[dict]:
-    """Helper fungsi untuk menjalankan parameterized query read-only."""
+def execute_readonly_query(query: Any, params: Optional[Union[tuple, list, dict]] = None, timeout_ms: Optional[int] = None) -> list[dict]:
+    """Helper fungsi untuk menjalankan parameterized query read-only.
+    `timeout_ms` membatasi lama eksekusi (dipakai untuk SQL buatan LLM)."""
     with DatabaseConnection.get_cursor() as cursor:
-        if params is not None and len(params) > 0:
-            cursor.execute(query, params)
-        else:
-            cursor.execute(query)
-        records = cursor.fetchall()
-        return [dict(row) for row in records]
-
+        if timeout_ms:
+            cursor.execute("SET statement_timeout = %s", (int(timeout_ms),))
+        try:
+            if params is not None and len(params) > 0:
+                cursor.execute(query, params)
+            else:
+                cursor.execute(query)
+            records = cursor.fetchall()
+            return [dict(row) for row in records]
+        finally:
+            if timeout_ms:
+                cursor.execute("RESET statement_timeout")

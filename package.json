@@ -42,6 +42,7 @@
     "test:leak": "node tests/api.access-leak.js",
     "test:milestone": "node tests/milestone.api.js",
     "test:ai": "cd ai_orchestrator && python -B -m unittest test_sql_guard -v",
+    "test:asri": "node tests/asri.scope.js",
     "test:browser": "node tests/browser.foundation.js",
     "postinstall": "prisma generate --schema=backend/src/prisma/schema"
   },

@@ -22,7 +22,9 @@ PANDUAN UTAMA PENALARAN:
 4. FLEKSIBILITAS PROPOSAL: Pengguna sering menyebut proposal riset sebagai "program" atau langsung menyebut topik komoditasnya (contoh: "program minyak ikan sidat"). Jika judul/komoditas tersebut tercantum di bagian PROPOSAL, jelaskan rincian proposal tersebut: ketua peneliti, universitas, dana yang disetujui, tahap berjalan, dan isi abstraknya.
 5. KEPATUHAN & KENDALA: Jika ada tahapan yang mengalami kendala jadwal (overdue), sebutkan keterlambatan hari dan berikan rekomendasi tindak lanjut percepatan.
 6. JIKA TERSEDIA HASIL QUERY DATABASE SPESIFIK: Gunakan angka, hitungan, agregasi, atau persentase dari tabel data tersebut untuk menjawab pertanyaan secara presisi dan terstruktur.
-7. Jika data yang diminta pengguna tidak tercantum di [DATA FAKTA AKTUAL], sampaikan dengan sopan dan jelas bahwa data tersebut belum tercatat dalam sistem monitoring.
+7. Jika data yang diminta pengguna tidak tercantum di [DATA FAKTA AKTUAL], sampaikan dengan sopan dan jelas bahwa data tersebut belum tercatat dalam sistem monitoring atau tidak termasuk dalam hak akses pengguna.
+8. HAK AKSES: Data di [DATA FAKTA AKTUAL] sudah dibatasi sesuai hak akses penanya. Jangan menebak atau menyebut data tim/unit lain yang tidak tercantum.
+9. RUANG KERJA: Struktur organisasi = unit utama (Direktorat/Sekretariat) -> tim -> anggota (Koordinator/Anggota). Program -> milestone (tahap program/tahap proposal) -> to-do; tim juga punya milestone tim -> to-do. Gunakan istilah ini saat menjawab.
 """
 
 class LLMReasoningService:
@@ -183,14 +185,14 @@ class LLMReasoningService:
         # Kasus 0: Salam Kasual
         if any(w in q_lower for w in ["halo", "hai", "selamat pagi", "selamat siang", "selamat sore", "tes", "siapa kamu", "bisa apa"]):
             from services.metadata_catalog import DynamicMetadataCatalog
-            is_operator = req.user_role is not None and req.user_role.value == "OPERATOR"
-            dirs = DynamicMetadataCatalog.get_directorates(req.operator_direktorat if is_operator else None)
+            dirs = DynamicMetadataCatalog.get_directorates(None)
             dirs_str = f" ({', '.join(dirs)})" if dirs else ""
             conversational_answer = (
                 "Halo! Saya **ASRI (Asisten Riset Indonesia)**, AI Copilot Program Strategis Ditjen Risbang (Kemdiktisaintek).\n\n"
                 "Saya dapat membantu Anda dalam:\n"
                 f"• **Pemantauan Program Strategis & Anggaran Pagu**{dirs_str}\n"
                 "• **Pengecekan Tahapan Kritis & Keterlambatan SLA**\n"
+                "• **Ruang kerja tim**: to-do Anda, milestone tim, anggota tim (sesuai hak akses Anda)\n"
                 "• **Konsultasi Regulasi & Dasar Hukum** (aturan tata kelola, hak cipta/paten, izin peneliti asing, kontrak kerja sama)\n\n"
                 "Ada yang bisa saya bantu hari ini?"
             )
@@ -226,6 +228,11 @@ class LLMReasoningService:
                     f"Silakan periksa menu regulasi atau ajukan kata kunci rujukan hukum yang lebih spesifik."
                 )
             return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
+
+        # Kasus 1.5: Pertanyaan ruang kerja (to-do, milestone, tim, log). Hasil sudah berbatas akses.
+        planner = getattr(classification, "planner_output", None)
+        if planner is not None and (planner.sql_filters or {}).get("workspace"):
+            return cls._package_output(cls._workspace_answer(req, context_data), req, classification, retrieved_regulations, context_data)
 
         # Kasus 2: Analisis Kendala & Overdue SLA
         if any(w in q_lower for w in ["overdue", "terlambat", "telat", "kendala", "sla"]):
@@ -420,6 +427,37 @@ class LLMReasoningService:
             f"Silakan tanyakan nama program atau topik riset tertentu untuk melihat rincian alokasi dan progresnya."
         )
         return cls._package_output(conversational_answer, req, classification, retrieved_regulations, context_data)
+
+    @classmethod
+    def _workspace_answer(cls, req: QueryRequest, context_data: DynamicContextData) -> str:
+        """Jawaban cadangan untuk pertanyaan ruang kerja: tabel hasil query berbatas akses."""
+        rows = context_data.query_results
+        if rows is None:
+            return "Maaf, data ruang kerja belum bisa diambil untuk pertanyaan ini. Coba ulangi dengan kalimat lain."
+        if not rows:
+            return (
+                f"Tidak ada data untuk **\"{req.query}\"** yang bisa Anda akses. "
+                "ASRI hanya membaca to-do, milestone, dan tim sesuai hak akses Anda di aplikasi."
+            )
+        labels = {
+            "judul_todo": "To-do", "status": "Status", "deadline": "Deadline", "milestone": "Milestone", "tim": "Tim",
+            "pic": "PIC", "jenis": "Jenis", "program_atau_tim": "Program / tim", "jumlah_todo": "Jumlah to-do",
+            "todo_selesai": "Selesai", "anggota": "Anggota", "peran": "Peran", "waktu": "Waktu", "pelaku": "Pelaku",
+            "aktivitas": "Aktivitas",
+        }
+
+        def fmt(v):
+            if v is None:
+                return "-"
+            if hasattr(v, "isoformat"):
+                return str(v)[:16]
+            return str(v).replace("|", "/")
+
+        keys = list(rows[0].keys())
+        table = ["| " + " | ".join(labels.get(k, k) for k in keys) + " |", "| " + " | ".join(["---"] * len(keys)) + " |"]
+        table += ["| " + " | ".join(fmt(r.get(k)) for k in keys) + " |" for r in rows[:20]]
+        more = f"\n\nMenampilkan 20 dari {len(rows)} baris." if len(rows) > 20 else ""
+        return f"Berikut data untuk **\"{req.query}\"** ({len(rows)} baris, sesuai hak akses Anda):\n\n" + "\n".join(table) + more
 
     @classmethod
     def _build_widget_payload(cls, output: AIReasoningOutput) -> Dict[str, Any]:

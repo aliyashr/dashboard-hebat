@@ -24,6 +24,29 @@ class ChatTurn(BaseModel):
     role: str = Field(..., description="Peran dalam riwayat ('user' atau 'assistant')")
     content: str = Field(..., description="Isi pesan")
 
+class AccessMembership(BaseModel):
+    unit_id: str
+    unit_name: str
+    role: str
+
+
+class AccessScope(BaseModel):
+    """
+    Cakupan akses pengguna, dihitung Node dari buildAccessContext() (satu sumber aturan akses aplikasi).
+    FastAPI hanya menerima permintaan dari Node (bind 127.0.0.1), jadi nilai ini dipercaya apa adanya.
+    Tanpa access_scope, data ruang kerja tertutup (fail closed).
+    """
+    user_id: str
+    user_name: str = ""
+    is_admin: bool = False
+    main_unit_name: Optional[str] = None
+    main_unit_direktorat: Optional[str] = None
+    memberships: List[AccessMembership] = Field(default_factory=list, description="Tim tempat pengguna menjadi anggota (peran per tim)")
+    visible_unit_ids: List[str] = Field(default_factory=list, description="Unit/tim yang ruang kerjanya boleh dilihat")
+    member_unit_ids: List[str] = Field(default_factory=list, description="Unit/tim tempat pengguna menjadi anggota")
+    workspace_direktorats: List[str] = Field(default_factory=list, description="Direktorat yang milestone program-nya boleh dilihat di ruang kerja")
+
+
 class QueryRequest(BaseModel):
     query: str = Field(..., description="Pertanyaan atau instruksi dari user")
     user_id: Optional[str] = Field(default="default_user", description="ID unik pengguna untuk isolasi fisik memori agent-memory")
@@ -34,6 +57,7 @@ class QueryRequest(BaseModel):
     include_proposals: bool = Field(default=True, description="Apakah ingin menyertakan detail proposal kegiatan")
     limit_proposals: int = Field(default=10, description="Maksimum proposal yang diambil untuk konteks prompt")
     history: List[ChatTurn] = Field(default_factory=list, description="Riwayat percakapan sebelumnya untuk menjaga konteks multi-turn")
+    access_scope: Optional[AccessScope] = Field(default=None, description="Cakupan akses pengguna dari Node; wajib untuk data ruang kerja")
 
 class ParsedQueryParameters(BaseModel):
     intent: IntentType = IntentType.PERTANYAAN_UMUM
