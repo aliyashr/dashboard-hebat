@@ -17,6 +17,7 @@ jest.mock('../../config/prisma', () => ({
   },
   pencairan: {
     aggregate: jest.fn(),
+    groupBy: jest.fn(),
   },
 }));
 
@@ -101,7 +102,10 @@ describe('Modul Proposal - Unit Testing', () => {
         ])
         .mockResolvedValueOnce([{ programId: 'prog-1' }, { programId: 'prog-2' }]);
       prisma.proposal.aggregate.mockResolvedValueOnce({ _sum: { danaDisetujui: 1000 } });
-      prisma.pencairan.aggregate.mockResolvedValueOnce({ _sum: { jumlah: 700 } }); // distinct instansi: 3
+      prisma.pencairan.groupBy.mockResolvedValueOnce([
+        { tahap: 'TAHAP_1', _sum: { jumlah: 500 } },
+        { tahap: 'TAHAP_2', _sum: { jumlah: 200 } },
+      ]);
 
       // Mock stage master scope PROPOSAL
       prisma.stageMaster.findMany.mockResolvedValueOnce([
@@ -137,6 +141,9 @@ describe('Modul Proposal - Unit Testing', () => {
         keuangan: {
           total_dana_disetujui: 1000,
           total_dana_cair: 700,
+          total_cair_tahap_1: 500,
+          total_cair_tahap_2: 200,
+          total_belum_cair: 300,
           persentase_cair: 70,
         },
         stage_stats: [

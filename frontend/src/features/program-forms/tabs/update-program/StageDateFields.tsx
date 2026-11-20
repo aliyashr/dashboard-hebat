@@ -1,5 +1,4 @@
 import React from 'react';
-import { Calendar, CalendarCheck, CalendarClock } from 'lucide-react';
 import { formatIndoDate } from '../../../../lib/format';
 import type { StageStatus } from '../../../../lib/stageStatus';
 import type { ProgramStage } from '../../../../types/api';
@@ -28,7 +27,6 @@ export const StageDateFields: React.FC<{
     <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${onSetActualStart ? 'xl:grid-cols-3' : ''}`}>
       <div className={fieldBox}>
         <label className={fieldLabel}>
-          <Calendar className="h-4 w-4 text-blue-600" />
           Target rancangan
         </label>
         <div className="flex min-w-0 items-center gap-2">
@@ -47,7 +45,6 @@ export const StageDateFields: React.FC<{
       {onSetActualStart && (
         <div className={fieldBox}>
           <label className={fieldLabel}>
-            <CalendarClock className="h-4 w-4 text-indigo-600" />
             Mulai aktual (opsional)
           </label>
           <div className="flex min-w-0 items-center gap-2">
@@ -63,7 +60,6 @@ export const StageDateFields: React.FC<{
 
       <div className={fieldBox}>
         <div className={fieldLabel}>
-          <CalendarCheck className="h-4 w-4 text-emerald-600" />
           Selesai pada
         </div>
         <div className="flex min-w-0 items-center gap-2">
@@ -71,16 +67,14 @@ export const StageDateFields: React.FC<{
             key={`a-${resetToken}`}
             value={stg.actual_end}
             onCommit={(v) => onSetActual(v || null)}
-            className={`border ${dateInputBase} ${
-              isCompleted ? 'bg-emerald-50/50 border-emerald-300' : 'bg-white border-slate-200'
-            }`}
+            className={`bg-white border border-slate-200 ${dateInputBase}`}
           />
           {!isCompleted && (
             <button
               type="button"
               onClick={() => onSetActual(today)}
               title={`Tandai selesai hari ini (${formatIndoDate(today)})`}
-              className="min-h-10 shrink-0 cursor-pointer rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+              className="min-h-10 shrink-0 cursor-pointer rounded-full bg-[#0b2447] px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
             >
               Selesai Hari Ini
             </button>

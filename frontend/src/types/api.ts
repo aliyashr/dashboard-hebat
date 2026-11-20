@@ -122,7 +122,14 @@ export interface Paginated<T> {
 
 export interface ProposalSummary {
   top_stats: { total_proposal: number; total_peneliti: number; total_instansi: number; total_program: number };
-  keuangan: { total_dana_disetujui: number; total_dana_cair: number; persentase_cair: number };
+  keuangan: {
+    total_dana_disetujui: number;
+    total_dana_cair: number;
+    total_cair_tahap_1?: number;
+    total_cair_tahap_2?: number;
+    total_belum_cair?: number;
+    persentase_cair: number;
+  };
   stage_stats: { tahap: string; stage_id: number; order: number; selesai: number; berjalan: number }[];
 }
 

@@ -170,7 +170,8 @@ async function getProposalsSummary(filters = {}) {
       where,
     }),
     prisma.proposal.aggregate({ _sum: { danaDisetujui: true }, where }),
-    prisma.pencairan.aggregate({
+    prisma.pencairan.groupBy({
+      by: ['tahap'],
       _sum: { jumlah: true },
       where: { status: { in: CAIR_STATUSES }, proposal: where },
     }),
@@ -236,7 +237,12 @@ async function getProposalsSummary(filters = {}) {
   });
 
   const totalDana = Number(danaAgg?._sum?.danaDisetujui || 0);
-  const totalCair = Number(cairAgg?._sum?.jumlah || 0);
+  // Dana cair per tahap pencairan (TAHAP_1 = 70%, TAHAP_2 = 30%).
+  const cairPerTahap = (tahap) =>
+    Number((cairAgg || []).find((row) => row.tahap === tahap)?._sum?.jumlah || 0);
+  const cairTahap1 = cairPerTahap('TAHAP_1');
+  const cairTahap2 = cairPerTahap('TAHAP_2');
+  const totalCair = cairTahap1 + cairTahap2;
 
   return {
     top_stats: {
@@ -248,6 +254,9 @@ async function getProposalsSummary(filters = {}) {
     keuangan: {
       total_dana_disetujui: totalDana,
       total_dana_cair: totalCair,
+      total_cair_tahap_1: cairTahap1,
+      total_cair_tahap_2: cairTahap2,
+      total_belum_cair: Math.max(0, totalDana - totalCair),
       persentase_cair: totalDana > 0 ? Number(((totalCair / totalDana) * 100).toFixed(1)) : 0,
     },
     stage_stats: stageStats,

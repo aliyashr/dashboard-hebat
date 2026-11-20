@@ -23,10 +23,10 @@ export const OperatorBudgetCard: React.FC<{
   const chartStat = { ...budgetStat, anggaran: totalAnggaran, realisasi: totalRealisasi };
 
   return (
-    <section className="lg:col-span-5 flex min-w-0 flex-col panel p-6">
+    <section className="lg:col-span-5 flex min-w-0 flex-col panel panel-accent p-6">
       <div>
         <p className="text-xs font-bold uppercase tracking-wider text-blue-700">{directorate}</p>
-        <h3 className="mt-1 text-lg font-extrabold text-slate-900 sm:text-xl">Realisasi Anggaran</h3>
+        <h3 className="mt-1 text-xl font-semibold tracking-tight text-[#0b2447]">Realisasi Anggaran</h3>
         <p className="mt-1 text-sm text-slate-500">Perbandingan realisasi terhadap total pagu direktorat.</p>
       </div>
 
@@ -40,7 +40,7 @@ export const OperatorBudgetCard: React.FC<{
             </div>
           )}
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-xl font-black leading-none tabular-nums text-slate-900">{realizationRate.toFixed(0)}%</span>
+            <span className="text-xl font-bold leading-none tabular-nums text-[#0b2447]">{realizationRate.toFixed(0)}%</span>
             <span className="mt-1 text-xs font-semibold uppercase text-slate-500">Realisasi</span>
           </div>
         </div>
@@ -51,18 +51,18 @@ export const OperatorBudgetCard: React.FC<{
               <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-teal-700" aria-hidden="true" />
               <span className="truncate">Realisasi</span>
             </dt>
-            <dd className="shrink-0 text-right text-sm font-extrabold tabular-nums text-slate-900">{formatMiliar(totalRealisasi)}</dd>
+            <dd className="shrink-0 text-right text-sm font-bold tabular-nums text-[#0b2447]">{formatMiliar(totalRealisasi)}</dd>
           </div>
           <div className="flex min-w-0 items-center justify-between gap-3">
             <dt className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-600">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-blue-100" aria-hidden="true" />
               <span className="truncate">Sisa pagu</span>
             </dt>
-            <dd className="shrink-0 text-right text-sm font-extrabold tabular-nums text-slate-900">{formatMiliar(remainingBudget)}</dd>
+            <dd className="shrink-0 text-right text-sm font-bold tabular-nums text-[#0b2447]">{formatMiliar(remainingBudget)}</dd>
           </div>
           <div className="flex min-w-0 items-center justify-between gap-3 border-t border-slate-100 pt-3">
             <dt className="truncate text-sm font-semibold text-slate-600">Total anggaran</dt>
-            <dd className="shrink-0 text-right text-sm font-extrabold tabular-nums text-slate-900">{formatMiliar(totalAnggaran)}</dd>
+            <dd className="shrink-0 text-right text-sm font-bold tabular-nums text-[#0b2447]">{formatMiliar(totalAnggaran)}</dd>
           </div>
         </dl>
       </div>

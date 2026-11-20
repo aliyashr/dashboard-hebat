@@ -399,15 +399,15 @@ export const ProgramDetailPage: React.FC = () => {
         {/* =================================================
             HEADER CARD (BLUE GRADIENT + EMBEDDED TABS)
         ================================================== */}
-        <header className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-r from-[#17389a] via-[#1d48be] to-[#2557ce] px-5 pt-6 text-white shadow-md sm:px-7 sm:pt-6">
-          {/* Subtle decorative circles on the right */}
+        <header className="panel-accent relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-[#d6e4fb] via-[#e3edfd] to-[#eef4fe] px-5 pt-6 text-[#0b2447] shadow-[0_14px_40px_-26px_rgba(30,90,230,0.45)] sm:px-7 sm:pt-6">
+          {/* Lingkaran dekoratif lembut di kanan */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-16 h-80 w-80 rounded-full bg-white/5 blur-xl"
+            className="pointer-events-none absolute -right-16 -top-16 h-80 w-80 rounded-full bg-brand-200/25 blur-2xl"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute right-12 top-1/2 h-56 w-56 -translate-y-1/2 rounded-full border border-white/10 bg-white/5"
+            className="pointer-events-none absolute right-12 top-1/2 h-56 w-56 -translate-y-1/2 rounded-full border border-brand-200/50 bg-white/30"
           />
 
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
@@ -417,7 +417,7 @@ export const ProgramDetailPage: React.FC = () => {
                 type="button"
                 onClick={handleBack}
                 aria-label="Kembali ke daftar program"
-                className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#0b2447] shadow-sm transition hover:bg-[#0b2447] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               >
                 <ArrowLeft className="h-5 w-5" strokeWidth={2.5} />
               </button>
@@ -429,15 +429,15 @@ export const ProgramDetailPage: React.FC = () => {
 
                 {/* Status, Direktorat, Sumber Dana chips */}
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center rounded-full border border-white/20 bg-white/15 px-3 py-0.5 text-xs font-semibold text-white">
+                  <span className="inline-flex items-center rounded-full border border-[#0b2447]/15 bg-white px-3 py-1 text-sm font-semibold text-[#0b2447]">
                     {program.status}
                   </span>
 
-                  <span className="inline-flex items-center rounded-full border border-white/20 bg-white/15 px-3 py-0.5 text-xs font-semibold text-white">
+                  <span className="inline-flex items-center rounded-full border border-[#0b2447]/15 bg-white px-3 py-1 text-sm font-semibold text-[#0b2447]">
                     {program.direktorat}
                   </span>
 
-                  <span className="inline-flex items-center rounded-full border border-white/20 bg-white/15 px-3 py-0.5 text-xs font-semibold text-white">
+                  <span className="inline-flex items-center rounded-full border border-[#0b2447]/15 bg-white px-3 py-1 text-sm font-semibold text-[#0b2447]">
                     {program.sumber_dana}
                   </span>
                 </div>
@@ -450,7 +450,7 @@ export const ProgramDetailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setEditOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#0b2447]/30 bg-white px-4 py-2 text-base font-semibold text-[#0b2447] transition hover:bg-[#0b2447] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                 >
                   <Pencil className="h-4 w-4" />
                   Edit Detail
@@ -459,7 +459,7 @@ export const ProgramDetailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDeleteOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-semibold text-red-600 shadow-sm transition hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 py-2 text-base font-semibold text-red-600 transition hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                 >
                   <Trash2 className="h-4 w-4" />
                   Hapus
@@ -471,8 +471,8 @@ export const ProgramDetailPage: React.FC = () => {
                   disabled={!canReleaseProgram}
                   className={
                     canReleaseProgram
-                      ? 'inline-flex items-center gap-1.5 rounded-lg bg-[#f59e0b] px-4 py-2 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-[#d97706] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
-                      : 'inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white/50'
+                      ? 'inline-flex items-center gap-1.5 rounded-full bg-[#f59e0b] px-4 py-2 text-base font-semibold text-slate-900 shadow-sm transition hover:bg-[#d97706] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700'
+                      : 'inline-flex cursor-not-allowed items-center gap-1.5 rounded-full border border-slate-200 bg-white/70 px-4 py-2 text-base font-semibold text-slate-400'
                   }
                 >
                   <Upload className="h-4 w-4" />
@@ -482,19 +482,19 @@ export const ProgramDetailPage: React.FC = () => {
             )}
           </div>
 
-          <dl className="relative mt-5 grid gap-3 text-sm sm:grid-cols-3">
-            <div><dt className="text-xs text-blue-100">Pemilik / Tahun</dt><dd className="mt-1 font-bold">{program.direktorat} / {program.tahun_pelaksanaan}</dd></div>
-            <div><dt className="text-xs text-blue-100">Pagu</dt><dd className="mt-1 font-bold">{program.pagu === null ? 'Belum ditetapkan' : formatRupiah(program.pagu)}</dd></div>
-            <div><dt className="text-xs text-blue-100">Realisasi</dt><dd className="mt-1 font-bold">{formatRupiah(program.total_realisasi ?? totalDanaCair)} / {program.serapan_percent ?? 0}%</dd></div>
+          <dl className="relative mt-5 grid gap-3 sm:grid-cols-3">
+            <div><dt className="text-sm text-slate-500">Pemilik / Tahun</dt><dd className="mt-1 text-lg font-semibold">{program.direktorat} / {program.tahun_pelaksanaan}</dd></div>
+            <div><dt className="text-sm text-slate-500">Pagu</dt><dd className="mt-1 text-lg font-semibold">{program.pagu === null ? 'Belum ditetapkan' : formatRupiah(program.pagu)}</dd></div>
+            <div><dt className="text-sm text-slate-500">Realisasi</dt><dd className="mt-1 text-lg font-semibold">{formatRupiah(program.total_realisasi ?? totalDanaCair)} / {program.serapan_percent ?? 0}%</dd></div>
           </dl>
           {/* Embedded Tabs */}
-          <div className="relative mt-6 border-t border-white/15">
-            <nav className="flex gap-6 overflow-x-auto text-sm" aria-label="Program tabs">
+          <div className="relative mt-6 border-t border-[#0b2447]/10">
+            <nav className="flex gap-7 overflow-x-auto" aria-label="Program tabs">
               {([
                 ['timeline', 'Timeline'], ['milestone', 'Milestone'], ['proposal', `Proposal (${program.total_proposal_count})`],
                 ['dokumen', 'Dokumen'], ['riwayat', 'Riwayat'],
               ] as const).map(([key, label]) => <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined}
-                onClick={() => setActiveTab(key)} className={`whitespace-nowrap border-b-2 py-3.5 text-sm font-bold transition ${activeTab === key ? 'border-amber-400 text-white' : 'border-transparent text-white/70 hover:text-white'}`}>{label}</button>)}
+                onClick={() => setActiveTab(key)} className={`whitespace-nowrap border-b-2 py-3.5 text-base font-semibold transition ${activeTab === key ? 'border-brand-600 text-[#0b2447]' : 'border-transparent text-slate-500 hover:text-[#0b2447]'}`}>{label}</button>)}
             </nav>
           </div>
         </header>
@@ -503,16 +503,14 @@ export const ProgramDetailPage: React.FC = () => {
         {/* =================================================
             TAB CONTENT: INFORMASI
         ================================================== */}
-        <details className="rounded-2xl border border-slate-200 bg-white p-4">
-          <summary className="cursor-pointer text-sm font-bold text-slate-700">Informasi program, ringkasan dana, dan status pencairan</summary>
-          <div className="space-y-5">
+        <div className="space-y-5">
             {/* Card: Informasi Program */}
-            <section className="panel p-6 sm:p-6">
+            <section className="panel panel-accent p-6 sm:p-7">
               <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                   <Info aria-hidden="true" className="h-4 w-4" />
                 </span>
-                <h2 className="text-base font-bold text-slate-800">
+                <h2 className="text-xl font-semibold tracking-tight text-[#0b2447]">
                   Informasi Program
                 </h2>
               </div>
@@ -521,38 +519,38 @@ export const ProgramDetailPage: React.FC = () => {
               <div className="mt-5 grid grid-cols-1 gap-y-5 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
                 {/* 1. Nama Program */}
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    NAMA PROGRAM
+                  <p className="text-sm font-medium text-slate-500">
+                    Nama program
                   </p>
-                  <p className="mt-1 text-sm font-bold text-slate-900 sm:text-base">
+                  <p className="mt-1 text-lg font-semibold text-[#0b2447]">
                     {program.nama_program}
                   </p>
                 </div>
 
                 {/* 2. Direktorat */}
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    DIREKTORAT
+                  <p className="text-sm font-medium text-slate-500">
+                    Direktorat
                   </p>
-                  <p className="mt-1 text-sm font-bold text-slate-900 sm:text-base">
+                  <p className="mt-1 text-lg font-semibold text-[#0b2447]">
                     {program.direktorat}
                   </p>
                 </div>
 
                 {/* 3. Sumber Dana */}
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    SUMBER DANA
+                  <p className="text-sm font-medium text-slate-500">
+                    Sumber dana
                   </p>
-                  <p className="mt-1 text-sm font-bold text-slate-900 sm:text-base">
+                  <p className="mt-1 text-lg font-semibold text-[#0b2447]">
                     {program.sumber_dana}
                   </p>
                 </div>
 
                 {/* 4. Status */}
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    STATUS
+                  <p className="text-sm font-medium text-slate-500">
+                    Status
                   </p>
                   <div className="mt-1.5">
                     <ProgramStatusBadge status={program.status} activeStage={null} />
@@ -561,31 +559,31 @@ export const ProgramDetailPage: React.FC = () => {
 
                 {/* 5. Tahun Pelaksanaan */}
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    TAHUN PELAKSANAAN
+                  <p className="text-sm font-medium text-slate-500">
+                    Tahun pelaksanaan
                   </p>
-                  <p className="mt-1 text-sm font-bold text-slate-900 sm:text-base">
+                  <p className="mt-1 text-lg font-semibold text-[#0b2447]">
                     {program.tahun_pelaksanaan}
                   </p>
                 </div>
 
                 {/* 6. Total Proposal */}
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    TOTAL PROPOSAL
+                  <p className="text-sm font-medium text-slate-500">
+                    Total proposal
                   </p>
-                  <p className="mt-1 text-sm font-bold text-slate-900 sm:text-base">
+                  <p className="mt-1 text-lg font-semibold text-[#0b2447]">
                     {program.total_proposal_count} proposal
                   </p>
                 </div>
               </div>
 
               {/* Box Deskripsi */}
-              <div className="mt-5 rounded-xl border border-slate-100 bg-[#f8fafc] p-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                  DESKRIPSI
+              <div className="mt-5 rounded-2xl border border-slate-200 bg-[#f8fafc] p-4">
+                <p className="text-sm font-medium text-slate-500">
+                  Deskripsi
                 </p>
-                <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                <p className="mt-1 text-base leading-relaxed text-slate-700">
                   {program.deskripsi ||
                     `Program ${program.nama_program} di bawah naungan Direktorat ${program.direktorat} dengan sumber pendanaan ${program.sumber_dana}.`}
                 </p>
@@ -595,85 +593,53 @@ export const ProgramDetailPage: React.FC = () => {
             {/* 2 Side-by-Side Cards: Ringkasan Dana & Status Pencairan */}
             <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-2">
               {/* Card 1: Ringkasan Dana */}
-              <section className="flex flex-col justify-between panel p-6 sm:p-6">
+              <section className="flex flex-col justify-between panel panel-accent p-6 sm:p-7">
                 <div>
                   <div className="flex items-center gap-3">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                       <Wallet aria-hidden="true" className="h-4 w-4" />
                     </span>
-                    <h2 className="text-base font-bold text-slate-800">
+                    <h2 className="text-xl font-semibold tracking-tight text-[#0b2447]">
                       Ringkasan Dana
                     </h2>
                   </div>
 
-                  {/* 3 Mini Cards - Single Line Nominal & Proportional Text */}
-                  <div className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
-                    {/* Total Anggaran */}
-                    <div className="min-w-0 rounded-xl bg-[#2563eb] p-3.5 text-white shadow-sm sm:p-4">
-                      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-100">
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white" />
-                        <span className="truncate">TOTAL ANGGARAN</span>
+                  {/* Tiga baris dana: label di kiri, nominal utuh di kanan (tidak dipotong). */}
+                  <dl className="mt-5 space-y-3">
+                    {[
+                      { key: 'anggaran', label: 'Total anggaran', note: 'Dialokasikan program', value: program.total_anggaran, dot: 'bg-[#0b2447]' },
+                      { key: 'proposal', label: 'Dana proposal', note: `${program.total_proposal_count} proposal`, value: totalDanaDisetujui, dot: 'bg-slate-400' },
+                      { key: 'cair', label: 'Total dana cair', note: `Realisasi ${persentaseCairAman}%`, value: totalDanaCair, dot: 'bg-brand-600' },
+                    ].map((row) => (
+                      <div key={row.key} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl border border-slate-200 bg-[#f8fafc] px-4 py-3">
+                        <dt className="min-w-0">
+                          <span className="flex items-center gap-2 text-base font-semibold text-[#0b2447]">
+                            <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${row.dot}`} aria-hidden="true" />
+                            {row.label}
+                          </span>
+                          <span className="mt-0.5 block pl-[18px] text-sm text-slate-500">{row.note}</span>
+                        </dt>
+                        <dd className="whitespace-nowrap text-xl font-semibold tabular-nums text-[#0b2447]">
+                          {formatRupiah(row.value)}
+                        </dd>
                       </div>
-                      <p
-                        className="mt-2 truncate whitespace-nowrap text-base font-extrabold tracking-tight sm:text-lg xl:text-xl"
-                        title={formatRupiah(program.total_anggaran)}
-                      >
-                        {formatRupiah(program.total_anggaran)}
-                      </p>
-                      <p className="mt-1 truncate text-xs text-blue-100/80">
-                        Dialokasikan program
-                      </p>
-                    </div>
-
-                    {/* Dana Proposal */}
-                    <div className="min-w-0 rounded-xl border border-amber-200/70 bg-[#fef9c3]/50 p-3.5 sm:p-4">
-                      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-                        <span className="truncate">DANA PROPOSAL</span>
-                      </div>
-                      <p
-                        className="mt-2 truncate whitespace-nowrap text-base font-extrabold tracking-tight text-slate-900 sm:text-lg xl:text-xl"
-                        title={formatRupiah(totalDanaDisetujui)}
-                      >
-                        {formatRupiah(totalDanaDisetujui)}
-                      </p>
-                      <p className="mt-1 truncate text-xs text-slate-500">
-                        {program.total_proposal_count} proposal
-                      </p>
-                    </div>
-
-                    {/* Total Dana Cair */}
-                    <div className="min-w-0 rounded-xl border border-blue-100 bg-[#eff6ff] p-3.5 sm:p-4">
-                      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-600">
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
-                        <span className="truncate">TOTAL DANA CAIR</span>
-                      </div>
-                      <p
-                        className="mt-2 truncate whitespace-nowrap text-base font-extrabold tracking-tight text-slate-900 sm:text-lg xl:text-xl"
-                        title={formatRupiah(totalDanaCair)}
-                      >
-                        {formatRupiah(totalDanaCair)}
-                      </p>
-                      <p className="mt-1 truncate text-xs font-semibold text-blue-600">
-                        Realisasi {persentaseCairAman}%
-                      </p>
-                    </div>
-                  </div>
+                    ))}
+                  </dl>
                 </div>
 
                 {/* Progress Bar */}
                 <div className="mt-6">
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center justify-between text-sm">
                     <span className="font-medium text-slate-500">
                       Realisasi pencairan
                     </span>
-                    <span className="font-bold text-blue-600">
+                    <span className="font-semibold text-[#0b2447]">
                       {persentaseCairAman}%
                     </span>
                   </div>
                   <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full bg-blue-600 transition-all duration-500"
+                      className="h-full rounded-full bg-brand-600 transition-all duration-500"
                       style={{ width: `${persentaseCairAman}%` }}
                     />
                   </div>
@@ -681,13 +647,13 @@ export const ProgramDetailPage: React.FC = () => {
               </section>
 
               {/* Card 2: Status Pencairan */}
-              <section className="flex flex-col justify-between panel p-6 sm:p-6">
+              <section className="flex flex-col justify-between panel panel-accent p-6 sm:p-7">
                 <div>
                   <div className="flex items-center gap-3">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                       <CreditCard aria-hidden="true" className="h-4 w-4" />
                     </span>
-                    <h2 className="text-base font-bold text-slate-800">
+                    <h2 className="text-xl font-semibold tracking-tight text-[#0b2447]">
                       Status Pencairan
                     </h2>
                   </div>
@@ -707,15 +673,15 @@ export const ProgramDetailPage: React.FC = () => {
                     <div className="mt-4 overflow-x-auto">
                       <table className="w-full text-left">
                         <thead>
-                          <tr className="border-b border-slate-100 text-xs font-bold uppercase tracking-wider text-slate-400">
-                            <th scope="col" className="py-3 pr-4 font-bold">
-                              TAHAP
+                          <tr className="border-b border-slate-100 text-sm font-medium text-slate-500">
+                            <th scope="col" className="py-3 pr-4 font-medium">
+                              Tahap
                             </th>
-                            <th scope="col" className="py-3 px-4 text-right font-bold">
-                              JUMLAH CAIR
+                            <th scope="col" className="py-3 px-4 text-right font-medium">
+                              Jumlah cair
                             </th>
-                            <th scope="col" className="py-3 pl-4 text-right font-bold">
-                              STATUS
+                            <th scope="col" className="py-3 pl-4 text-right font-medium">
+                              Status
                             </th>
                           </tr>
                         </thead>
@@ -727,12 +693,12 @@ export const ProgramDetailPage: React.FC = () => {
                                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-600">
                                     {index === 0 ? 'I' : 'II'}
                                   </span>
-                                  <span className="text-sm font-semibold text-slate-800">
+                                  <span className="text-base font-semibold text-[#0b2447]">
                                     {row.label}
                                   </span>
                                 </div>
                               </td>
-                              <td className="whitespace-nowrap py-3.5 px-4 text-right text-sm font-semibold text-slate-700">
+                              <td className="whitespace-nowrap py-3.5 px-4 text-right text-base font-semibold tabular-nums text-[#0b2447]">
                                 {formatRupiah(row.jumlah)}
                               </td>
                               <td className="py-3.5 pl-4 text-right">
@@ -747,16 +713,15 @@ export const ProgramDetailPage: React.FC = () => {
                 </div>
               </section>
             </div>
-          </div>
-        </details>
+        </div>
 
         {/* =================================================
             TAB CONTENT: TAHAPAN
         ================================================== */}
         {activeTab === 'timeline' && (
-          <section className="panel p-6 sm:p-6">
+          <section className="panel panel-accent p-6 sm:p-7">
             <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
-              <ProgramTimelineTab program={programListItem} />
+              <ProgramTimelineTab program={programListItem} notify={notify} />
               <ProgramProposalSummary programId={program.id} direktorat={program.direktorat} />
             </div>
           </section>
@@ -766,12 +731,12 @@ export const ProgramDetailPage: React.FC = () => {
             TAB CONTENT: PROPOSAL
         ================================================== */}
         {activeTab === 'proposal' && canViewProposals && (
-          <section className="panel p-6 sm:p-6">
+          <section className="panel panel-accent p-6 sm:p-7">
             <ProgramProposalsTab program={programListItem} />
           </section>
         )}
 
-        {activeTab === 'milestone' && <section className="panel p-6 sm:p-6"><ProgramMilestonesTab programId={program.id} /></section>}
+        {activeTab === 'milestone' && <section className="panel panel-accent p-6 sm:p-7"><ProgramMilestonesTab programId={program.id} /></section>}
         {activeTab === 'dokumen' && <section className="panel p-6"><ProgramDocumentsTab programId={program.id} /></section>}
         {activeTab === 'riwayat' && <section className="panel p-6"><ProgramHistoryTab programId={program.id} /></section>}
 

@@ -124,8 +124,6 @@ export const UpdateProgramTab: React.FC<{ notify: Notify; programId?: string }> 
   );
 
   const statuses = stages.map((stage) => ({ stage, status: getStageStatus(stage, today) }));
-  const doneCount = statuses.filter(({ status }) => status.isCompleted).length;
-  const overdueCount = statuses.filter(({ status }) => status.isOverdue).length;
   const shownStages = statuses.filter(({ status }) => stageFilter === 'ALL' || (stageFilter === 'DONE' ? status.isCompleted : !status.isCompleted));
 
   return (
@@ -165,12 +163,7 @@ export const UpdateProgramTab: React.FC<{ notify: Notify; programId?: string }> 
       {program && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-xl font-semibold tracking-tight text-[#0b2447]">Tahapan program</h3>
-              <p className="mt-0.5 text-sm text-slate-500">
-                {doneCount} dari {stages.length} tahap selesai{overdueCount ? ` · ` : ''}{overdueCount ? <span className="font-semibold text-rose-600">{overdueCount} overdue</span> : null}
-              </p>
-            </div>
+            <h3 className="text-xl font-semibold tracking-tight text-[#0b2447]">Tahapan program</h3>
             <div className="inline-flex rounded-2xl bg-white p-1.5 shadow-sm" role="group" aria-label="Saring tahapan">
               {([['ALL', 'Semua'], ['TODO', 'Belum selesai'], ['DONE', 'Selesai']] as const).map(([value, label]) => (
                 <button key={value} type="button" aria-pressed={stageFilter === value} onClick={() => setStageFilter(value)}

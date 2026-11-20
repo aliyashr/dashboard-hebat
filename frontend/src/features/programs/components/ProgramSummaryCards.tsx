@@ -22,7 +22,7 @@ const SummaryCard: React.FC<SummaryCardConfig & { isLoading: boolean }> = ({
   tile,
   isLoading,
 }) => (
-  <div className={`flex min-h-36 items-center gap-4 rounded-[28px] p-5 ${tile}`} data-tone={tile.includes('0b2447') ? 'primary' : 'plain'}>
+  <div className={`panel-accent flex min-h-36 items-center gap-4 rounded-[28px] p-5 ${tile}`} data-tone={tile.includes('0b2447') ? 'primary' : 'plain'}>
     <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl shadow-sm ${iconStyle}`}>
       <Icon aria-hidden="true" size={25} strokeWidth={2} />
     </div>
@@ -54,8 +54,8 @@ export const ProgramSummaryCards: React.FC<{
       description: operatorDirektorat ? 'direktorat Anda' : 'seluruh direktorat',
       onDetail: onShowAll,
       Icon: Layers3,
-      iconStyle: 'bg-white/15 text-white',
-      tile: 'bg-gradient-to-br from-[#0b2447] to-[#1e4fae] text-white [&_.tile-label]:text-blue-100 [&_.tile-value]:text-white [&_.tile-desc]:text-blue-100',
+      iconStyle: 'bg-blue-50 text-blue-600',
+      tile: 'bg-white shadow-[0_14px_40px_-26px_rgba(30,90,230,0.4)]',
     },
     {
       label: 'Perumusan',

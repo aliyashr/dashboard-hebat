@@ -4,7 +4,6 @@ import { ProgramActionsPanel, type ProgramActionTabId } from '../../../program-f
 import type { ProgramScopeKey } from '../../../../types/access';
 
 const ACTIONS: { id: ProgramActionTabId; label: string; permissions: ProgramScopeKey[] }[] = [
-  { id: 'update-program', label: 'Update tahapan', permissions: ['stage_update'] },
   { id: 'upload-proposals', label: 'Upload proposal', permissions: ['proposal_upload'] },
   { id: 'update-proposals', label: 'Tahapan & pencairan proposal', permissions: ['proposal_stage_update', 'pencairan_update', 'proposal_upload'] },
 ];

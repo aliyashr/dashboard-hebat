@@ -19,7 +19,7 @@ import {
   type ProgramFilterState,
 } from './components/ProgramFilters';
 import { ProgramSummaryCards } from './components/ProgramSummaryCards';
-import { ProgramTable } from './components/ProgramTable';
+import { ProgramCardList } from './components/ProgramCardList';
 import { ProgramDetailModal, type ProgramDetailTab } from './components/detail/ProgramDetailModal';
 import { AdminNotification, useNotification, useArchiveProgram } from '../program-forms';
 import { getErrorMessage } from '../../lib/api';
@@ -276,7 +276,7 @@ export const ProgramsPage: React.FC = () => {
         />
 
         <div className="font-scale-up">
-          <ProgramTable
+          <ProgramCardList
             programs={
               visibleFilteredPrograms
             }

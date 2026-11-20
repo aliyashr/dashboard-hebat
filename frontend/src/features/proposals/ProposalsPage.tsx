@@ -8,7 +8,7 @@ import type { ProposalListItem } from '../../types/api';
 import { FinancialStatsCard } from './components/FinancialStatsCard';
 import { ProposalFilters, type ProposalFilterState } from './components/ProposalFilters';
 import { ProposalSummaryCards } from './components/ProposalSummaryCards';
-import { ProposalTable } from './components/ProposalTable';
+import { ProposalCardList } from './components/ProposalCardList';
 import { StageStatusCard } from './components/StageStatusCard';
 import { ProposalDetailModal } from './components/detail/ProposalDetailModal';
 import { PAGE_SIZE } from './lib/proposalStyles';
@@ -134,9 +134,9 @@ export const ProposalsPage: React.FC = () => {
           />
 
           <div className="font-scale-up">
-            <ProposalTable
+            <ProposalCardList
               proposals={listQuery.data?.data ?? []}
-              firstRowNumber={(page - 1) * PAGE_SIZE + 1}
+              stageOrders={(summary?.stage_stats ?? []).map((stage) => stage.order).sort((a, b) => a - b)}
               isLoading={listQuery.isLoading}
               isRefreshing={listQuery.isFetching && !listQuery.isLoading}
               error={listQuery.error}

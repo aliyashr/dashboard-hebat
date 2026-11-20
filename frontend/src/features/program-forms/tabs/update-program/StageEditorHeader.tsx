@@ -17,12 +17,16 @@ export const StageEditorHeader: React.FC<{
         {isCompleted ? '✓' : stg.stage_no}
       </span>
       <div className="min-w-0">
-        <span className="block break-words text-[16px] font-semibold leading-snug text-[#0b2447]">
+        <span className="block break-words text-lg font-semibold leading-snug text-[#0b2447] sm:text-xl">
           {stg.stage_name}
         </span>
+        {/* Keterangan "Tahap N · kategori" dihapus (duplikat); badge status hanya untuk tahap
+            yang belum selesai karena tahap selesai sudah ditandai ceklis. */}
+        {(!isCompleted || stg.is_custom || stg.is_revised) && (
         <span className="mt-1 flex flex-wrap items-center gap-1.5">
-        <span className="text-sm text-slate-500">Tahap {stg.stage_no} · {stg.category}</span>
-        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeClass}`}>{badgeLabel}</span>
+        {!isCompleted && (
+          <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeClass}`}>{badgeLabel}</span>
+        )}
         {stg.is_custom && (
           <span className="shrink-0 rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-700">
             Tahap Tambahan
@@ -37,6 +41,7 @@ export const StageEditorHeader: React.FC<{
           </span>
         )}
         </span>
+        )}
       </div>
     </div>
 
