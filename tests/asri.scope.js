@@ -42,11 +42,12 @@ const scopeFor = async (email) => {
 const leaks = (r) => JSON.stringify(r.rows || []).includes(SECRET);
 
 const WORKSPACE_SQL = {
-  'to-do': 'SELECT title FROM work_tasks',
-  milestone: 'SELECT title FROM milestones',
-  tautan: 'SELECT title FROM work_links',
-  'pendukung to-do': 'SELECT t.title FROM work_task_supporters s JOIN work_tasks t ON t.id = s."taskId"',
-  'log aktivitas': 'SELECT summary FROM activity_logs',
+  'to-do': 'SELECT title FROM work_tasks ORDER BY "createdAt" DESC',
+  milestone: 'SELECT title FROM milestones ORDER BY "createdAt" DESC',
+  tautan: 'SELECT title FROM work_links ORDER BY "createdAt" DESC',
+  'pendukung to-do': 'SELECT t.title FROM work_task_supporters s JOIN work_tasks t ON t.id = s."taskId" ORDER BY t."createdAt" DESC',
+  // Urut terbaru: hasil dibatasi 200 baris, fixture selalu paling baru.
+  'log aktivitas': 'SELECT summary FROM activity_logs ORDER BY "createdAt" DESC',
   'subquery to-do': 'SELECT p.name FROM programs p WHERE EXISTS (SELECT 1 FROM work_tasks t WHERE t.title ILIKE \'%RAHASIA%\') AND p.name IS NULL UNION ALL SELECT title FROM work_tasks',
   'CTE sendiri': 'WITH x AS (SELECT * FROM work_tasks) SELECT title FROM x',
 };

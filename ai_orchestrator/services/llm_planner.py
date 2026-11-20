@@ -73,8 +73,10 @@ PANDUAN PEMBUATAN QUERY:
      * "tim saya": t."unitId" IN (SELECT unit_id FROM tim_saya).
      * Nama PIC: LEFT JOIN users u ON u.id = t."picUserId" (users hanya punya id dan name).
      * To-do terlambat: t."dueDate" < CURRENT_DATE AND t.status <> 'SELESAI'.
-     * Deadline milestone: COALESCE(m."targetDate", pss."plannedEnd"::date) dengan
-       LEFT JOIN program_stage_schedules pss ON pss.id = m."stageScheduleId".
+     * Deadline milestone: SELALU tampilkan COALESCE(m."targetDate", pss."plannedEnd"::date) AS deadline dengan
+       LEFT JOIN program_stage_schedules pss ON pss.id = m."stageScheduleId" (targetDate kosong untuk tahap program).
+     * Milestone terlambat: deadline < CURRENT_DATE AND pss."actualEnd" IS NULL (tahap yang sudah selesai bukan terlambat);
+       tampilkan juga (CURRENT_DATE - deadline) AS hari_terlambat.
      * Progres milestone: persentase to-do berstatus SELESAI dari to-do milestone itu.
    - Hanya SATU pernyataan SELECT (boleh WITH biasa), tanpa komentar, tanpa titik koma di tengah.
 2. Jika pertanyaan menanyakan DASAR HUKUM, REGULASI, PASAL UU, ATURAN ROYALTI PATEN, ATAU SOP:
