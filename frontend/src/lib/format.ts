@@ -16,6 +16,12 @@ export function formatMiliar(value: number | null | undefined, digits = 1): stri
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 /** "2026-09-22" atau ISO string -> "22 Sep 2026". */
+/** Persen gaya Indonesia: 82,1% atau 70% (koma desimal, tanpa ,0), selaras dengan format rupiah dan miliar. */
+export function formatPercent(value: number | null | undefined, digits = 1): string {
+  const n = Number(value) || 0;
+  return `${n.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: digits })}%`;
+}
+
 export function formatIndoDate(value: string | null | undefined): string {
   if (!value) return '-';
   const [y, m, d] = value.slice(0, 10).split('-').map(Number);

@@ -35,6 +35,7 @@ import {
   formatRupiah,
   isCair,
   PENCAIRAN_LABELS,
+  formatPercent,
 } from '../../../../lib/format';
 
 import type {
@@ -57,7 +58,7 @@ import { ProgramMilestonesTab } from './ProgramMilestonesTab';
 import { ProgramProposalSummary } from './ProgramProposalSummary';
 import { ProgramScopedActions } from './ProgramScopedActions';
 
-type ProgramDetailTab = 'timeline' | 'milestone' | 'proposal' | 'dokumen' | 'riwayat';
+type ProgramDetailTab = 'ringkasan' | 'timeline' | 'milestone' | 'proposal' | 'dokumen' | 'riwayat';
 
 /* =========================================================
    UI HELPERS & BADGES
@@ -71,7 +72,13 @@ const DisbursementBadge: React.FC<{ status: string }> = ({ status }) => {
     dot: 'bg-[#d97706]',
   };
 
-  if (normalized.includes('cair') && !normalized.includes('belum')) {
+  const pending = normalized.includes('menunggu') || normalized.includes('belum');
+  if (normalized.includes('sebagian')) {
+    config = {
+      bg: 'bg-[#dbeafe] text-[#1e40af] border-[#bfdbfe]',
+      dot: 'bg-[#2563eb]',
+    };
+  } else if (normalized.includes('cair') && !pending) {
     config = {
       bg: 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]',
       dot: 'bg-[#16a34a]',
@@ -166,7 +173,7 @@ export const ProgramDetailPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const activeTab: ProgramDetailTab = requestedTab === 'proposal' || requestedTab === 'proposals' ? 'proposal'
-    : requestedTab === 'milestone' || requestedTab === 'dokumen' || requestedTab === 'riwayat' ? requestedTab : 'timeline';
+    : requestedTab === 'timeline' || requestedTab === 'milestone' || requestedTab === 'dokumen' || requestedTab === 'riwayat' ? requestedTab : 'ringkasan';
   const setActiveTab = (tab: ProgramDetailTab) => {
     const next = new URLSearchParams(searchParams);
     next.set('tab', tab);
@@ -400,15 +407,6 @@ export const ProgramDetailPage: React.FC = () => {
             HEADER CARD (BLUE GRADIENT + EMBEDDED TABS)
         ================================================== */}
         <header className="panel-accent relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-[#d6e4fb] via-[#e3edfd] to-[#eef4fe] px-5 pt-6 text-[#0b2447] shadow-[0_14px_40px_-26px_rgba(30,90,230,0.45)] sm:px-7 sm:pt-6">
-          {/* Lingkaran dekoratif lembut di kanan */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-16 h-80 w-80 rounded-full bg-brand-200/25 blur-2xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute right-12 top-1/2 h-56 w-56 -translate-y-1/2 rounded-full border border-brand-200/50 bg-white/30"
-          />
 
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             {/* Left: Back Button & Program Title & Meta Badges */}
@@ -485,13 +483,13 @@ export const ProgramDetailPage: React.FC = () => {
           <dl className="relative mt-5 grid gap-3 sm:grid-cols-3">
             <div><dt className="text-sm text-slate-500">Pemilik / Tahun</dt><dd className="mt-1 text-lg font-semibold">{program.direktorat} / {program.tahun_pelaksanaan}</dd></div>
             <div><dt className="text-sm text-slate-500">Pagu</dt><dd className="mt-1 text-lg font-semibold">{program.pagu === null ? 'Belum ditetapkan' : formatRupiah(program.pagu)}</dd></div>
-            <div><dt className="text-sm text-slate-500">Realisasi</dt><dd className="mt-1 text-lg font-semibold">{formatRupiah(program.total_realisasi ?? totalDanaCair)} / {program.serapan_percent ?? 0}%</dd></div>
+            <div><dt className="text-sm text-slate-500">Realisasi</dt><dd className="mt-1 text-lg font-semibold">{formatRupiah(program.total_realisasi ?? totalDanaCair)} / {formatPercent(program.serapan_percent ?? 0)}</dd></div>
           </dl>
           {/* Embedded Tabs */}
           <div className="relative mt-6 border-t border-[#0b2447]/10">
             <nav className="flex gap-7 overflow-x-auto" aria-label="Program tabs">
               {([
-                ['timeline', 'Timeline'], ['milestone', 'Milestone'], ['proposal', `Proposal (${program.total_proposal_count})`],
+                ['ringkasan', 'Ringkasan'], ['timeline', 'Timeline'], ['milestone', 'Milestone'], ['proposal', `Proposal (${program.total_proposal_count})`],
                 ['dokumen', 'Dokumen'], ['riwayat', 'Riwayat'],
               ] as const).map(([key, label]) => <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined}
                 onClick={() => setActiveTab(key)} className={`whitespace-nowrap border-b-2 py-3.5 text-base font-semibold transition ${activeTab === key ? 'border-brand-600 text-[#0b2447]' : 'border-transparent text-slate-500 hover:text-[#0b2447]'}`}>{label}</button>)}
@@ -501,8 +499,9 @@ export const ProgramDetailPage: React.FC = () => {
         <ProgramScopedActions programId={program.id} direktorat={program.direktorat} />
 
         {/* =================================================
-            TAB CONTENT: INFORMASI
+            TAB CONTENT: RINGKASAN (informasi, dana, pencairan)
         ================================================== */}
+        {activeTab === 'ringkasan' && (
         <div className="space-y-5">
             {/* Card: Informasi Program */}
             <section className="panel panel-accent p-6 sm:p-7">
@@ -609,7 +608,7 @@ export const ProgramDetailPage: React.FC = () => {
                     {[
                       { key: 'anggaran', label: 'Total anggaran', note: 'Dialokasikan program', value: program.total_anggaran, dot: 'bg-[#0b2447]' },
                       { key: 'proposal', label: 'Dana proposal', note: `${program.total_proposal_count} proposal`, value: totalDanaDisetujui, dot: 'bg-slate-400' },
-                      { key: 'cair', label: 'Total dana cair', note: `Realisasi ${persentaseCairAman}%`, value: totalDanaCair, dot: 'bg-brand-600' },
+                      { key: 'cair', label: 'Total dana cair', note: `Realisasi ${formatPercent(persentaseCairAman)}`, value: totalDanaCair, dot: 'bg-brand-600' },
                     ].map((row) => (
                       <div key={row.key} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl border border-slate-200 bg-[#f8fafc] px-4 py-3">
                         <dt className="min-w-0">
@@ -634,7 +633,7 @@ export const ProgramDetailPage: React.FC = () => {
                       Realisasi pencairan
                     </span>
                     <span className="font-semibold text-[#0b2447]">
-                      {persentaseCairAman}%
+                      {formatPercent(persentaseCairAman)}
                     </span>
                   </div>
                   <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
@@ -714,6 +713,7 @@ export const ProgramDetailPage: React.FC = () => {
               </section>
             </div>
         </div>
+        )}
 
         {/* =================================================
             TAB CONTENT: TAHAPAN

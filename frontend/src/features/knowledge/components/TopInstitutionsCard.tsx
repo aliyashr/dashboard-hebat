@@ -49,7 +49,7 @@ const TopInstitutionItem: React.FC<{
   );
 };
 
-/** Card "Top 5 Institusi Berkinerja Riset". */
+/** Card lima institusi dengan riset terbanyak (urut jumlah riset, bukan penilaian kinerja). */
 export const TopInstitutionsCard: React.FC<{
   institutions: TopInstitution[];
   isLoading: boolean;
@@ -66,7 +66,7 @@ export const TopInstitutionsCard: React.FC<{
           <Award className="h-5 w-5" strokeWidth={2.2} />
         </div>
         <h3 className="font-bold text-slate-900 text-base sm:text-lg">
-          Top 5 Institusi Berkinerja Riset
+          Institusi dengan riset terbanyak
         </h3>
       </div>
 

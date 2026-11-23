@@ -213,7 +213,8 @@ async function main() {
     // Pengguna DHK: melihat program DPPM tanpa tombol ubah, tidak bisa membuka ruang kerja DPPM.
     await login('dhk@gmail.com', 'dhk123456789');
     await goto(`/program/${dppmProgram.id}`);
-    await cdp.waitFor(text('Tahapan program'), 'DHK membuka detail program DPPM');
+    // Tab bawaan detail program = Ringkasan (informasi, dana, pencairan).
+    await cdp.waitFor(text('Informasi Program'), 'DHK membuka detail program DPPM');
     assert.equal(await cdp.evaluate(`${buttons}.some((b) => b.textContent.includes('Edit Detail'))`), false, 'DHK tanpa tombol Edit Detail program DPPM');
     await goto(`/ruang-kerja/tim/${dppmTeam}`);
     await cdp.waitFor(text('Tim tidak ditemukan'), 'DHK tidak bisa membuka ruang kerja DPPM');

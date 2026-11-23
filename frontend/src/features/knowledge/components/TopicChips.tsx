@@ -9,10 +9,7 @@ export const TopicChips: React.FC<{
   onSelect: (tag: string | null) => void;
 }> = ({ topics, selected, onSelect }) => (
   <div className="mb-6">
-    <div className="flex items-center gap-2 text-xs font-black text-blue-900 mb-3">
-      <span className="h-0.5 w-4 rounded-full bg-amber-400" />
-      <span>EKSPLORASI BIDANG TOPIK PENELITIAN</span>
-    </div>
+    <h3 className="mb-3 text-sm font-semibold text-[#0b2447]">Bidang topik penelitian</h3>
 
     <div className="flex flex-wrap gap-2.5">
       {/* Semua Bidang */}

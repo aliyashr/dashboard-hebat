@@ -1,5 +1,4 @@
 import React from 'react';
-import { ArrowRight } from 'lucide-react';
 import type { DirektoratProgress } from '../lib/programStats';
 
 /** Warna status: abu (perumusan), biru utama (pelaksanaan), navy (selesai); tanpa biru muda. */
@@ -29,7 +28,7 @@ export const DirektoratProgressRow: React.FC<{ dir: DirektoratProgress; onDetail
           onClick={onDetail}
           className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
         >
-          Detail <ArrowRight aria-hidden="true" size={15} />
+          Tampilkan program
         </button>
       </div>
 

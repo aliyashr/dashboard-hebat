@@ -15,7 +15,7 @@ function defaultHeader(pathname: string, search: string): PageHeaderProps {
   if (pathname.startsWith('/program/')) {
     return {
       breadcrumb: ['Beranda', 'Program & Proposal', 'Detail Program'],
-      title: DASHBOARD_TITLE,
+      title: 'Detail program',
       description: 'Lihat informasi, tahapan, anggaran, dan proposal terkait program ini.',
     };
   }
@@ -29,7 +29,7 @@ function defaultHeader(pathname: string, search: string): PageHeaderProps {
   if (pathname === '/knowledge') {
     return {
       breadcrumb: ['Beranda', 'Research Knowledge'],
-      title: DASHBOARD_TITLE,
+      title: 'Research Knowledge',
       description: 'Jelajahi peta riset, institusi, topik, serta luaran penelitian.',
     };
   }

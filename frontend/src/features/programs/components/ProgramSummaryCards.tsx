@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2, Clock3, FileText, Layers3, type LucideIcon } from 'lucide-react';
+import { CheckCircle2, Clock3, FileText, Layers3, type LucideIcon } from 'lucide-react';
 import type { ProgramSummary } from '../../../types/api';
 
 interface SummaryCardConfig {
@@ -29,10 +29,10 @@ const SummaryCard: React.FC<SummaryCardConfig & { isLoading: boolean }> = ({
     <div className="min-w-0 flex-1">
       <span className="tile-label block truncate text-[15px] font-medium text-slate-600" title={label}>{label}</span>
       <span className="tile-value mt-0.5 block text-4xl font-semibold leading-tight tabular-nums text-[#0b2447]">{isLoading ? '…' : count}</span>
-      <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
-        <span className="tile-desc truncate text-sm text-slate-500">{description}</span>
-        <button type="button" onClick={onDetail} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#eef3fb] px-3 py-1 text-sm font-semibold text-[#0b2447] hover:bg-[#e3eefd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
-          Detail <ArrowRight aria-hidden="true" size={15} />
+      <div className="mt-1 flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <span className="tile-desc text-sm leading-snug text-slate-500">{description}</span>
+        <button type="button" onClick={onDetail} aria-label={`Tampilkan program: ${label}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#eef3fb] px-3 py-1 text-sm font-semibold text-[#0b2447] hover:bg-[#e3eefd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+          Tampilkan
         </button>
       </div>
     </div>

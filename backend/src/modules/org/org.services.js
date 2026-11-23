@@ -634,19 +634,28 @@ async function listUsers({ search, isActive, page = 1, limit = 20 } = {}) {
     }),
   ]);
 
-  const data = users.map((u) => ({
-    id: u.id,
-    name: u.name,
-    email: u.email,
-    is_active: u.isActive,
-    is_system_admin: u.isSystemAdmin,
-    legacy_role: u.role,
-    memberships_count: u._count.memberships,
-    permissions_summary: u.permissions.map((perm) => ({
-      permission: perm.permission,
-      scope: perm.scopeDirektorat ?? null,
-    })),
-  }));
+  // Hak ubah program dan unit utama dihitung dari model akses yang berlaku (satu sumber aturan),
+  // karena izin lama (UserPermission) tidak dibaca lagi. permissions_summary dipertahankan untuk kompatibilitas.
+  const { getAccessContext, ALL } = require('../access/access.services');
+  const contexts = await Promise.all(users.map((u) => getAccessContext(u.id).catch(() => null)));
+  const data = users.map((u, i) => {
+    const ctx = contexts[i];
+    return {
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      is_active: u.isActive,
+      is_system_admin: u.isSystemAdmin,
+      legacy_role: u.role,
+      memberships_count: u._count.memberships,
+      main_unit: ctx?.mainUnit ? { name: ctx.mainUnit.name, direktorat_code: ctx.mainUnit.direktoratCode ?? null } : null,
+      program_write: !ctx ? [] : ctx.programWriteScope === ALL ? 'ALL' : [...ctx.programWriteScope],
+      permissions_summary: u.permissions.map((perm) => ({
+        permission: perm.permission,
+        scope: perm.scopeDirektorat ?? null,
+      })),
+    };
+  });
 
   return {
     data,

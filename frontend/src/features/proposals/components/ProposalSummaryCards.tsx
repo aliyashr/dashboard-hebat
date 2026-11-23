@@ -8,7 +8,7 @@ export const ProposalSummaryCards: React.FC<{ summary?: ProposalSummary; isLoadi
   const cards = [
     { label: 'Jumlah proposal', value: value(summary?.top_stats.total_proposal), note: 'Proposal terdanai', Icon: FileText, iconStyle: 'bg-blue-50 text-blue-600', tile: 'bg-white shadow-[0_14px_40px_-26px_rgba(30,90,230,0.4)]' },
     { label: 'Peneliti / dosen', value: value(summary?.top_stats.total_peneliti), note: 'Ketua peneliti', Icon: UserRound, iconStyle: 'bg-blue-50 text-blue-600', tile: 'bg-white shadow-[0_14px_40px_-26px_rgba(30,90,230,0.4)]' },
-    { label: 'Program', value: value(summary?.top_stats.total_program), note: 'Program berjalan', Icon: Layers3, iconStyle: 'bg-blue-50 text-blue-600', tile: 'bg-white shadow-[0_14px_40px_-26px_rgba(30,90,230,0.4)]' },
+    { label: 'Program', value: value(summary?.top_stats.total_program), note: 'Program dengan proposal', Icon: Layers3, iconStyle: 'bg-blue-50 text-blue-600', tile: 'bg-white shadow-[0_14px_40px_-26px_rgba(30,90,230,0.4)]' },
     { label: 'Perguruan tinggi', value: value(summary?.top_stats.total_instansi), note: 'Institusi pelaksana', Icon: University, iconStyle: 'bg-blue-50 text-blue-600', tile: 'bg-white shadow-[0_14px_40px_-26px_rgba(30,90,230,0.4)]' },
   ];
 

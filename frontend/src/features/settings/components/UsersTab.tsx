@@ -184,7 +184,7 @@ export const UsersTab: React.FC = () => {
                 <th className="px-5 py-3.5">Status</th>
                 <th className="px-5 py-3.5">Peran Sistem</th>
                 <th className="px-5 py-3.5">Unit Kerja</th>
-                <th className="px-5 py-3.5">Izin Program</th>
+                <th className="px-5 py-3.5">Hak ubah program</th>
                 <th className="px-5 py-3.5 text-right">Aksi</th>
               </tr>
             </thead>
@@ -232,30 +232,16 @@ export const UsersTab: React.FC = () => {
                       )}
                     </td>
                     <td className="px-5 py-4">
-                      <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">
-                        {u.memberships_count} unit
-                      </span>
+                      <span className="block text-sm text-slate-800">{u.main_unit?.name ?? (u.is_system_admin ? 'Admin' : 'Belum punya unit')}</span>
+                      <span className="text-xs text-slate-500">{u.memberships_count} tim</span>
                     </td>
                     <td className="px-5 py-4">
-                      {u.permissions_summary.length > 0 ? (
-                        <div className="flex flex-wrap gap-1 max-w-xs">
-                          {u.permissions_summary.slice(0, 2).map((p) => (
-                            <span
-                              key={`${p.permission}-${p.scope ?? 'all'}`}
-                              className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600"
-                            >
-                              {p.permission}
-                              {p.scope ? ` (${p.scope})` : ''}
-                            </span>
-                          ))}
-                          {u.permissions_summary.length > 2 && (
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-500">
-                              +{u.permissions_summary.length - 2}
-                            </span>
-                          )}
-                        </div>
+                      {u.program_write === 'ALL' ? (
+                        <span className="text-sm font-semibold text-slate-800">Semua direktorat</span>
+                      ) : u.program_write && u.program_write.length > 0 ? (
+                        <span className="text-sm font-semibold text-slate-800">{u.program_write.join(', ')}</span>
                       ) : (
-                        <span className="text-xs text-slate-400">–</span>
+                        <span className="text-sm text-slate-500">Hanya melihat</span>
                       )}
                     </td>
                     <td className="px-5 py-4 text-right">

@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatPercent } from '../../../lib/format';
 
 /**
  * Bagian bersama kartu daftar (kartu program dan kartu proposal) agar desainnya sama:
@@ -52,12 +53,12 @@ export const StageProgress: React.FC<{ stageLabel: string; percent: number; capt
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <dt className="text-xs font-medium text-slate-500">Tahap aktif</dt>
-        <span className="text-xs font-semibold tabular-nums text-[#0b2447]">{caption ?? `${Math.round(value * 10) / 10}%`}</span>
+        <span className="text-xs font-semibold tabular-nums text-[#0b2447]">{caption ?? formatPercent(value)}</span>
       </div>
       <dd className="mt-1">
         <span className="block truncate text-sm font-semibold text-slate-800" title={stageLabel}>{stageLabel}</span>
-        <span className="mt-2 block h-2 w-full overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`Progres tahap ${caption ?? `${value}%`}`}>
-          <span className={`block h-full rounded-full ${value >= 100 ? 'bg-[#0b2447]' : 'bg-brand-600'}`} style={{ width: `${value}%` }} />
+        <span className="mt-2 block h-2 w-full overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`Progres tahap ${caption ?? formatPercent(value)}`}>
+          <span className={`block h-full rounded-full ${value >= 100 ? 'bg-[#0b2447]' : 'bg-brand-600'}`} style={{ width: formatPercent(value) }} />
         </span>
       </dd>
     </div>

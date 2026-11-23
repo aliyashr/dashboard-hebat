@@ -1,6 +1,7 @@
 import React from 'react';
 import type { BudgetStat } from '../lib/programStats';
 import { DIREKTORATS } from '../../../types/access';
+import { formatPercent } from '../../../lib/format';
 
 /** Nilai dalam miliar tanpa "Rp" (satuan Rp sudah di judul kolom), mis. "33,9 M". */
 const formatMiliar = (value: number) => {
@@ -58,10 +59,10 @@ export const BudgetDistributionCard: React.FC<{
                 <td className="whitespace-nowrap px-3 py-3 text-center text-base font-semibold tabular-nums text-[#0b2447]">{formatMiliar(item.realisasi)}</td>
                 <td className="px-3 py-3">
                   <div className="flex items-center justify-center gap-2">
-                    <div className="h-2 w-20 shrink-0 overflow-hidden rounded-full bg-slate-200" role="img" aria-label={`${percentage.toFixed(1)}% terealisasi`}>
+                    <div className="h-2 w-20 shrink-0 overflow-hidden rounded-full bg-slate-200" role="img" aria-label={`${formatPercent(percentage)} terealisasi`}>
                       <div className={`h-full rounded-full ${percentage >= 100 ? 'bg-[#0b2447]' : 'bg-brand-600'}`} style={{ width: `${percentage}%` }} />
                     </div>
-                    <span className="w-14 whitespace-nowrap text-right text-base font-semibold tabular-nums text-[#0b2447]">{percentage.toFixed(1)}%</span>
+                    <span className="w-14 whitespace-nowrap text-right text-base font-semibold tabular-nums text-[#0b2447]">{formatPercent(percentage)}</span>
                   </div>
                 </td>
               </tr>
@@ -75,10 +76,10 @@ export const BudgetDistributionCard: React.FC<{
             <td className="whitespace-nowrap px-3 py-3 text-center text-base font-bold tabular-nums text-[#0b2447]">{formatMiliar(totalRealisasi)}</td>
             <td className="rounded-br-xl px-3 py-3">
               <div className="flex items-center justify-center gap-2">
-                <div className="h-2 w-20 shrink-0 overflow-hidden rounded-full bg-slate-200" role="img" aria-label={`${totalPercentage.toFixed(1)}% terealisasi`}>
+                <div className="h-2 w-20 shrink-0 overflow-hidden rounded-full bg-slate-200" role="img" aria-label={`${formatPercent(totalPercentage)} terealisasi`}>
                   <div className="h-full rounded-full bg-[#0b2447]" style={{ width: `${totalPercentage}%` }} />
                 </div>
-                <span className="w-14 whitespace-nowrap text-right text-base font-bold tabular-nums text-[#0b2447]">{totalPercentage.toFixed(1)}%</span>
+                <span className="w-14 whitespace-nowrap text-right text-base font-bold tabular-nums text-[#0b2447]">{formatPercent(totalPercentage)}</span>
               </div>
             </td>
           </tr>

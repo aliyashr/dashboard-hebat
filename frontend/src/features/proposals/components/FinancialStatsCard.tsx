@@ -1,6 +1,6 @@
 import React from 'react';
 import { CreditCard } from 'lucide-react';
-import { formatRupiah } from '../../../lib/format';
+import { formatRupiah, formatPercent } from '../../../lib/format';
 import type { ProposalSummary } from '../../../types/api';
 
 type Segment = { key: string; label: string; hint?: string; value: number; dot: string; bar: string; pctText: string };
@@ -40,7 +40,7 @@ export const FinancialStatsCard: React.FC<{ keuangan?: ProposalSummary['keuangan
         <div
           className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-white/25"
           role="img"
-          aria-label={segments.map((s) => `${s.label} ${pctOf(s.value, disetujui).toFixed(1)}%`).join(', ')}
+          aria-label={segments.map((s) => `${s.label} ${formatPercent(pctOf(s.value, disetujui))}`).join(', ')}
         >
           {segments
             .filter((s) => s.bar)
@@ -53,7 +53,7 @@ export const FinancialStatsCard: React.FC<{ keuangan?: ProposalSummary['keuangan
             ))}
         </div>
         <p className="mt-2 text-xs font-medium text-white/80 sm:text-sm">
-          {persenCair.toFixed(1)}% dana sudah dicairkan ({formatRupiah(cair)})
+          {formatPercent(persenCair)} dana sudah dicairkan ({formatRupiah(cair)})
         </p>
       </div>
 
@@ -71,7 +71,7 @@ export const FinancialStatsCard: React.FC<{ keuangan?: ProposalSummary['keuangan
             <dd className="flex items-center gap-4 text-sm font-bold sm:text-base">
               <span className="tabular-nums text-[#0b2447]">{formatRupiah(s.value)}</span>
               <span className={`min-w-[52px] text-right tabular-nums ${s.pctText}`}>
-                {pctOf(s.value, disetujui).toFixed(1)}%
+                {formatPercent(pctOf(s.value, disetujui))}
               </span>
             </dd>
           </div>

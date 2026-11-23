@@ -1,5 +1,6 @@
 import React from 'react';
 import { ErrorState, LoadingState } from '../../../components/ui/QueryState';
+import { formatPercent } from '../../../lib/format';
 
 const STATUS_ITEMS = [
   { key: 'perumusan', label: 'Perumusan', filter: 'PERUMUSAN', color: 'bg-blue-200' },
@@ -71,7 +72,7 @@ export const OperatorProgramStatusCard: React.FC<{
                     <span className="truncate">{item.label}</span>
                   </span>
                   <span className="mt-1 block text-lg font-bold tabular-nums text-[#0b2447] sm:text-xl">{count}</span>
-                  <span className="block text-xs font-medium tabular-nums text-slate-500 sm:text-xs">{percentage.toFixed(1)}%</span>
+                  <span className="block text-xs font-medium tabular-nums text-slate-500 sm:text-xs">{formatPercent(percentage)}</span>
                 </button>
               );
             })}

@@ -43,7 +43,7 @@ export const LoginForm: React.FC = () => {
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="relative">
           <label htmlFor="email" className="absolute -top-2 left-3 z-10 bg-white px-1 text-xs font-semibold text-slate-500">
-            E-mail
+            Email
           </label>
           <Input
             type="text"
@@ -51,7 +51,7 @@ export const LoginForm: React.FC = () => {
             id="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="user@mail.com"
+            placeholder="Alamat email akun Anda"
             autoComplete="username"
             disabled={pending}
             className="min-h-12 rounded-xl border-2 border-slate-300 px-4 py-2.5 text-sm focus:border-brand-600"
@@ -59,14 +59,14 @@ export const LoginForm: React.FC = () => {
         </div>
         <div className="relative">
           <label htmlFor="password" className="absolute -top-2 left-3 z-10 bg-white px-1 text-xs font-semibold text-slate-500">
-            Password
+            Kata sandi
           </label>
           <PasswordInput
             name="password"
             id="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••"
+            placeholder="Kata sandi"
             autoComplete="current-password"
             disabled={pending}
             className="min-h-12 rounded-xl border-2 border-slate-300 px-4 py-2.5 pr-11 text-sm focus:border-brand-600"
@@ -79,7 +79,7 @@ export const LoginForm: React.FC = () => {
           className="w-full mt-2 font-semibold text-sm bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-600/25"
           isLoading={pending}
         >
-          {pending ? 'Memverifikasi...' : 'Login'}
+          {pending ? 'Memverifikasi...' : 'Masuk'}
         </Button>
       </form>
     </div>

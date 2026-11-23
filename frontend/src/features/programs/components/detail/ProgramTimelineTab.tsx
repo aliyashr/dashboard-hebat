@@ -135,7 +135,7 @@ export const ProgramTimelineTab: React.FC<{ program: ProgramListItem; notify?: N
         <div className="flex flex-wrap gap-2">
           <span className="rounded-2xl bg-[#e3eefd] px-4 py-2 text-center"><span className="block text-xl font-semibold text-[#0b2447]">{progress}%</span><span className="block text-xs text-slate-500">progres</span></span>
           <span className="rounded-2xl bg-emerald-50 px-4 py-2 text-center"><span className="block text-xl font-semibold text-emerald-700">{done}/{stages.length}</span><span className="block text-xs text-slate-500">tahap selesai</span></span>
-          {overdue > 0 && <span className="rounded-2xl bg-rose-50 px-4 py-2 text-center"><span className="block text-xl font-semibold text-rose-700">{overdue}</span><span className="block text-xs text-slate-500">overdue</span></span>}
+          {overdue > 0 && <span className="rounded-2xl bg-rose-50 px-4 py-2 text-center"><span className="block text-xl font-semibold text-rose-700">{overdue}</span><span className="block text-xs text-slate-500">lewat target</span></span>}
         </div>
       </div>
 

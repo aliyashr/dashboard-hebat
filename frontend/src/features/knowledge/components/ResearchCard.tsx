@@ -57,7 +57,7 @@ export const ResearchCard: React.FC<{ research: KnowledgeActivity; onOpen: () =>
           {r.program}
         </span>
         <span className="text-blue-700 font-bold flex items-center gap-1 shrink-0 group-hover:underline">
-          Detail &rarr;
+          Lihat detail
         </span>
       </div>
     </div>

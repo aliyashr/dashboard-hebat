@@ -52,6 +52,11 @@ export interface OrgUser {
   is_system_admin: boolean;
   legacy_role: 'SUPERVISOR' | 'UPDATER' | 'OPERATOR' | null;
   memberships_count: number;
+  /** Unit utama dari keanggotaan tim (null bila belum punya unit). */
+  main_unit?: { name: string; direktorat_code: string | null } | null;
+  /** Hak ubah program menurut model akses: semua direktorat atau daftar kode direktorat. */
+  program_write?: 'ALL' | string[];
+  /** Izin lama (tidak dipakai lagi untuk akses). */
   permissions_summary: PermissionGrant[];
 }
 
