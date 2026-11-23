@@ -119,7 +119,7 @@ export const TaskDrawer: React.FC<{
     body = (
       <div className="space-y-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-700">{task.milestone ? KIND_LABEL[task.milestone.kind] : 'To-do'}</p>
+          <p className="text-xs font-bold text-blue-700">{task.milestone ? KIND_LABEL[task.milestone.kind] : 'To-do'}</p>
           <h2 className="mt-1 text-lg font-semibold text-[#0b2447]">{task.title}</h2>
           <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{task.description || 'Tidak ada deskripsi.'}</p>
         </div>
@@ -153,7 +153,7 @@ export const TaskDrawer: React.FC<{
         )}
         {!!task.activity?.length && (
           <div className="border-t border-slate-100 pt-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Aktivitas terbaru</h3>
+            <h3 className="text-xs font-bold text-slate-500">Aktivitas terbaru</h3>
             <ul className="mt-2 space-y-2">{task.activity.map((item) => <li key={item.id} className="text-xs text-slate-600">{item.summary}<span className="ml-1 text-slate-400">{new Date(item.created_at).toLocaleString('id-ID')}</span></li>)}</ul>
           </div>
         )}

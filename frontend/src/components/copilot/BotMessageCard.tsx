@@ -8,7 +8,6 @@ import {
   AlertTriangle,
   FileText,
   Clock,
-  Sparkles,
   ArrowRight,
   RefreshCw,
   ChevronDown,
@@ -71,10 +70,10 @@ export const renderMarkdownText = (text?: string) => {
     );
 
     renderedElements.push(
-      <div key={`table-${key}`} className="my-2.5 overflow-x-auto rounded-2xl border border-white/80 bg-gradient-to-br from-[#fbbf24]/45 to-[#ffe7a9]/75 shadow-[0_8px_22px_rgba(161,98,7,0.10)] backdrop-blur-lg">
+      <div key={`table-${key}`} className="my-2.5 overflow-x-auto rounded-2xl border border-amber-200 bg-amber-50">
         <table className="w-full border-collapse text-left text-[13px]">
           <thead>
-            <tr className="border-b border-amber-900/10 bg-[#fbbf24]/55 text-gray-950">
+            <tr className="border-b border-amber-200 bg-amber-100 text-gray-950">
               {headerRow.map((h, i) => (
                 <th key={i} className="px-3.5 py-2.5 font-bold tracking-tight">
                   {renderInlineMarkdown(h)}
@@ -352,7 +351,6 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
           <div className="flex flex-wrap items-center gap-1.5">
             {badgeLabel && (
               <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold border ${badgeStyle}`}>
-                <Sparkles className="h-3 w-3" />
                 {badgeLabel}
               </span>
             )}
@@ -361,7 +359,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
                 title="ASRI didukung Google Gemma 4 12B (vLLM Colab Aktif)"
                 className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
                 ASRI (Online)
               </span>
             )}
@@ -452,7 +450,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
 
         {/* Lampiran Analisis Tambahan jika ada data terstruktur */}
         {data && (data.problem_identification.length > 0 || data.regulatory_citations.length > 0) && (
-          <div className="mt-2 rounded-2xl border border-white/80 bg-gradient-to-br from-[#fbbf24]/35 to-[#ffe7a9]/65 p-3 text-[13px] text-amber-950 shadow-[0_8px_22px_rgba(161,98,7,0.09)] backdrop-blur-lg">
+          <div className="mt-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-950">
             <button
               type="button"
               onClick={() => setShowAttachments(!showAttachments)}
@@ -474,7 +472,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
                   </div>
                 ))}
                 {data.regulatory_citations.map((cite, idx) => (
-                  <div key={idx} className="rounded-xl border border-white/80 bg-gradient-to-br from-[#fbbf24]/45 to-[#ffe7a9]/75 p-3 text-amber-950 shadow-sm backdrop-blur-md">
+                  <div key={idx} className="rounded-xl border border-amber-200 bg-white p-3 text-amber-950">
                     <div className="font-bold text-xs">{cite.regulation_name} - {cite.article}</div>
                     <p className="text-xs text-gray-950">{cite.relevance_summary}</p>
                   </div>
@@ -488,7 +486,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
         {/* SLOT 4: INSIGHT (Maksimal 2 Poin, 14px, Ikon Info) (Opsional)      */}
         {/* ================================================================== */}
         {data?.root_cause_analysis && data.root_cause_analysis.length > 0 && (
-          <div className="space-y-1 rounded-2xl border border-white/80 bg-gradient-to-br from-[#fbbf24]/40 to-[#ffe7a9]/70 p-3 text-[14px] text-amber-950 shadow-sm backdrop-blur-lg">
+          <div className="space-y-1 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-950">
             <div className="mb-1 flex items-center gap-1.5 text-[13px] font-bold text-amber-800">
               <Info className="h-4 w-4 shrink-0 text-amber-700" />
               <span>Insight Penting:</span>
@@ -556,7 +554,7 @@ export const BotMessageCard: React.FC<BotMessageCardProps> = ({
       {!isError && followUpChips.length > 0 && onFollowUpClick && (
         <div className="mt-3.5 pl-0.5">
           {isWelcome && (
-            <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2.5">
+            <div className="text-xs font-bold text-gray-400 mb-2.5">
               TOPIK CEPAT
             </div>
           )}

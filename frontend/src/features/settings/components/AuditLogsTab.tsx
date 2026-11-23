@@ -64,7 +64,7 @@ export const AuditLogsTab: React.FC = () => {
     <div className="space-y-4">
       {/* Filter Bar */}
       <div className="panel p-5 space-y-3">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+        <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
           <Filter className="h-4 w-4 text-brand-600" />
           <span>Filter Audit Log</span>
         </div>
@@ -149,7 +149,7 @@ export const AuditLogsTab: React.FC = () => {
       <div className="overflow-hidden panel">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700">
-            <thead className="border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-500">
+            <thead className="border-b border-slate-200 bg-slate-50 font-bold text-slate-500">
               <tr>
                 <th className="px-4 py-3.5 min-w-[160px]">Waktu</th>
                 <th className="px-4 py-3.5 min-w-[140px]">Pelaku</th>

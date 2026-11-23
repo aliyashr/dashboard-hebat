@@ -50,7 +50,7 @@ export const WorkspaceUnitPage: React.FC = () => {
 
   return (
     <AppShell header={{ breadcrumb: ['Ruang Kerja', data.unit.name], title: data.unit.name, description: `${data.teams.length} tim` }}>
-      {data.teams.length === 0 ? <EmptyState label="Belum ada tim di unit ini." /> : (
+      {data.teams.length === 0 ? <EmptyState label="Unit ini belum punya tim. Admin dapat menambahkan tim di Pengaturan, Struktur &amp; Keanggotaan." className="px-4 text-center" /> : (
         <div className="space-y-8">
           {mine.length > 0 && (
             <section>

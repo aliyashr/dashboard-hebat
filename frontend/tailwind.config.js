@@ -21,8 +21,17 @@ export default {
           950: '#172554',
         },
         // Garis/border lebih lembut dan sedikit kebiruan.
+        // 400/500 dipakai untuk teks sekunder di ~300 tempat. Nilai bawaan Tailwind gagal WCAG AA
+        // (slate-400 2,56:1 di putih; slate-500 4,27:1 di panel #eef3fb), jadi digelapkan dengan rona yang sama:
+        // 400 = 4,66:1 dan 500 >= 5,3:1 di panel biru muda, lebih tinggi lagi di putih.
         slate: {
           200: '#e3e9f2',
+          400: '#5f6e83',
+          500: '#526177',
+        },
+        gray: {
+          400: '#6b7280',
+          500: '#555d6b',
         },
         navy: {
           800: '#1e293b',

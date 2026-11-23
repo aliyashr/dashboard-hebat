@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { OUTPUT_LABELS } from '../../../../lib/format';
 import { OUTPUT_BADGE } from '../../../../lib/outputBadge';
 import type { ProposalDetail } from '../../../../types/api';
@@ -10,7 +10,7 @@ export const ProposalAbstractCard: React.FC<{ info: Info }> = ({ info }) => {
   return (
     <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-3">
       <div className="flex items-center gap-2 text-blue-900 font-extrabold text-xs">
-        <Sparkles className="w-4 h-4 text-blue-600" />
+        <FileText className="w-4 h-4 text-blue-600" aria-hidden="true" />
         <span>Ringkasan & Abstrak Penelitian</span>
       </div>
       <p className="text-slate-700 text-xs leading-relaxed">{info.abstrak || '-'}</p>

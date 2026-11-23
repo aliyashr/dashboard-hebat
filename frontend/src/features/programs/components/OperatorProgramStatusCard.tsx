@@ -23,11 +23,11 @@ export const OperatorProgramStatusCard: React.FC<{
     <section className="lg:col-span-7 flex min-w-0 flex-col panel panel-accent p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-700">{directorate}</p>
+          <p className="text-xs font-bold text-blue-700">{directorate}</p>
           <h3 className="mt-1 text-xl font-semibold tracking-tight text-[#0b2447]">Komposisi Status Program</h3>
         </div>
         <div className="rounded-lg bg-slate-50 px-3 py-2 text-right">
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Total program</p>
+          <p className="text-xs font-bold text-slate-500">Total program</p>
           <p className="text-xl font-bold leading-tight tabular-nums text-[#0b2447]">{isLoading ? '…' : total}</p>
         </div>
       </div>

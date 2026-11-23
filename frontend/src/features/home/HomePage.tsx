@@ -50,7 +50,7 @@ const TodoTimeline: React.FC<{ data: HomeData; onOpen: (id: string) => void }> =
   const dates = [...new Set(upcoming.map((t) => t.due_date as string))].sort().slice(0, 14);
   return (
     <SoftPanel id="timeline-todo" title="Timeline to-do" subtitle="To-do mendatang dari tim Anda. To-do dengan PIC Anda ditaruh paling atas.">
-      {open.length === 0 ? <EmptyState label="Tidak ada to-do terbuka." /> : (
+      {open.length === 0 ? <EmptyState label="Tidak ada to-do terbuka di tim Anda. To-do baru dibuat dari halaman tim di Ruang Kerja." className="px-4 text-center" /> : (
         <div className="space-y-5">
           {late.length > 0 && (
             <section>

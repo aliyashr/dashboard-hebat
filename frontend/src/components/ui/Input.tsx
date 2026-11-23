@@ -18,7 +18,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-xs font-semibold text-slate-500 uppercase tracking-wider"
+            className="block text-xs font-semibold text-slate-500"
           >
             {label}
           </label>

@@ -178,7 +178,7 @@ export const UsersTab: React.FC = () => {
       <div className="overflow-hidden panel">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-700">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-500">
               <tr>
                 <th className="px-5 py-3.5">Nama & Email</th>
                 <th className="px-5 py-3.5">Status</th>

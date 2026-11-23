@@ -52,7 +52,7 @@ export const MonitoringPage: React.FC = () => {
           ) : (
             <div className="max-h-[520px] overflow-auto rounded-2xl bg-white ring-1 ring-slate-200/80">
               <table className="w-full min-w-[880px] text-left text-sm">
-                <thead className="sticky top-0 z-10 border-b border-slate-100 bg-white text-xs font-bold uppercase tracking-wider text-slate-400">
+                <thead className="sticky top-0 z-10 border-b border-slate-100 bg-white text-xs font-bold text-slate-400">
                   <tr>
                     <th className="px-4 py-3">Milestone</th>
                     <th className="px-4 py-3">Unit / tim</th>
@@ -66,7 +66,7 @@ export const MonitoringPage: React.FC = () => {
                 <tbody className="divide-y divide-slate-100">
                   {overdue.data.data.map((m) => (
                     <tr key={m.id}>
-                      <td className="px-4 py-3"><span className="block text-[11px] font-bold uppercase tracking-wider text-blue-700">{KIND_LABEL[m.kind]}</span><span className="font-semibold text-slate-800">{m.title}</span></td>
+                      <td className="px-4 py-3"><span className="block text-xs font-semibold text-blue-700">{KIND_LABEL[m.kind]}</span><span className="font-semibold text-slate-800">{m.title}</span></td>
                       <td className="px-4 py-3 text-slate-600"><span className="block">{m.unit?.name ?? '-'}</span><span className="text-xs text-slate-500">{m.teams.length ? m.teams.map((t) => t.name).join(', ') : 'Belum ada tim'}</span></td>
                       <td className="px-4 py-3 text-slate-600">{m.program?.name ?? '-'}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-600">{m.deadline ? dateLabel(m.deadline) : '-'}</td>

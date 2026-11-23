@@ -55,7 +55,7 @@ export const DashboardFooter: React.FC<{ compact?: boolean }> = ({ compact = fal
             </p>
           )}
           {info?.['app.address'] && (
-            <p className={`${compact ? 'mt-1' : 'mt-1.5'} whitespace-pre-line text-balance text-xs text-slate-400`}>{info['app.address']}</p>
+            <p className={`${compact ? 'mt-1' : 'mt-1.5'} whitespace-pre-line text-balance text-xs text-slate-300`}>{info['app.address']}</p>
           )}
         </div>
       </div>

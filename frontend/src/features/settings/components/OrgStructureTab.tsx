@@ -294,7 +294,7 @@ export const OrgStructureTab: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4 gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-slate-600">
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600">
                       {selectedUnit.type}
                     </span>
                     {selectedUnit.direktorat_code && (
@@ -353,7 +353,7 @@ export const OrgStructureTab: React.FC = () => {
                   </div>
                 ) : (
                   <table className="w-full text-left text-sm text-slate-700">
-                    <thead className="border-b border-slate-100 text-xs font-bold uppercase tracking-wider text-slate-400">
+                    <thead className="border-b border-slate-100 text-xs font-bold text-slate-400">
                       <tr>
                         <th className="py-2.5">Nama & Email</th>
                         <th className="py-2.5">Peran di Unit</th>
@@ -695,7 +695,7 @@ const TreeNodeItem: React.FC<{
         </div>
 
         {/* Action icons on hover / selection */}
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
           <button
             type="button"
             onClick={(e) => {

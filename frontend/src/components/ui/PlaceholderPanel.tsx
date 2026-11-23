@@ -12,7 +12,7 @@ export const PlaceholderPanel: React.FC<{
     <div className="flex items-start gap-3">
       <Construction className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
       <div className="min-w-0 space-y-2">
-        <p className="text-xs font-bold uppercase tracking-wider text-amber-700">Segera hadir · Jalur {jalur}</p>
+        <p className="text-xs font-bold text-amber-700">Segera hadir · Jalur {jalur}</p>
         <h2 className="text-lg font-extrabold text-slate-900">{title}</h2>
         {children && <div className="space-y-2 text-sm text-slate-600">{children}</div>}
         {wireframe && (

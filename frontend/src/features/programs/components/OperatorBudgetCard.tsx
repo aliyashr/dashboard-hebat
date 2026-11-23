@@ -25,7 +25,7 @@ export const OperatorBudgetCard: React.FC<{
   return (
     <section className="lg:col-span-5 flex min-w-0 flex-col panel panel-accent p-6">
       <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-blue-700">{directorate}</p>
+        <p className="text-xs font-bold text-blue-700">{directorate}</p>
         <h3 className="mt-1 text-xl font-semibold tracking-tight text-[#0b2447]">Realisasi Anggaran</h3>
         <p className="mt-1 text-sm text-slate-500">Perbandingan realisasi terhadap total pagu direktorat.</p>
       </div>
@@ -41,7 +41,7 @@ export const OperatorBudgetCard: React.FC<{
           )}
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-xl font-bold leading-none tabular-nums text-[#0b2447]">{realizationRate.toFixed(0)}%</span>
-            <span className="mt-1 text-xs font-semibold uppercase text-slate-500">Realisasi</span>
+            <span className="mt-1 text-xs font-semibold text-slate-500">Realisasi</span>
           </div>
         </div>
 

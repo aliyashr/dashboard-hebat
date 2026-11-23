@@ -13,9 +13,8 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
     const toggleIcon = showToggle ? (
       <button
         type="button"
-        tabIndex={-1}
         onClick={() => setShowPassword((prev) => !prev)}
-        className="text-slate-400 hover:text-slate-600 focus:outline-none focus:text-slate-600 p-1"
+        className="rounded p-1 text-slate-500 hover:text-slate-700 focus-visible:text-slate-700"
         aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
       >
         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

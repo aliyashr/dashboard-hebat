@@ -86,6 +86,50 @@
   body {
     @apply overflow-x-hidden;
   }
+
+  /* Preflight Tailwind memberi tombol kursor biasa; semua kontrol aktif harus terlihat bisa diklik. */
+  button:not(:disabled),
+  a[href],
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  [role='button'],
+  [role='tab'],
+  [role='switch'] {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  /*
+   * Penanda fokus keyboard yang seragam untuk tombol dan tautan (input sudah punya cincin fokus sendiri).
+   * Hanya :focus-visible, jadi klik mouse tidak memunculkan garis.
+   */
+  button:focus-visible,
+  a[href]:focus-visible,
+  summary:focus-visible,
+  [role='button']:focus-visible,
+  [role='tab']:focus-visible {
+    outline: 2px solid #1e5ae6;
+    outline-offset: 2px;
+  }
+
+  /* Pengguna yang meminta gerakan minimal: hentikan animasi dan transisi non-esensial. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @layer components {

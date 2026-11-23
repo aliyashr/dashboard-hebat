@@ -103,7 +103,7 @@ export const MilestoneCard: React.FC<{
         <span className="mt-1 text-slate-400">{open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700">{KIND_LABEL[m.kind]}</span>
+            <span className="text-xs font-semibold text-blue-700">{KIND_LABEL[m.kind]}</span>
             <StatusBadge milestone={m} />
           </span>
           <span className="mt-1 block text-base font-semibold text-[#0b2447]">{m.title}</span>

@@ -124,7 +124,7 @@ export const FloatingCopilot: React.FC = () => {
       </button>
 
       {/* Subheader */}
-      <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mt-5 mb-2.5 px-1">
+      <div className="text-xs font-bold text-gray-400 mt-5 mb-2.5 px-1">
         RIWAYAT SESI OBROLAN
       </div>
 
@@ -172,7 +172,8 @@ export const FloatingCopilot: React.FC = () => {
                     removeSession(s.id);
                   }}
                   title="Hapus sesi ini"
-                  className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-rose-600 p-1 rounded-md transition-opacity shrink-0 ml-1"
+                  aria-label="Hapus sesi ini"
+                  className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-gray-400 hover:text-rose-600 p-1 rounded-md transition-opacity shrink-0 ml-1"
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>
@@ -214,10 +215,6 @@ export const FloatingCopilot: React.FC = () => {
               alt="ASRI - Asisten Riset Indonesia"
               className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110"
             />
-            <span className="absolute -top-1 -right-1 flex h-4 w-4">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex h-4 w-4 rounded-full bg-emerald-500 border-2 border-white"></span>
-            </span>
           </button>
         </div>
       )}

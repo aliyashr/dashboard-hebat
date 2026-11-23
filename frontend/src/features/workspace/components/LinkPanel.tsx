@@ -82,7 +82,10 @@ export const LinkPanel: React.FC<{
 
       <div className="max-h-[720px] min-h-[200px] space-y-5 overflow-y-auto pr-1">
         {loading ? <LoadingState label="Memuat tautan..." /> : error ? <ErrorState error={error} onRetry={onRetry} /> : total === 0 ? (
-          <EmptyState label="Belum ada tautan kerja." className="rounded-3xl bg-white/50" />
+          <EmptyState
+            label={canAdd ? 'Belum ada tautan. Simpan dokumen atau folder kerja tim lewat tombol + di atas.' : 'Tim ini belum menyimpan tautan kerja.'}
+            className="rounded-3xl bg-white/50 px-4 text-center"
+          />
         ) : (
           <>
             {!!data?.pinned.length && <ul className="space-y-3">{data.pinned.map(pill)}</ul>}

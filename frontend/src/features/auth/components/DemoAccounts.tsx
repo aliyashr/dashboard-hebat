@@ -11,7 +11,7 @@ const DEMO_ACCOUNTS = [
 export const DemoAccounts: React.FC<{ onPick: (email: string, password: string) => void }> = ({ onPick }) => (
   <div className="mt-8 pt-6 border-t border-slate-100">
     <div className="flex items-center justify-between mb-2.5">
-      <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Akun Uji Coba (Demo)</span>
+      <span className="text-xs font-semibold text-slate-400">Akun Uji Coba (Demo)</span>
     </div>
     <div className="grid grid-cols-2 gap-2 text-xs">
       {DEMO_ACCOUNTS.map((acc) => (
