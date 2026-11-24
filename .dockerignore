@@ -1,0 +1,26 @@
+# Jangan bawa rahasia, data lokal, dan hasil build ke image Docker.
+.git
+.env
+.env.*
+!.env.example
+
+node_modules
+frontend/node_modules
+frontend/dist
+generated
+
+uploads
+asri_memories
+tmp
+temp
+logs
+pgdata
+*.log
+
+.venv
+**/__pycache__
+**/*.pyc
+
+.vscode
+.idea
+.claude

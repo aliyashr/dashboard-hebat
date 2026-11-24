@@ -1,0 +1,170 @@
+# Panduan Deploy ke Railway
+
+Panduan ini menjelaskan cara men-deploy Dashboard Risbang (database, backend + frontend, dan chatbot ASRI) ke [Railway](https://railway.com), dari nol sampai bisa dipakai.
+
+## 1. Gambaran arsitektur
+
+Satu project Railway berisi tiga layanan:
+
+| Layanan | Isi | Dibangun dari | Akses |
+|---|---|---|---|
+| **Postgres** | Database PostgreSQL | Template Railway | Private (hanya dari dalam project) |
+| **web** | Express API + UI React dalam satu proses | `Dockerfile` + `railway.json` | Publik (domain `*.up.railway.app`) |
+| **asri** | Chatbot ASRI (Python FastAPI) | `deploy/asri.Dockerfile` + `deploy/railway.asri.json` | Private (hanya dipanggil oleh **web**) |
+
+```
+Browser ──HTTPS──▶ web (Express + React) ──private network──▶ asri (FastAPI) ──▶ LLM (endpoint eksternal)
+                         │                                      │
+                         └──────────────▶ Postgres ◀────────────┘
+                         │
+                         └── volume /app/uploads (berkas unggahan)
+```
+
+File konfigurasi yang dipakai (sudah ada di repo):
+
+| File | Fungsi |
+|---|---|
+| `Dockerfile` | Image **web**: pasang dependensi, `prisma generate`, build UI React, jalankan `node server.js`. |
+| `railway.json` | Konfigurasi **web**: build dari `Dockerfile`, migrasi database otomatis sebelum deploy, health check. |
+| `deploy/asri.Dockerfile` | Image **asri**: Python 3.12, FastAPI, `uvicorn`. |
+| `deploy/railway.asri.json` | Konfigurasi **asri**: build dari `deploy/asri.Dockerfile`, health check `/api/ai/health`. |
+| `.dockerignore` | Mencegah `.env`, `node_modules`, `uploads`, dan `.venv` ikut masuk ke image. |
+
+## 2. Persiapan
+
+1. **Akun Railway** yang terhubung ke GitHub. Pastikan Railway diberi akses ke repo `dashboard-hebat`.
+2. **Branch yang akan di-deploy** sudah berisi file konfigurasi di atas dan sudah di-push ke GitHub.
+3. **Railway CLI** (untuk seed awal dan melihat log):
+   ```powershell
+   npm install -g @railway/cli
+   railway login
+   ```
+4. **Siapkan `JWT_SECRET`** baru (minimal 32 karakter, jangan pakai yang ada di `.env` lokal):
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+   ```
+5. **Endpoint LLM untuk ASRI.** Di laptop, ASRI memakai Ollama lokal. Di Railway, Ollama tidak disarankan (lambat di CPU dan butuh RAM besar). Siapkan endpoint LLM yang kompatibel dengan API OpenAI, misalnya server vLLM sendiri. Bila datanya tidak boleh keluar ke penyedia luar negeri, gunakan server LLM milik instansi.
+
+## 3. Langkah deploy
+
+### Langkah 1: Buat project dan database
+
+1. Di dashboard Railway, klik **New Project** → **Deploy PostgreSQL**.
+   - Opsional: pakai template **pgvector** bila ingin pencarian regulasi ASRI memakai ekstensi `vector`. Tanpa pgvector, ASRI otomatis memakai fungsi kosinus SQL biasa.
+2. Ubah nama layanan menjadi **Postgres** (nama ini dipakai di variabel `${{Postgres.DATABASE_URL}}`).
+
+### Langkah 2: Layanan web (backend + frontend)
+
+1. Di project yang sama, klik **+ Create** → **GitHub Repo** → pilih `dashboard-hebat`.
+2. Buka layanan baru itu → **Settings**:
+   - **Service Name**: `web`
+   - **Source → Branch**: pilih branch yang akan di-deploy (mis. `main` atau `workspace-dev`).
+   - **Config-as-code**: biarkan default (`/railway.json` di root terbaca otomatis).
+3. Buka tab **Variables**, isi:
+
+   | Variabel | Nilai |
+   |---|---|
+   | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
+   | `JWT_SECRET` | nilai acak dari Persiapan nomor 4 |
+   | `JWT_EXPIRES_IN` | `1d` |
+   | `JWT_ISSUER` | `lpdp-dashboard-api` |
+   | `JWT_AUDIENCE` | `lpdp-dashboard-client` |
+   | `LOGIN_RATE_LIMIT_WINDOW_MS` | `900000` |
+   | `LOGIN_RATE_LIMIT_MAX_ATTEMPTS` | `5` |
+   | `AI_SERVICE_HOST` | `${{asri.RAILWAY_PRIVATE_DOMAIN}}` (isi setelah Langkah 3) |
+   | `AI_SERVICE_PORT` | `8001` |
+   | `CORS_ORIGIN` | domain publik web, mis. `https://web-production-xxxx.up.railway.app` (isi setelah domain dibuat di poin 5) |
+
+   `PORT` tidak perlu diisi; Railway mengisinya otomatis dan `server.js` sudah membacanya.
+
+4. **Volume untuk berkas unggahan.** Tanpa volume, berkas yang diunggah (bukti tahapan, dokumen) hilang setiap kali deploy ulang.
+   - Klik kanan layanan `web` → **Attach Volume** → **Mount path**: `/app/uploads`.
+5. **Domain publik.** **Settings → Networking → Generate Domain**. Salin domain itu ke variabel `CORS_ORIGIN` (dengan `https://`, tanpa garis miring di akhir).
+6. Klik **Deploy**. Urutannya:
+   1. Build image dari `Dockerfile` (pasang dependensi, build UI React).
+   2. **Pre-deploy**: `npx prisma migrate deploy` menjalankan semua migration di `backend/src/prisma/migrations`.
+   3. Start: `node server.js`, lalu health check ke `/login`.
+
+### Langkah 3: Layanan asri (chatbot)
+
+1. Klik **+ Create** → **GitHub Repo** → pilih `dashboard-hebat` lagi (repo yang sama).
+2. **Settings**:
+   - **Service Name**: `asri` (nama ini dipakai di `${{asri.RAILWAY_PRIVATE_DOMAIN}}`).
+   - **Source → Branch**: sama dengan layanan web.
+   - **Config-as-code → Railway Config File**: isi `/deploy/railway.asri.json`.
+   - **Networking**: jangan buat domain publik. ASRI cukup dipanggil oleh web lewat private network.
+3. Tab **Variables**:
+
+   | Variabel | Nilai |
+   |---|---|
+   | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
+   | `PORT` | `8001` |
+   | `VLLM_BASE_URL` | URL endpoint LLM yang kompatibel OpenAI, diakhiri `/v1` |
+   | `OPENAI_API_KEY` | API key endpoint LLM (isi `EMPTY` bila server tidak memakai key) |
+   | `LLM_MODEL` | nama model di endpoint tersebut, mis. `google/gemma-4-12b-it` |
+   | `STRICT_LLM_ONLY` | `true` (Ollama tidak tersedia di Railway, jadi jangan coba fallback) |
+
+4. Opsional: **Attach Volume** dengan mount path `/data` agar memori jangka panjang ASRI tidak hilang saat deploy ulang.
+5. Klik **Deploy**. Health check memanggil `/api/ai/health`.
+6. Kembali ke layanan **web**, pastikan `AI_SERVICE_HOST` = `${{asri.RAILWAY_PRIVATE_DOMAIN}}`, lalu **Redeploy** web.
+
+### Langkah 4: Isi data awal (sekali saja)
+
+Migration hanya membuat tabel. Akun admin, struktur organisasi, dan tahapan master diisi lewat seed. Jalankan **di dalam container web** agar berkas contoh dari seed tersimpan di volume:
+
+```powershell
+cd C:\Users\satur\Documents\Dashboard
+railway link          # pilih project dan environment
+railway ssh --service web
+```
+
+Di dalam shell container:
+
+```sh
+npm run db:seed:org   # struktur organisasi, akun admin, tim demo, milestone (aman diulang)
+```
+
+Opsional, **hanya untuk demo**: `npm run db:seed` mengisi program dan proposal contoh, dan **menimpa** data contoh yang sudah ada. Jangan jalankan di database yang sudah berisi data asli.
+
+Setelah seed, segera **ganti password akun demo** (`admin@gmail.com` dan lainnya) lewat menu Pengaturan, karena password-nya tercatat di `CLAUDE.md`.
+
+### Langkah 5: Cek hasil deploy
+
+- [ ] Buka domain web → halaman login tampil.
+- [ ] Login sebagai admin berhasil.
+- [ ] Beranda, Program & Proposal, dan Ruang Kerja memuat data.
+- [ ] Unggah berkas bukti di satu tahapan, **Redeploy** web, lalu pastikan berkasnya masih bisa diunduh (volume bekerja).
+- [ ] Buka ASRI di pojok kanan bawah dan ajukan satu pertanyaan.
+
+## 4. Update aplikasi
+
+Setiap `git push` ke branch yang dipilih otomatis memicu build dan deploy ulang kedua layanan. Migration baru (bila ada) dijalankan otomatis oleh pre-deploy web sebelum server baru menyala; bila migration gagal, versi lama tetap berjalan.
+
+## 5. Larangan
+
+- **Jangan** menjalankan `prisma migrate dev`, `prisma db push`, atau `prisma migrate reset` ke database Railway. Database berisi tabel `regulation_embeddings` milik ASRI di luar schema Prisma, dan perintah itu bisa menghapus atau me-reset data. Migration baru hanya lewat koordinasi Tahap 0 (lihat `CLAUDE.md` bagian 5).
+- **Jangan** menyimpan `.env` lokal ke repo. Semua rahasia diisi di tab Variables Railway.
+
+## 6. Mengatasi masalah
+
+| Gejala | Penyebab umum | Solusi |
+|---|---|---|
+| Deploy web gagal dengan pesan `JWT_SECRET wajib diisi dan minimal 32 karakter.` | `JWT_SECRET` kosong atau terlalu pendek | Isi ulang dengan nilai dari Persiapan nomor 4. |
+| Pre-deploy gagal di `prisma migrate deploy` | `DATABASE_URL` salah atau Postgres belum siap | Pastikan nilainya `${{Postgres.DATABASE_URL}}` dan layanan Postgres berstatus aktif, lalu Redeploy. |
+| Login gagal dengan pesan `Origin tidak diizinkan oleh CORS.` | `CORS_ORIGIN` belum diisi domain web | Isi `CORS_ORIGIN` dengan domain web (pakai `https://`), Redeploy. |
+| Berkas unggahan hilang setelah deploy | Volume belum dipasang | Pasang volume di `/app/uploads` (Langkah 2 poin 4). |
+| ASRI menjawab error / tidak merespons | `AI_SERVICE_HOST` salah, layanan asri mati, atau endpoint LLM tidak terjangkau | Cek log asri (`railway logs --service asri`), pastikan `AI_SERVICE_HOST` = `${{asri.RAILWAY_PRIVATE_DOMAIN}}` dan `AI_SERVICE_PORT` = `8001`, dan `VLLM_BASE_URL` bisa diakses dari internet. |
+| Build asri gagal | Dependensi Python | Lihat log build; daftar paket ada di `ai_orchestrator/requirements.txt` ditambah `openai` dan `numpy` di `deploy/asri.Dockerfile`. |
+
+Melihat log dari terminal:
+
+```powershell
+railway logs --service web
+railway logs --service asri
+```
+
+## 7. Catatan
+
+- Kedua Dockerfile belum diuji build di komputer lokal (Docker Desktop tidak berjalan saat file dibuat). Build pertama di Railway sekaligus menjadi uji; periksa log build bila gagal.
+- `ai_orchestrator/requirements.txt` belum mencantumkan `openai` dan `numpy` yang dipakai kode ASRI. Untuk sementara keduanya dipasang di `deploy/asri.Dockerfile`; sebaiknya ditambahkan ke `requirements.txt` lewat koordinasi Tahap 0 (folder `ai_orchestrator` termasuk file beku).
+- `docker-compose.yml` di root hanya untuk database lokal dan tidak dipakai Railway.
