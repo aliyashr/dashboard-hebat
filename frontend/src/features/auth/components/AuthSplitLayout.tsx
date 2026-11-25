@@ -6,11 +6,14 @@ import React from 'react';
  */
 export const AuthSplitLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="relative min-h-screen overflow-hidden bg-[#fbfcfe]">
+    {/* Foto sawah di bidang miring sisi kanan; kartu berada di atasnya. */}
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] bg-[#eef3fb] lg:block"
-      style={{ clipPath: 'polygon(30% 14%, 100% 10%, 100% 100%, 46% 100%)' }}
-    />
+      className="pointer-events-none absolute inset-y-0 right-0 hidden w-[46%] bg-[#eef3fb] bg-cover bg-center lg:block"
+      style={{ backgroundImage: `url('/bg-login.webp')`, clipPath: 'polygon(26% 8%, 100% 4%, 100% 100%, 42% 100%)' }}
+    >
+      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(11,36,71,0.25),rgba(11,36,71,0.05)_45%,rgba(255,255,255,0.1))]" />
+    </div>
 
     <div className="relative mx-auto flex min-h-screen max-w-[1440px] flex-col px-4 py-6 sm:px-10 lg:px-16 xl:px-24">
       <header className="flex items-center gap-4 sm:gap-6">
@@ -31,7 +34,7 @@ export const AuthSplitLayout: React.FC<{ children: React.ReactNode }> = ({ child
           </p>
         </section>
 
-        <section className="rounded-[28px] bg-[#f3f6fb] p-6 shadow-[0_24px_60px_-32px_rgba(11,36,71,0.35)] sm:p-10">
+        <section className="rounded-[28px] bg-[#f3f6fb] p-6 shadow-[0_28px_70px_-30px_rgba(11,36,71,0.55)] sm:p-10">
           {children}
         </section>
       </main>
