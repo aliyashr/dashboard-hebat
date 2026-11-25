@@ -10,7 +10,7 @@ const prisma = require('../../config/prisma');
 const { logActivity } = require('../../lib/activityLog');
 const { DIREKTORATS } = require('../../config/direktorat');
 
-const PIN_PATTERN = /^\d{5,12}$/;
+const PIN_PATTERN = /^\d{5}$/;
 const MAX_FAILURES_PER_USER = 5;
 const MAX_FAILURES_PER_IP = 20;
 const WINDOW_MS = 15 * 60 * 1000;
@@ -212,7 +212,7 @@ async function setPin(adminId, direktorat, body = {}) {
     return { direktorat: code, pin_active: false };
   }
   const pin = String(raw).trim();
-  if (!PIN_PATTERN.test(pin)) throw httpError(400, 'PIN harus 5 sampai 12 digit angka.');
+  if (!PIN_PATTERN.test(pin)) throw httpError(400, 'PIN harus tepat 5 digit angka.');
   const pinHash = await bcrypt.hash(pin, 10);
   await prisma.unitJoinPin.upsert({
     where: { unitId: unit.id },

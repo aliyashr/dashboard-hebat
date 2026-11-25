@@ -4,7 +4,7 @@ import { ArrowLeft, Check, KeyRound, LogOut, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
-import { PasswordInput } from '../../components/ui/PasswordInput';
+import { PinInput } from './components/PinInput';
 import { getErrorMessage } from '../../lib/api';
 import { useJoinDirektorat, useJoinOptions, useVerifyJoinPin } from '../../hooks/queries/onboarding';
 import type { Direktorat } from '../../types/access';
@@ -34,7 +34,7 @@ export const JoinDirektoratPage: React.FC = () => {
     e.preventDefault();
     setFormError(null);
     if (!direktorat) return setFormError('Pilih direktorat Anda.');
-    if (!/^\d{5,12}$/.test(pin)) return setFormError('PIN berupa 5 sampai 12 digit angka.');
+    if (!/^\d{5}$/.test(pin)) return setFormError('Isi kelima digit PIN.');
     verifyMutation.mutate(
       { direktorat, pin },
       {
@@ -136,24 +136,21 @@ export const JoinDirektoratPage: React.FC = () => {
               </div>
             </fieldset>
 
-            <div className="relative">
-              <label htmlFor="join-pin" className="absolute -top-2 left-3 z-10 bg-white px-1 text-xs font-semibold text-slate-500">
-                PIN direktorat
+            <div>
+              <label htmlFor="join-pin" className="mb-2 block text-sm font-semibold text-slate-700">
+                PIN
               </label>
-              <PasswordInput
-                id="join-pin"
-                name="pin"
-                inputMode="numeric"
-                autoComplete="off"
-                value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 12))}
-                placeholder="PIN dari admin"
-                disabled={verifyMutation.isPending}
-                className="min-h-12 rounded-xl border-2 border-slate-300 px-4 py-2.5 pr-11 text-sm tracking-widest focus:border-brand-600"
-              />
+              <PinInput id="join-pin" value={pin} onChange={setPin} length={5} disabled={verifyMutation.isPending} />
             </div>
 
-            <Button type="submit" variant="primary" size="lg" className="w-full font-semibold" isLoading={verifyMutation.isPending}>
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              className="w-full font-semibold"
+              isLoading={verifyMutation.isPending}
+              disabled={!direktorat || pin.length !== 5}
+            >
               <KeyRound className="mr-2 h-4 w-4" aria-hidden />
               Periksa PIN
             </Button>

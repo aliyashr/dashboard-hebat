@@ -144,7 +144,7 @@ Setelah seed, segera **ganti password akun demo** (`admin@gmail.com` dan lainnya
 Siapa pun bisa masuk dengan akun Google:
 - **Email sudah terdaftar** (dibuat admin atau sudah pernah bergabung): langsung masuk.
 - **Email baru**: akun dibuat otomatis, lalu pengguna diarahkan ke halaman **Gabung ke direktorat**: pilih DPPM/DHK/DBTPP, masukkan **PIN direktorat**, lalu pilih tim (bergabung sebagai Anggota). PIN hanya diminta sekali. Sebelum bergabung, akun itu tidak bisa membuka data apa pun.
-- PIN diatur admin di **Pengaturan > PIN Direktorat** (5-12 digit). Selama PIN suatu direktorat belum diisi, direktorat itu tidak bisa dipilih. Setditjen tidak memakai PIN; tambahkan anggotanya lewat Pengaturan. Lima kali PIN salah mengunci akun selama 15 menit.
+- PIN diatur admin di **Pengaturan > PIN Direktorat** (tepat 5 digit). Selama PIN suatu direktorat belum diisi, direktorat itu tidak bisa dipilih. Setditjen tidak memakai PIN; tambahkan anggotanya lewat Pengaturan. Lima kali PIN salah mengunci akun selama 15 menit.
 
 1. Buka [Google Cloud Console](https://console.cloud.google.com), buat atau pilih project.
 2. **APIs & Services → OAuth consent screen**:

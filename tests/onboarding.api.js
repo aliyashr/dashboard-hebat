@@ -20,7 +20,7 @@ const PENDING = 'uji-onboarding-pending@test.local';
 const PENDING_2 = 'uji-onboarding-pending2@test.local';
 const NO_TEAM = 'uji-onboarding-tanpa-tim@test.local';
 const TEMP_EMAILS = [PENDING, PENDING_2, NO_TEAM];
-const PIN = '246810';
+const PIN = '24681';
 
 let base;
 const tokens = {};
@@ -100,11 +100,12 @@ async function main() {
   });
 
   // 2. Pengaturan PIN oleh admin
-  await check('hanya admin yang bisa mengatur PIN; format 5-12 digit; hash tidak pernah dikirim', async () => {
+  await check('hanya admin yang bisa mengatur PIN; format tepat 5 digit; hash tidak pernah dikirim', async () => {
     assert.equal((await call('/onboarding/pins', { as: 'dppm' })).status, 403);
     assert.equal((await call('/onboarding/pins/DPPM', { method: 'PUT', as: 'dppm', json: { pin: PIN } })).status, 403);
     assert.equal((await call('/onboarding/pins/DPPM', { method: 'PUT', as: 'admin', json: { pin: '12a45' } })).status, 400);
     assert.equal((await call('/onboarding/pins/DPPM', { method: 'PUT', as: 'admin', json: { pin: '1234' } })).status, 400, 'PIN 4 digit harus ditolak');
+    assert.equal((await call('/onboarding/pins/DPPM', { method: 'PUT', as: 'admin', json: { pin: '123456' } })).status, 400, 'PIN 6 digit harus ditolak');
     assert.equal((await call('/onboarding/pins/XYZ', { method: 'PUT', as: 'admin', json: { pin: PIN } })).status, 400);
     assert.equal((await call('/onboarding/pins/DPPM', { method: 'PUT', as: 'admin', json: { pin: PIN } })).status, 200);
     const list = await call('/onboarding/pins', { as: 'admin' });
@@ -115,7 +116,7 @@ async function main() {
 
   // 3. Verifikasi PIN dan bergabung
   await check('PIN salah ditolak 403; PIN benar mengembalikan tim direktorat itu saja', async () => {
-    const wrong = await call('/onboarding/verify', { method: 'POST', as: 'pending', json: { direktorat: 'DPPM', pin: '000000' } });
+    const wrong = await call('/onboarding/verify', { method: 'POST', as: 'pending', json: { direktorat: 'DPPM', pin: '00000' } });
     assert.equal(wrong.status, 403);
     const ok = await call('/onboarding/verify', { method: 'POST', as: 'pending', json: { direktorat: 'DPPM', pin: PIN } });
     assert.equal(ok.status, 200);
@@ -150,7 +151,7 @@ async function main() {
   await check('5 PIN salah mengunci akun 15 menit (429), meskipun PIN berikutnya benar', async () => {
     onboarding.resetFailures();
     for (let i = 0; i < 5; i += 1) {
-      assert.equal((await call('/onboarding/verify', { method: 'POST', as: 'pending2', json: { direktorat: 'DPPM', pin: `11111${i}` } })).status, 403);
+      assert.equal((await call('/onboarding/verify', { method: 'POST', as: 'pending2', json: { direktorat: 'DPPM', pin: `1111${i}` } })).status, 403);
     }
     const locked = await call('/onboarding/verify', { method: 'POST', as: 'pending2', json: { direktorat: 'DPPM', pin: PIN } });
     assert.equal(locked.status, 429);

@@ -11,7 +11,7 @@ PIN hanya untuk **DPPM, DHK, DBTPP** (Setditjen lewat admin), PIN diatur **admin
 ## Pengaman
 - `verifyToken`: akun `pendingJoin` tanpa keanggotaan -> 403 `{ code: 'JOIN_REQUIRED' }` untuk semua endpoint (termasuk `/uploads`, ASRI) kecuali `/api/me/access` dan `/api/onboarding/*`. Bila admin sudah memasukkannya ke tim, penanda dibersihkan otomatis.
 - Akun tanpa tim yang dibuat admin (bukan `pendingJoin`) tidak berubah: tetap melihat program (aturan lama, `access.services.test.js`).
-- PIN 5-12 digit, hanya hash bcrypt di tabel `unit_join_pins` (bukan kolom `org_units`, karena CTE ASRI `org_units` memakai `SELECT *`; tabel baru otomatis ditolak guard ASRI).
+- PIN tepat 5 digit, hanya hash bcrypt di tabel `unit_join_pins` (bukan kolom `org_units`, karena CTE ASRI `org_units` memakai `SELECT *`; tabel baru otomatis ditolak guard ASRI).
 - Batas tebakan di memori proses: 5 salah per akun dan 20 salah per IP per 15 menit -> 429.
 - `GET/PUT /api/onboarding/pins` hanya admin; hash tidak pernah dikirim.
 

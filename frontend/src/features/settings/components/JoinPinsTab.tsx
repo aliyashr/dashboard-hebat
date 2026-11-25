@@ -49,7 +49,7 @@ const PinRow: React.FC<{ item: JoinPinStatus }> = ({ item }) => {
         className="flex flex-col gap-2 sm:flex-row"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!/^\d{5,12}$/.test(pin)) return setMessage('PIN harus 5 sampai 12 digit angka.');
+          if (!/^\d{5}$/.test(pin)) return setMessage('PIN harus tepat 5 digit angka.');
           save(pin);
         }}
       >
@@ -59,8 +59,8 @@ const PinRow: React.FC<{ item: JoinPinStatus }> = ({ item }) => {
           inputMode="numeric"
           autoComplete="new-password"
           value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 12))}
-          placeholder={item.pin_active ? 'PIN baru (mengganti PIN lama)' : 'PIN baru, minimal 5 digit'}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 5))}
+          placeholder={item.pin_active ? 'PIN baru (mengganti PIN lama)' : 'PIN baru, 5 digit'}
           className="min-h-11 rounded-xl border-2 border-slate-300 px-4 pr-11 text-sm tracking-widest focus:border-brand-600"
         />
         </div>
