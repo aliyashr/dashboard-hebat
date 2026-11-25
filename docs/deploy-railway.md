@@ -127,6 +127,8 @@ npm run db:seed:org   # struktur organisasi, akun admin, tim demo, milestone (am
 
 Opsional, **hanya untuk demo**: `npm run db:seed` mengisi program dan proposal contoh, dan **menimpa** data contoh yang sudah ada. Jangan jalankan di database yang sudah berisi data asli.
 
+`npm run db:seed` sekaligus menjalankan `db:seed:demo`: 8 program tambahan (APBN, tahap custom, NCE, terlambat, selesai, terarsip), proposal di keenam tahap dengan semua status pencairan, milestone dan to-do ruang kerja, tautan, dan log aktivitas. Akun demo tetap lima akun di README.md (tidak ada akun tambahan). `npm run db:seed:demo` bisa dijalankan ulang sendiri untuk mengembalikan data demo ke kondisi awal.
+
 Setelah seed, segera **ganti password akun demo** (`admin@gmail.com` dan lainnya) lewat menu Pengaturan, karena password-nya tercatat di `CLAUDE.md`.
 
 ### Langkah 5: Cek hasil deploy

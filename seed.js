@@ -7,6 +7,7 @@ const bcrypt = require('bcryptjs');
 const fs = require('fs');
 const path = require('path');
 const { seedOrg } = require('./backend/src/prisma/seed-org');
+const { seedDemo } = require('./backend/src/prisma/seed-demo');
 // 1. Setup koneksi database dengan Adapter PG
 const connectionString = process.env.DATABASE_URL || 'postgresql://admin:password123@localhost:5432/lpdp_db';
 const pool = new Pool({ connectionString });
@@ -593,6 +594,10 @@ const dbtpp = await prisma.user.upsert({
   // 6. Risbang Workspace: struktur organisasi, permission, admin PM, keanggotaan demo
   console.log('6. Seeding Risbang Workspace (organisasi & akses)...');
   await seedOrg(prisma);
+
+  // 7. Data dummy lengkap semua fitur (APBN, tahap custom, proposal per tahap, ruang kerja, log)
+  console.log('7. Seeding data demo lengkap...');
+  await seedDemo(prisma);
 
   console.log('=== SEEDING BERHASIL DISELESAIKAN (5 PROGRAM & 50 PROPOSAL) ===');
 }

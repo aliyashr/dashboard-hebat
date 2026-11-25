@@ -34,6 +34,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "node seed.js",
     "db:seed:org": "node backend/src/prisma/seed-org.js",
+    "db:seed:demo": "node backend/src/prisma/seed-demo.js",
     "test": "jest",
     "test:api": "node tests/api.smoke.js",
     "test:flow": "node tests/api.frontend-flow.js",

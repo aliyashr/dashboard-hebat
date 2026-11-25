@@ -22,6 +22,7 @@ npm install                 # backend + prisma generate (schema folder)
 npm run db:migrate          # prisma migrate deploy (JANGAN pakai `prisma migrate dev`, lihat 5)
 npm run db:seed             # seed lengkap (program contoh + organisasi); menimpa data contoh
 npm run db:seed:org         # struktur organisasi, akun admin, keanggotaan tim demo, milestone program (idempoten)
+npm run db:seed:demo        # data dummy lengkap semua fitur (APBN, proposal per tahap, ruang kerja, log); idempoten, dipanggil juga oleh db:seed
 npm start                   # build frontend bila perlu + server :5000
 npm run dev:frontend        # Vite :5173 (proxy API ke :5000)
 
