@@ -129,7 +129,13 @@ Opsional, **hanya untuk demo**: `npm run db:seed` mengisi program dan proposal c
 
 `npm run db:seed` sekaligus menjalankan `db:seed:demo`: 8 program tambahan (APBN, tahap custom, NCE, terlambat, selesai, terarsip), proposal di keenam tahap dengan semua status pencairan, milestone dan to-do ruang kerja, tautan, dan log aktivitas. Akun demo tetap lima akun di README.md (tidak ada akun tambahan). `npm run db:seed:demo` bisa dijalankan ulang sendiri untuk mengembalikan data demo ke kondisi awal.
 
-Setelah seed, segera **ganti password akun demo** (`admin@gmail.com` dan lainnya) lewat menu Pengaturan, karena password-nya tercatat di `CLAUDE.md`.
+Di Railway login email/kata sandi **dimatikan** (`NODE_ENV=production`), jadi akun demo seed tidak bisa dipakai untuk masuk. Semua orang masuk lewat Google lalu PIN (Langkah 6). Karena belum ada admin yang bisa membuka Pengaturan, isi PIN pertama kali dari container yang sama:
+
+```sh
+node -e "const s=require('./backend/src/modules/onboarding/onboarding.services');const p=require('./backend/src/config/prisma');(async()=>{for(const[d,pin]of[['DPPM','19528'],['DHK','46373'],['DBTPP','78434'],['SETDITJEN','94156'],['ADMIN','90170']])await s.setPin(null,d,{pin});console.log('PIN tersimpan');await p.\$disconnect()})()"
+```
+
+Lalu masuk dengan Google dan gunakan PIN Admin untuk menjadi Administrator.
 
 ### Langkah 5: Cek hasil deploy
 
@@ -139,12 +145,12 @@ Setelah seed, segera **ganti password akun demo** (`admin@gmail.com` dan lainnya
 - [ ] Unggah berkas bukti di satu tahapan, **Redeploy** web, lalu pastikan berkasnya masih bisa diunduh (volume bekerja).
 - [ ] Buka ASRI di pojok kanan bawah dan ajukan satu pertanyaan.
 
-### Langkah 6 (opsional): Login dengan Google dan PIN direktorat
+### Langkah 6: Login dengan Google dan PIN
 
-Siapa pun bisa masuk dengan akun Google:
-- **Email sudah terdaftar** (dibuat admin atau sudah pernah bergabung): langsung masuk.
-- **Email baru**: akun dibuat otomatis, lalu pengguna diarahkan ke halaman **Bergabung**: isi nama dan **PIN direktorat** (direktorat dikenali dari PIN), lalu pilih tim (bergabung sebagai Anggota). PIN hanya diminta sekali. Sebelum bergabung, akun itu tidak bisa membuka data apa pun.
-- PIN diatur admin di **Pengaturan > PIN Direktorat** (tepat 5 digit, berbeda untuk tiap direktorat). Selama PIN suatu direktorat belum diisi, pegawai direktorat itu belum bisa bergabung. Setditjen tidak memakai PIN; tambahkan anggotanya lewat Pengaturan. Lima kali PIN salah mengunci akun selama 15 menit.
+Di Railway **satu-satunya cara masuk adalah Google** (login email/kata sandi mati karena `NODE_ENV=production`; nyalakan hanya bila perlu dengan variabel `PASSWORD_LOGIN_ENABLED=true`):
+- **Email sudah terdaftar** (sudah pernah bergabung): langsung masuk.
+- **Email baru**: akun dibuat otomatis, lalu halaman **Bergabung**: isi nama dan **PIN**. Unit dikenali dari PIN: PIN DPPM/DHK/DBTPP/Setditjen -> pilih tim, menjadi Anggota; PIN Admin -> langsung Administrator. PIN hanya diminta sekali. Sebelum bergabung, akun itu tidak bisa membuka data apa pun.
+- PIN diatur admin di **Pengaturan > PIN Bergabung** (tepat 5 digit, berbeda untuk tiap unit). PIN pertama diisi dari container (Langkah 4). Lima kali PIN salah mengunci akun selama 15 menit.
 
 1. Buka [Google Cloud Console](https://console.cloud.google.com), buat atau pilih project.
 2. **APIs & Services → OAuth consent screen**:
@@ -157,7 +163,7 @@ Siapa pun bisa masuk dengan akun Google:
    - **Authorized redirect URIs**: kosongkan (tombol memakai mode popup).
 4. Salin **Client ID** (`xxxx.apps.googleusercontent.com`) ke variabel `GOOGLE_CLIENT_ID` layanan **web**, lalu **Deploy**. Client Secret tidak dipakai.
 5. Buka halaman login; tombol **Masuk dengan Google** muncul di bawah formulir. Untuk lokal, isi `GOOGLE_CLIENT_ID` yang sama di `.env` lalu restart server.
-6. Login sebagai admin, buka **Pengaturan > PIN Direktorat**, isi PIN untuk DPPM, DHK, dan DBTPP, lalu bagikan PIN ke pegawai masing-masing direktorat.
+6. Masuk dengan Google, gabung memakai PIN Admin, lalu buka **Pengaturan > PIN Bergabung** bila ingin mengganti PIN. Bagikan PIN ke pegawai masing-masing unit.
 
 ## 4. Update aplikasi
 
@@ -174,6 +180,8 @@ Setiap `git push` ke branch yang dipilih otomatis memicu build dan deploy ulang 
 |---|---|---|
 | Deploy web gagal dengan pesan `JWT_SECRET wajib diisi dan minimal 32 karakter.` | `JWT_SECRET` kosong atau terlalu pendek | Isi ulang dengan nilai dari Persiapan nomor 4. |
 | Pre-deploy gagal di `prisma migrate deploy` | `DATABASE_URL` salah atau Postgres belum siap | Pastikan nilainya `${{Postgres.DATABASE_URL}}` dan layanan Postgres berstatus aktif, lalu Redeploy. |
+| Login email ditolak: "Login dengan email dan kata sandi dinonaktifkan" | Memang dimatikan di production | Masuk dengan Google. Untuk sementara bisa diaktifkan dengan `PASSWORD_LOGIN_ENABLED=true`. |
+| Halaman Bergabung: "PIN belum diatur admin" | Belum ada PIN di database Railway | Jalankan perintah isi PIN di Langkah 4. |
 | Login gagal dengan pesan `Origin tidak diizinkan oleh CORS.` | `CORS_ORIGIN` belum diisi domain web | Isi `CORS_ORIGIN` dengan domain web (pakai `https://`), Redeploy. |
 | Berkas unggahan hilang setelah deploy | Volume belum dipasang | Pasang volume di `/app/uploads` (Langkah 2 poin 4). |
 | ASRI menjawab error / tidak merespons | `AI_SERVICE_HOST` salah, layanan asri mati, atau endpoint LLM tidak terjangkau | Cek log asri (`railway logs --service asri`), pastikan `AI_SERVICE_HOST` = `${{asri.RAILWAY_PRIVATE_DOMAIN}}` dan `AI_SERVICE_PORT` = `8001`, dan `VLLM_BASE_URL` bisa diakses dari internet. |

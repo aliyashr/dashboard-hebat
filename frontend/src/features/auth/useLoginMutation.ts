@@ -39,12 +39,12 @@ export function useGoogleLoginMutation() {
   });
 }
 
-/** Client ID Google dari server; null bila login Google belum diaktifkan. */
+/** Client ID Google (null = login Google belum aktif) dan apakah login email/password diizinkan server. */
 export function useAuthConfig() {
   return useQuery({
     queryKey: ['auth', 'config'],
     queryFn: async () => {
-      const response = await api.get<{ data: { google_client_id: string | null } }>('/auth/config');
+      const response = await api.get<{ data: { google_client_id: string | null; password_login?: boolean } }>('/auth/config');
       return response.data.data;
     },
     staleTime: Infinity,

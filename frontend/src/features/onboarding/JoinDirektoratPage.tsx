@@ -56,10 +56,16 @@ export const JoinDirektoratPage: React.FC = () => {
     });
   };
 
+  const isAdminPin = verified?.kind === 'ADMIN';
+
   const handleJoin = () => {
     setFormError(null);
-    if (!verified || !teamId) return setFormError('Pilih tim Anda.');
-    joinMutation.mutate({ pin, unitId: teamId, name: cleanName }, { onSuccess: () => navigate('/', { replace: true }) });
+    if (!verified) return;
+    if (!isAdminPin && !teamId) return setFormError('Pilih tim Anda.');
+    joinMutation.mutate(
+      { pin, name: cleanName, ...(isAdminPin ? {} : { unitId: teamId ?? undefined }) },
+      { onSuccess: () => navigate('/', { replace: true }) },
+    );
   };
 
   const backToPin = () => {
@@ -109,7 +115,7 @@ export const JoinDirektoratPage: React.FC = () => {
                 <h2 className="text-3xl font-bold tracking-tight text-[#0b2447] sm:text-4xl">Bergabung</h2>
                 <p className="mt-4 text-base leading-relaxed text-slate-600">
                   Masuk sebagai <strong className="break-all font-semibold text-[#0b2447]">{user?.email}</strong>. Masukkan PIN
-                  direktorat Anda. PIN menentukan direktorat asal dan hanya diminta sekali untuk mendaftar.
+                  dari admin. PIN menentukan unit asal Anda (direktorat, Setditjen, atau Admin) dan hanya diminta sekali untuk mendaftar.
                 </p>
 
                 {errorMessage && (
@@ -155,10 +161,21 @@ export const JoinDirektoratPage: React.FC = () => {
               </>
             ) : (
               <>
-                <h2 className="text-3xl font-bold tracking-tight text-[#0b2447] sm:text-4xl">Pilih tim</h2>
+                <h2 className="text-3xl font-bold tracking-tight text-[#0b2447] sm:text-4xl">
+                  {isAdminPin ? 'Gabung sebagai Admin' : 'Pilih tim'}
+                </h2>
                 <p className="mt-4 text-base leading-relaxed text-slate-600">
-                  PIN cocok dengan <strong className="font-semibold text-[#0b2447]">{verified.direktorat_name}</strong>. Pilih tim
-                  tempat Anda bekerja. Anda bergabung sebagai Anggota.
+                  {isAdminPin ? (
+                    <>
+                      PIN cocok dengan <strong className="font-semibold text-[#0b2447]">Administrator</strong>. Anda akan mendapat
+                      akses penuh, termasuk Monitoring dan Pengaturan.
+                    </>
+                  ) : (
+                    <>
+                      PIN cocok dengan <strong className="font-semibold text-[#0b2447]">{verified.direktorat_name}</strong>. Pilih
+                      tim tempat Anda bekerja. Anda bergabung sebagai Anggota.
+                    </>
+                  )}
                 </p>
 
                 {errorMessage && (
@@ -169,7 +186,7 @@ export const JoinDirektoratPage: React.FC = () => {
                   </div>
                 )}
 
-                {verified.teams.length === 0 ? (
+                {isAdminPin ? null : verified.teams.length === 0 ? (
                   <p className="mt-8 rounded-2xl bg-white px-5 py-4 text-base text-slate-700">
                     Direktorat ini belum punya tim aktif. Hubungi admin untuk dibuatkan tim.
                   </p>
@@ -200,9 +217,9 @@ export const JoinDirektoratPage: React.FC = () => {
                   type="button"
                   className={`mt-8 ${primaryButton}`}
                   onClick={handleJoin}
-                  disabled={!teamId || joinMutation.isPending}
+                  disabled={(!isAdminPin && !teamId) || joinMutation.isPending}
                 >
-                  {joinMutation.isPending ? 'Menyimpan...' : 'Gabung ke tim'}
+                  {joinMutation.isPending ? 'Menyimpan...' : isAdminPin ? 'Gabung sebagai Admin' : 'Gabung ke tim'}
                 </button>
 
                 <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3">

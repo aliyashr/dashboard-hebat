@@ -14,7 +14,11 @@ export const LoginForm: React.FC = () => {
   const [validationError, setValidationError] = useState<string | null>(null);
   const loginMutation = useLoginMutation();
   const googleMutation = useGoogleLoginMutation();
-  const googleClientId = useAuthConfig().data?.google_client_id ?? null;
+  const authConfig = useAuthConfig();
+  const googleClientId = authConfig.data?.google_client_id ?? null;
+  // Production: hanya Google. Form email/password tampil bila server mengizinkan (lokal/tes),
+  // atau bila konfigurasi gagal dimuat supaya tidak terkunci.
+  const passwordLogin = authConfig.data ? authConfig.data.password_login !== false : authConfig.isError;
   const pending = loginMutation.isPending || googleMutation.isPending;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -42,7 +46,9 @@ export const LoginForm: React.FC = () => {
     <div className="login-form w-full max-w-sm">
       <div className="mb-8">
         <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Selamat Datang</h2>
-        <p className="mt-2 text-sm text-slate-500">Masukkan akun Anda untuk melanjutkan ke dashboard</p>
+        <p className="mt-2 text-sm text-slate-500">
+          {passwordLogin ? 'Masukkan akun Anda untuk melanjutkan ke dashboard' : 'Masuk dengan akun Google Anda untuk melanjutkan ke dashboard'}
+        </p>
       </div>
 
       {errorMessage && (
@@ -53,6 +59,7 @@ export const LoginForm: React.FC = () => {
         </div>
       )}
 
+      {passwordLogin && (
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="relative">
           <label htmlFor="email" className="absolute -top-2 left-3 z-10 bg-white px-1 text-xs font-semibold text-slate-500">
@@ -96,17 +103,26 @@ export const LoginForm: React.FC = () => {
           {loginMutation.isPending ? 'Memverifikasi...' : 'Masuk'}
         </Button>
       </form>
+      )}
 
       {googleClientId && (
-        <div className="mt-6">
-          <div className="mb-5 flex items-center gap-3 text-xs text-slate-500">
-            <span className="h-px flex-1 bg-slate-200" />
-            atau
-            <span className="h-px flex-1 bg-slate-200" />
-          </div>
+        <div className={passwordLogin ? 'mt-6' : ''}>
+          {passwordLogin && (
+            <div className="mb-5 flex items-center gap-3 text-xs text-slate-500">
+              <span className="h-px flex-1 bg-slate-200" />
+              atau
+              <span className="h-px flex-1 bg-slate-200" />
+            </div>
+          )}
           <GoogleSignInButton clientId={googleClientId} disabled={pending} onCredential={handleGoogleCredential} />
           {googleMutation.isPending && <p className="mt-3 text-center text-xs text-slate-500">Memverifikasi akun Google...</p>}
         </div>
+      )}
+
+      {authConfig.data && !passwordLogin && !googleClientId && (
+        <Alert variant="warning" title="Login belum tersedia">
+          Login Google belum diaktifkan di server. Hubungi admin.
+        </Alert>
       )}
     </div>
   );

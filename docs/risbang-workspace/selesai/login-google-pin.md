@@ -34,3 +34,9 @@ PIN hanya untuk **DPPM, DHK, DBTPP** (Setditjen lewat admin), PIN diatur **admin
 - `test:regression`: 1 BEDA di langkah 42 (ringkasan proposal) karena field tambahan `total_cair_tahap_1/2`, `total_belum_cair` dari perubahan kartu Statistik Keuangan sebelumnya; nilai lama sama, bukan dari perubahan ini.
 - `prisma migrate diff` DB -> schema: hanya index `user_permissions` yang memang di luar Prisma.
 - Screenshot manual: halaman Gabung (desktop dan 390px tanpa overflow), tab PIN Direktorat.
+
+## Pembaruan: login hanya Google, PIN Setditjen dan Admin
+- Production (`NODE_ENV=production`): `POST /api/login` 403 dan form email/kata sandi disembunyikan (`GET /api/auth/config` mengirim `password_login`). Lokal/tes tetap aktif; override `PASSWORD_LOGIN_ENABLED=true|false`.
+- Sasaran PIN: DPPM, DHK, DBTPP, SETDITJEN (unit SEKRETARIAT, pilih tim, ANGGOTA, ubah semua program), ADMIN (unit DITJEN, langsung `isSystemAdmin`, tanpa tim). PIN unik antar sasaran. Tidak ada migration baru.
+- Pesan "PIN belum diatur admin" bila belum ada satu pun PIN.
+- Tes: `tests/auth.password-gate.test.js`, `test:onboarding` 15/15 (Setditjen, Admin, PIN Admin kembar ditolak).

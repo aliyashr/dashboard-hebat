@@ -1,9 +1,12 @@
 // Kontrak /api/onboarding (login Google + PIN direktorat).
 import type { Direktorat, UnitType } from './access';
 
+/** Sasaran PIN: tiga direktorat, Setditjen, atau Admin (menjadi Administrator). */
+export type JoinTargetCode = Direktorat | 'SETDITJEN' | 'ADMIN';
+
 export interface JoinOptions {
   join_required: boolean;
-  direktorats: { code: Direktorat; name: string; pin_active: boolean }[];
+  direktorats: { code: JoinTargetCode; name: string; pin_active: boolean }[];
 }
 
 export interface JoinTeam {
@@ -13,28 +16,31 @@ export interface JoinTeam {
 }
 
 export interface VerifyPinResult {
-  direktorat: Direktorat;
+  direktorat: JoinTargetCode;
   direktorat_name: string;
+  /** ADMIN = bergabung sebagai Administrator (tanpa tim); TEAM = pilih tim. */
+  kind: 'ADMIN' | 'TEAM';
   teams: JoinTeam[];
 }
 
 export interface JoinInput {
   pin: string;
-  unitId: string;
+  /** Wajib kecuali PIN Admin. */
+  unitId?: string;
   /** Nama tampilan (opsional, menggantikan nama dari Google). */
   name?: string;
-  /** Opsional: tanpa ini direktorat dikenali dari PIN. */
-  direktorat?: Direktorat;
+  /** Opsional: tanpa ini sasaran dikenali dari PIN. */
+  direktorat?: JoinTargetCode;
 }
 
 export interface JoinResult {
-  unit_id: string;
+  unit_id: string | null;
   unit_name: string;
-  direktorat: Direktorat;
+  direktorat: JoinTargetCode;
 }
 
 export interface JoinPinStatus {
-  direktorat: Direktorat;
+  direktorat: JoinTargetCode;
   unit_id: string;
   name: string;
   pin_active: boolean;

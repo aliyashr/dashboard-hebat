@@ -7,6 +7,8 @@ import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { getErrorMessage } from '../../../lib/api';
 import type { JoinPinStatus } from '../../../types/onboarding';
 
+const LABELS: Record<string, string> = { SETDITJEN: 'Setditjen', ADMIN: 'Admin' };
+
 const formatDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : null;
 
@@ -22,7 +24,13 @@ const PinRow: React.FC<{ item: JoinPinStatus }> = ({ item }) => {
       {
         onSuccess: (result) => {
           setPin('');
-          setMessage(result.pin_active ? 'PIN baru disimpan. Bagikan ke pegawai direktorat ini.' : 'PIN dinonaktifkan.');
+          setMessage(
+            result.pin_active
+              ? item.direktorat === 'ADMIN'
+                ? 'PIN Admin disimpan. Bagikan hanya ke pimpinan yang memegang Pengaturan.'
+                : 'PIN baru disimpan. Bagikan ke pegawai unit ini.'
+              : 'PIN dinonaktifkan.',
+          );
         },
       },
     );
@@ -32,7 +40,7 @@ const PinRow: React.FC<{ item: JoinPinStatus }> = ({ item }) => {
     <li className="space-y-3 py-5 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-base font-semibold text-slate-900">{item.direktorat}</p>
+          <p className="text-base font-semibold text-slate-900">{LABELS[item.direktorat] ?? item.direktorat}</p>
           <p className="text-sm text-slate-600">{item.name}</p>
         </div>
         <span
@@ -90,18 +98,20 @@ export const JoinPinsTab: React.FC = () => {
         <div className="border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2">
             <KeyRound className="h-5 w-5 text-brand-600" aria-hidden />
-            <h3 className="text-base font-bold text-slate-900">PIN Direktorat</h3>
+            <h3 className="text-base font-bold text-slate-900">PIN Bergabung</h3>
           </div>
           <p className="mt-2 text-sm text-slate-600">
-            Pengguna yang login lewat Google untuk pertama kali memilih direktorat, memasukkan PIN di sini, lalu memilih tim dan
-            bergabung sebagai Anggota. PIN hanya diminta sekali. Mengganti PIN tidak mengeluarkan anggota yang sudah bergabung.
+            Semua pengguna masuk lewat Google. Saat pertama kali masuk, pengguna memasukkan PIN; unit dikenali dari PIN. PIN
+            direktorat dan Setditjen: pengguna memilih tim dan bergabung sebagai Anggota. PIN Admin: pengguna langsung menjadi
+            Administrator. PIN tepat 5 digit, berbeda untuk tiap unit, dan hanya diminta sekali. Mengganti PIN tidak mengeluarkan
+            pengguna yang sudah bergabung.
           </p>
         </div>
 
         <Alert variant="warning" title="Perlakukan PIN seperti kata sandi">
-          Siapa pun yang tahu PIN bisa mengubah program direktorat itu. Bagikan hanya ke pegawai direktorat, ganti PIN bila
-          bocor, dan keluarkan anggota yang tidak berhak lewat tab Struktur &amp; Keanggotaan. Setditjen tidak memakai PIN; tambahkan
-          lewat tab Struktur &amp; Keanggotaan.
+          Siapa pun yang tahu PIN direktorat bisa mengubah program direktorat itu; PIN Setditjen bisa mengubah semua program;
+          PIN Admin memberi akses penuh termasuk halaman ini. Bagikan seperlunya, ganti PIN bila bocor, dan keluarkan pengguna yang
+          tidak berhak lewat tab Pengguna atau Struktur &amp; Keanggotaan.
         </Alert>
 
         {isLoading && <p className="text-sm text-slate-500">Memuat status PIN...</p>}

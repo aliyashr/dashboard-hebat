@@ -10,7 +10,21 @@ function sendError(res, error, label) {
   });
 }
 
+/**
+ * Login email/password. Mati di production (hanya login Google) kecuali PASSWORD_LOGIN_ENABLED=true;
+ * hidup di lokal/tes (NODE_ENV bukan production) kecuali PASSWORD_LOGIN_ENABLED=false.
+ */
+function isPasswordLoginEnabled() {
+  const flag = (process.env.PASSWORD_LOGIN_ENABLED || '').trim().toLowerCase();
+  if (flag === 'true') return true;
+  if (flag === 'false') return false;
+  return process.env.NODE_ENV !== 'production';
+}
+
 async function login(req, res) {
+  if (!isPasswordLoginEnabled()) {
+    return res.status(403).json({ message: 'Login dengan email dan kata sandi dinonaktifkan. Gunakan Masuk dengan Google.' });
+  }
   try {
     const result = await authService.login(req.body || {});
     clearLoginAttempts(req.loginRateLimitKey);
@@ -40,7 +54,7 @@ async function loginWithGoogle(req, res) {
 
 /** Konfigurasi publik halaman login (Client ID Google tidak rahasia). */
 function getAuthConfig(req, res) {
-  return res.status(200).json({ data: { google_client_id: getGoogleClientId() } });
+  return res.status(200).json({ data: { google_client_id: getGoogleClientId(), password_login: isPasswordLoginEnabled() } });
 }
 
-module.exports = { login, loginWithGoogle, getAuthConfig };
+module.exports = { login, loginWithGoogle, getAuthConfig, isPasswordLoginEnabled };

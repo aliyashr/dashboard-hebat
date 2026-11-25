@@ -28,7 +28,29 @@ Buka http://localhost:5000. Untuk pengembangan UI: `npm start` di satu terminal 
 
 > **Jangan** menjalankan `prisma migrate dev`, `prisma db push`, atau `prisma migrate reset`. Database berisi tabel `regulation_embeddings` milik layanan Python di luar schema Prisma, dan perintah tersebut akan menghapus atau me-reset data. Perubahan schema dibuat dengan `prisma migrate diff` lalu diterapkan dengan `npm run db:migrate`.
 
-### Akun demo
+### Login
+
+Di server (Railway, `NODE_ENV=production`) **semua pengguna masuk lewat Google**; login email dan kata sandi dimatikan. Saat pertama kali masuk, pengguna mengisi nama dan **PIN** di halaman Bergabung. Unit dikenali dari PIN:
+
+| Unit | PIN | Setelah bergabung |
+|---|---|---|
+| DPPM | `19528` | Pilih tim DPPM, menjadi Anggota: ruang kerja DPPM, mengubah program DPPM |
+| DHK | `46373` | Pilih tim DHK, menjadi Anggota (sama seperti DPPM untuk DHK) |
+| DBTPP | `78434` | Pilih tim DBTPP, menjadi Anggota (sama seperti DPPM untuk DBTPP) |
+| Setditjen | `94156` | Pilih tim Setditjen, menjadi Anggota: mengubah semua program, melihat ruang kerja ketiga direktorat |
+| Admin | `90170` | Langsung menjadi Administrator: akses penuh, termasuk Monitoring dan Pengaturan |
+
+PIN hanya diminta sekali, tepat 5 digit, dan diatur admin di **Pengaturan > PIN Bergabung**. PIN tidak ikut seed; di database baru isi lewat container (`railway ssh --service web`):
+
+```sh
+node -e "const s=require('./backend/src/modules/onboarding/onboarding.services');const p=require('./backend/src/config/prisma');(async()=>{for(const[d,pin]of[['DPPM','19528'],['DHK','46373'],['DBTPP','78434'],['SETDITJEN','94156'],['ADMIN','90170']])await s.setPin(null,d,{pin});console.log('PIN tersimpan');await p.\$disconnect()})()"
+```
+
+Ganti PIN bila aplikasi dipakai dengan data asli: siapa pun yang tahu PIN bisa bergabung ke unit itu, dan PIN Admin memberi akses penuh.
+
+### Akun demo (hanya lokal)
+
+Di lokal dan saat tes (`NODE_ENV` bukan `production`), login email dan kata sandi tetap tersedia untuk akun seed berikut. Nyalakan di server hanya bila perlu dengan `PASSWORD_LOGIN_ENABLED=true`.
 
 | Akun | Kata sandi | Akses |
 |---|---|---|

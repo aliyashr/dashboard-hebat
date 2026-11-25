@@ -12,7 +12,7 @@ import { JoinPinsTab } from './components/JoinPinsTab';
 const TABS = [
   { id: 'pengguna', label: 'Pengguna' },
   { id: 'struktur', label: 'Struktur & Keanggotaan' },
-  { id: 'pin', label: 'PIN Direktorat' },
+  { id: 'pin', label: 'PIN Bergabung' },
   { id: 'audit', label: 'Audit log' },
   { id: 'aplikasi', label: 'Aplikasi' },
 ] as const;

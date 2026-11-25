@@ -2,8 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { accessQueryKey } from '../useAccess';
 import { fetchJoinOptions, fetchJoinPins, joinDirektorat, setJoinPin, verifyJoinPin } from '../../services/onboarding';
-import type { Direktorat } from '../../types/access';
-import type { JoinInput } from '../../types/onboarding';
+import type { JoinInput, JoinTargetCode } from '../../types/onboarding';
 
 export const onboardingKeys = {
   options: ['onboarding', 'options'] as const,
@@ -37,7 +36,7 @@ export function useJoinPins() {
 export function useSetJoinPin() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ direktorat, pin }: { direktorat: Direktorat; pin: string | null }) => setJoinPin(direktorat, pin),
+    mutationFn: ({ direktorat, pin }: { direktorat: JoinTargetCode; pin: string | null }) => setJoinPin(direktorat, pin),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: onboardingKeys.pins }),
   });
 }

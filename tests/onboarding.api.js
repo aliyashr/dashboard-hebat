@@ -18,9 +18,13 @@ const { createTempUser, deleteTempUsers } = require('./helpers/tempUsers');
 
 const PENDING = 'uji-onboarding-pending@test.local';
 const PENDING_2 = 'uji-onboarding-pending2@test.local';
+const PENDING_SET = 'uji-onboarding-setditjen@test.local';
+const PENDING_ADMIN = 'uji-onboarding-admin@test.local';
 const NO_TEAM = 'uji-onboarding-tanpa-tim@test.local';
-const TEMP_EMAILS = [PENDING, PENDING_2, NO_TEAM];
+const TEMP_EMAILS = [PENDING, PENDING_2, PENDING_SET, PENDING_ADMIN, NO_TEAM];
 const PIN = '24681';
+const PIN_SET = '35792';
+const PIN_ADMIN = '46803';
 
 let base;
 const tokens = {};
@@ -62,8 +66,8 @@ async function main() {
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://127.0.0.1:${server.address().port}/api`;
 
-  const dppmUnit = await prisma.orgUnit.findFirst({ where: { direktoratCode: 'DPPM' }, select: { id: true } });
-  const originalPin = await prisma.unitJoinPin.findUnique({ where: { unitId: dppmUnit.id } });
+  // Semua PIN asli disimpan lalu dikembalikan di akhir.
+  const originalPins = await prisma.unitJoinPin.findMany();
   const timRiset = await prisma.orgUnit.findUnique({ where: { code: 'dppm-tim-riset' }, select: { id: true } });
   const timProdukDhk = await prisma.orgUnit.findUnique({ where: { code: 'dhk-tim-produk' }, select: { id: true } });
 
@@ -72,6 +76,8 @@ async function main() {
   await login('dppm', 'dppm@gmail.com', 'dppm12345678');
   const pending = await pendingUser('pending', PENDING);
   await pendingUser('pending2', PENDING_2);
+  const pendingSet = await pendingUser('pendingSet', PENDING_SET);
+  const pendingAdmin = await pendingUser('pendingAdmin', PENDING_ADMIN);
   const noTeam = await createTempUser(prisma, { email: NO_TEAM });
   await login('noTeam', NO_TEAM, noTeam.password);
 
@@ -92,7 +98,7 @@ async function main() {
     const options = await call('/onboarding/options', { as: 'pending' });
     assert.equal(options.status, 200);
     assert.equal(options.data.data.join_required, true);
-    assert.deepEqual(options.data.data.direktorats.map((d) => d.code).sort(), ['DBTPP', 'DHK', 'DPPM']);
+    assert.deepEqual(options.data.data.direktorats.map((d) => d.code), ['DPPM', 'DHK', 'DBTPP', 'SETDITJEN', 'ADMIN']);
   });
   await check('aturan lama tetap: akun tanpa tim yang dibuat admin (bukan pendingJoin) tetap melihat program', async () => {
     assert.equal((await call('/programs', { as: 'noTeam' })).status, 200);
@@ -163,7 +169,41 @@ async function main() {
     assert.equal(res.status, 409);
   });
 
-  // 4. Pembatas tebakan PIN
+  // 4. PIN Setditjen dan Admin
+  await check('PIN Setditjen: pilih tim Sekretariat, hak ubah semua program', async () => {
+    assert.equal((await call('/onboarding/pins/SETDITJEN', { method: 'PUT', as: 'admin', json: { pin: PIN_SET } })).status, 200);
+    const verify = await call('/onboarding/verify', { method: 'POST', as: 'pendingSet', json: { pin: PIN_SET } });
+    assert.equal(verify.status, 200);
+    assert.equal(verify.data.data.direktorat, 'SETDITJEN');
+    const team = verify.data.data.teams.find((t) => t.name === 'Sespim Sesditjen');
+    assert.ok(team, 'tim Sespim Sesditjen ada');
+    assert.ok(!verify.data.data.teams.some((t) => t.id === timRiset.id), 'tim direktorat tidak ikut');
+    assert.equal((await call('/onboarding/join', { method: 'POST', as: 'pendingSet', json: { pin: PIN_SET, unitId: team.id } })).status, 200);
+    const access = (await call('/me/access', { as: 'pendingSet' })).data.data;
+    assert.equal(access.main_unit.type, 'SEKRETARIAT');
+    assert.equal(access.program_scope.write, 'ALL');
+    assert.equal(access.user.is_system_admin, false);
+    assert.equal((await prisma.unitMembership.findFirst({ where: { userId: pendingSet.id } })).role, 'ANGGOTA');
+  });
+  await check('PIN Admin: menjadi Administrator tanpa tim; Pengaturan terbuka', async () => {
+    assert.equal((await call('/onboarding/pins/ADMIN', { method: 'PUT', as: 'admin', json: { pin: PIN_ADMIN } })).status, 200);
+    const verify = await call('/onboarding/verify', { method: 'POST', as: 'pendingAdmin', json: { pin: PIN_ADMIN } });
+    assert.equal(verify.status, 200);
+    assert.equal(verify.data.data.kind, 'ADMIN');
+    assert.deepEqual(verify.data.data.teams, []);
+    assert.equal((await call('/onboarding/join', { method: 'POST', as: 'pendingAdmin', json: { pin: PIN_ADMIN, name: 'Admin Baru' } })).status, 200);
+    const user = await prisma.user.findUnique({ where: { id: pendingAdmin.id } });
+    assert.equal(user.isSystemAdmin, true);
+    assert.equal(user.pendingJoin, false);
+    assert.equal(await prisma.unitMembership.count({ where: { userId: pendingAdmin.id } }), 0);
+    assert.equal((await call('/onboarding/pins', { as: 'pendingAdmin' })).status, 200);
+    assert.equal((await call('/me/access', { as: 'pendingAdmin' })).data.data.menu.pengaturan, true);
+  });
+  await check('PIN Admin tidak boleh sama dengan PIN direktorat (400)', async () => {
+    assert.equal((await call('/onboarding/pins/ADMIN', { method: 'PUT', as: 'admin', json: { pin: PIN } })).status, 400);
+  });
+
+  // 5. Pembatas tebakan PIN
   await check('5 PIN salah mengunci akun 15 menit (429), meskipun PIN berikutnya benar', async () => {
     onboarding.resetFailures();
     for (let i = 0; i < 5; i += 1) {
@@ -180,10 +220,11 @@ async function main() {
     assert.match(res.data.message, /belum diaktifkan/);
   });
 
-  // Kembalikan PIN DPPM seperti semula dan hapus data uji.
-  await prisma.unitJoinPin.deleteMany({ where: { unitId: dppmUnit.id } });
-  if (originalPin) await prisma.unitJoinPin.create({ data: originalPin });
+  // Kembalikan semua PIN seperti semula dan hapus data uji.
+  await prisma.unitJoinPin.deleteMany();
+  if (originalPins.length) await prisma.unitJoinPin.createMany({ data: originalPins });
   await prisma.activityLog.deleteMany({ where: { action: { startsWith: 'org.join_pin.' }, createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) } } });
+  await prisma.activityLog.deleteMany({ where: { actor: { email: { in: TEMP_EMAILS } } } });
   await deleteTempUsers(prisma, TEMP_EMAILS);
   server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
@@ -198,6 +239,7 @@ main()
   .catch(async (error) => {
     console.error(error);
     process.exitCode = 1;
+    await prisma.activityLog.deleteMany({ where: { actor: { email: { in: TEMP_EMAILS } } } }).catch(() => {});
     await deleteTempUsers(prisma, TEMP_EMAILS).catch(() => {});
   })
   .finally(() => prisma.$disconnect());
