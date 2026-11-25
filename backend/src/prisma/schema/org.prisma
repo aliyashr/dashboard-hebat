@@ -57,6 +57,7 @@ model OrgUnit {
   milestones       Milestone[]
   linkGroups       WorkLinkGroup[]
   links            WorkLink[]
+  joinPin          UnitJoinPin?
 
   @@index([parentId, sortOrder])
   @@map("org_units")
@@ -130,4 +131,16 @@ model AppSetting {
   updatedAt   DateTime @updatedAt
 
   @@map("app_settings")
+}
+
+/// PIN bergabung ke direktorat untuk akun Google baru (hanya unit DIREKTORAT). Tabel terpisah dari org_units
+/// agar hash tidak ikut terbaca ASRI (CTE org_units memakai SELECT *). Hanya hash bcrypt yang disimpan.
+model UnitJoinPin {
+  unitId      String   @id
+  pinHash     String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+  unit        OrgUnit  @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@map("unit_join_pins")
 }

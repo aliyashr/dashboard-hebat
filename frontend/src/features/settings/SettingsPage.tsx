@@ -7,10 +7,12 @@ import { OrgStructureTab } from './components/OrgStructureTab';
 import { AuditLogsTab } from './components/AuditLogsTab';
 import { AppSettingsTab } from './components/AppSettingsTab';
 import { AccessGuide } from './components/AccessGuide';
+import { JoinPinsTab } from './components/JoinPinsTab';
 
 const TABS = [
   { id: 'pengguna', label: 'Pengguna' },
   { id: 'struktur', label: 'Struktur & Keanggotaan' },
+  { id: 'pin', label: 'PIN Direktorat' },
   { id: 'audit', label: 'Audit log' },
   { id: 'aplikasi', label: 'Aplikasi' },
 ] as const;
@@ -53,6 +55,7 @@ export const SettingsPage: React.FC = () => {
         {active.id === 'struktur' && <AccessGuide />}
         {active.id === 'pengguna' && <UsersTab />}
         {active.id === 'struktur' && <OrgStructureTab />}
+        {active.id === 'pin' && <JoinPinsTab />}
         {active.id === 'audit' && <AuditLogsTab />}
         {active.id === 'aplikasi' && <AppSettingsTab />}
       </div>

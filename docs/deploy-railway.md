@@ -139,9 +139,12 @@ Setelah seed, segera **ganti password akun demo** (`admin@gmail.com` dan lainnya
 - [ ] Unggah berkas bukti di satu tahapan, **Redeploy** web, lalu pastikan berkasnya masih bisa diunduh (volume bekerja).
 - [ ] Buka ASRI di pojok kanan bawah dan ajukan satu pertanyaan.
 
-### Langkah 6 (opsional): Login dengan Google
+### Langkah 6 (opsional): Login dengan Google dan PIN direktorat
 
-Pengguna bisa masuk memakai akun Google, **asalkan emailnya sudah dibuat admin** di Pengaturan. Email Google yang belum terdaftar ditolak dengan pesan "Akun Google ini belum terdaftar". Login dengan password tetap tersedia.
+Siapa pun bisa masuk dengan akun Google:
+- **Email sudah terdaftar** (dibuat admin atau sudah pernah bergabung): langsung masuk.
+- **Email baru**: akun dibuat otomatis, lalu pengguna diarahkan ke halaman **Gabung ke direktorat**: pilih DPPM/DHK/DBTPP, masukkan **PIN direktorat**, lalu pilih tim (bergabung sebagai Anggota). PIN hanya diminta sekali. Sebelum bergabung, akun itu tidak bisa membuka data apa pun.
+- PIN diatur admin di **Pengaturan > PIN Direktorat** (5-12 digit). Selama PIN suatu direktorat belum diisi, direktorat itu tidak bisa dipilih. Setditjen tidak memakai PIN; tambahkan anggotanya lewat Pengaturan. Lima kali PIN salah mengunci akun selama 15 menit.
 
 1. Buka [Google Cloud Console](https://console.cloud.google.com), buat atau pilih project.
 2. **APIs & Services → OAuth consent screen**:
@@ -154,6 +157,7 @@ Pengguna bisa masuk memakai akun Google, **asalkan emailnya sudah dibuat admin**
    - **Authorized redirect URIs**: kosongkan (tombol memakai mode popup).
 4. Salin **Client ID** (`xxxx.apps.googleusercontent.com`) ke variabel `GOOGLE_CLIENT_ID` layanan **web**, lalu **Deploy**. Client Secret tidak dipakai.
 5. Buka halaman login; tombol **Masuk dengan Google** muncul di bawah formulir. Untuk lokal, isi `GOOGLE_CLIENT_ID` yang sama di `.env` lalu restart server.
+6. Login sebagai admin, buka **Pengaturan > PIN Direktorat**, isi PIN untuk DPPM, DHK, dan DBTPP, lalu bagikan PIN ke pegawai masing-masing direktorat.
 
 ## 4. Update aplikasi
 
@@ -175,7 +179,9 @@ Setiap `git push` ke branch yang dipilih otomatis memicu build dan deploy ulang 
 | ASRI menjawab error / tidak merespons | `AI_SERVICE_HOST` salah, layanan asri mati, atau endpoint LLM tidak terjangkau | Cek log asri (`railway logs --service asri`), pastikan `AI_SERVICE_HOST` = `${{asri.RAILWAY_PRIVATE_DOMAIN}}` dan `AI_SERVICE_PORT` = `8001`, dan `VLLM_BASE_URL` bisa diakses dari internet. |
 | Tombol Google tidak muncul | `GOOGLE_CLIENT_ID` kosong | Isi variabelnya, Redeploy web. |
 | Popup Google menampilkan `Error 400: origin_mismatch` / `The given origin is not allowed` | Domain belum ada di **Authorized JavaScript origins** | Tambahkan domain persis (dengan `https://`, tanpa garis miring akhir). Perubahan di Google bisa butuh beberapa menit. |
-| Login Google: "Akun Google ini belum terdaftar" | Email Google belum dibuat sebagai akun, atau akun nonaktif | Admin membuat akun dengan email yang sama di Pengaturan. |
+| Halaman Gabung: direktorat tidak bisa dipilih ("PIN belum diaktifkan admin") | PIN direktorat itu belum diisi | Admin mengisi PIN di Pengaturan > PIN Direktorat. |
+| Halaman Gabung: "Terlalu banyak PIN salah" | 5 PIN salah dalam 15 menit | Tunggu 15 menit atau minta PIN yang benar ke admin. |
+| Login Google: "Akun ini dinonaktifkan admin" | Akun dinonaktifkan di Pengaturan | Admin mengaktifkan kembali akun itu. |
 | Build asri gagal | Dependensi Python | Lihat log build; daftar paket ada di `ai_orchestrator/requirements.txt` ditambah `openai` dan `numpy` di `deploy/asri.Dockerfile`. |
 
 Melihat log dari terminal:

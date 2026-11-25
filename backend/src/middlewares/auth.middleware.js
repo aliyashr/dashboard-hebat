@@ -6,6 +6,25 @@ const { DIREKTORATS } = require('../config/direktorat');
 
 const OPERATOR_DIREKTORAT = new Set(DIREKTORATS);
 
+/** Endpoint yang tetap boleh dibuka akun Google yang belum memasukkan PIN direktorat. */
+const JOIN_ALLOWED_PREFIXES = ['/api/me/access', '/api/onboarding'];
+const JOIN_REQUIRED_MESSAGE = 'Akun belum bergabung ke direktorat. Masukkan PIN direktorat terlebih dahulu.';
+
+/**
+ * Akun pendingJoin tanpa keanggotaan diblokir (403 JOIN_REQUIRED) dari semua data kecuali JOIN_ALLOWED_PREFIXES.
+ * Bila admin sudah memasukkannya ke tim lewat Pengaturan, penanda dibersihkan dan akses normal berlaku.
+ */
+async function isJoinBlocked(req, userId, user) {
+  if (!user.pendingJoin || user.isSystemAdmin) return false;
+  const memberships = await prisma.unitMembership.count({ where: { userId } });
+  if (memberships > 0) {
+    await prisma.user.update({ where: { id: userId }, data: { pendingJoin: false } });
+    return false;
+  }
+  const path = (req.originalUrl || '').split('?')[0];
+  return !JOIN_ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
+
 // Pesan 403 lama dipertahankan persis (dipakai juga oleh route yang sudah memakai permission).
 const MESSAGES = {
   updaterOnly: 'Akses ditolak! Hanya Admin Updater yang diizinkan.',
@@ -36,8 +55,8 @@ const verifyToken = (req, res, next) => {
     }
     prisma.user.findUnique({
       where: { id: decoded.userId },
-      select: { role: true, operatorDirektorat: true, isActive: true },
-    }).then((user) => {
+      select: { role: true, operatorDirektorat: true, isActive: true, isSystemAdmin: true, pendingJoin: true },
+    }).then(async (user) => {
       if (!user?.isActive || (user.role ?? null) !== (decoded.role ?? null)) {
         return res.status(401).json({ message: 'Akun tidak aktif atau hak akses berubah. Silakan login kembali.' });
       }
@@ -46,6 +65,9 @@ const verifyToken = (req, res, next) => {
       }
       if (user.role === 'OPERATOR' && decoded.operatorDirektorat !== user.operatorDirektorat) {
         return res.status(401).json({ message: 'Cakupan akun berubah. Silakan login kembali.' });
+      }
+      if (await isJoinBlocked(req, decoded.userId, user)) {
+        return res.status(403).json({ message: JOIN_REQUIRED_MESSAGE, code: 'JOIN_REQUIRED' });
       }
       req.user = {
         id: decoded.userId,

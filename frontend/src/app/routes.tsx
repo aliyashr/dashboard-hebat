@@ -13,6 +13,7 @@ import { MonitoringPage } from '../features/monitoring/MonitoringPage';
 import { KnowledgePage } from '../features/knowledge/KnowledgePage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { ProfilePage } from '../features/profile/ProfilePage';
+import { JoinDirektoratPage } from '../features/onboarding/JoinDirektoratPage';
 import type { MyAccess } from '../types/access';
 import { useAccess } from '../hooks/useAccess';
 
@@ -46,6 +47,7 @@ const LegacyProgramDetailRedirect: React.FC = () => {
 export const AppRoutes: React.FC = () => (
   <Routes>
     <Route path="/login" element={<LoginPage />} />
+    <Route path="/gabung" element={<JoinDirektoratPage />} />
 
     {/* Semua pengguna login */}
     <Route element={<RequireAccess />}>

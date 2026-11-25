@@ -82,6 +82,8 @@ export interface MyAccess {
   main_unit: MainUnit | null;
   program_scope: ProgramScopes;
   can_view_knowledge: boolean;
+  /** Akun Google baru yang belum memasukkan PIN direktorat (hanya boleh membuka /gabung). */
+  join_required?: boolean;
   memberships: AccessMembership[];
   menu: MenuAccess;
 }

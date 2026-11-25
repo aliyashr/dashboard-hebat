@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../../config/prisma');
@@ -48,7 +49,7 @@ async function findUserByEmail(normalizedEmail) {
 }
 
 /** Menerbitkan JWT aplikasi yang sama untuk login password maupun Google. */
-function issueSession(user) {
+function issueSession(user, { joinRequired = false } = {}) {
   if (user.role === 'OPERATOR' && !OPERATOR_DIREKTORAT.includes(user.operatorDirektorat)) {
     const error = new Error('Akun operator belum memiliki direktorat yang valid.');
     error.statusCode = 403;
@@ -68,6 +69,7 @@ function issueSession(user) {
       role: user.role,
       name: user.name,
       operatorDirektorat: user.operatorDirektorat || null,
+      ...(joinRequired ? { joinRequired: true } : {}),
     },
   };
 }
@@ -88,22 +90,42 @@ async function login({ email, password }) {
   return issueSession(user);
 }
 
-class GoogleAccountNotRegisteredError extends Error {
+class GoogleAccountInactiveError extends Error {
   constructor() {
-    super('Akun Google ini belum terdaftar atau tidak aktif. Hubungi admin untuk didaftarkan.');
+    super('Akun ini dinonaktifkan admin. Hubungi admin untuk mengaktifkan kembali.');
     this.statusCode = 403;
   }
 }
 
-/**
- * Login lewat Google: hanya akun yang sudah dibuat admin (email sama) yang boleh masuk,
- * karena hak akses ditentukan keanggotaan tim. Tidak ada pendaftaran otomatis.
- */
-async function loginWithGoogle({ credential }, options = {}) {
-  const { email } = await verifyGoogleCredential(credential, options);
-  const user = await findUserByEmail(email);
-  if (!user || !user.isActive) throw new GoogleAccountNotRegisteredError();
-  return issueSession(user);
+/** Akun Google baru: password acak yang tidak diketahui siapa pun (masuk hanya lewat Google). */
+async function createPendingGoogleUser(email, name) {
+  const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+  try {
+    return await prisma.user.create({
+      data: { email, name: (name || email.split('@')[0]).slice(0, 120), passwordHash, role: null, pendingJoin: true },
+    });
+  } catch (err) {
+    // Dua login bersamaan untuk email yang sama: pakai akun yang sudah terbentuk.
+    if (err && err.code === 'P2002') return findUserByEmail(email);
+    throw err;
+  }
 }
 
-module.exports = { login, loginWithGoogle, InvalidCredentialsError, GoogleAccountNotRegisteredError };
+/**
+ * Login lewat Google. Email yang belum terdaftar dibuatkan akun baru dengan status menunggu PIN
+ * (pendingJoin): akun itu hanya bisa membuka halaman Gabung sampai memasukkan PIN direktorat dan memilih tim.
+ */
+async function loginWithGoogle({ credential }, options = {}) {
+  const { email, name } = await verifyGoogleCredential(credential, options);
+  let user = await findUserByEmail(email);
+  if (user && !user.isActive) throw new GoogleAccountInactiveError();
+  if (!user) user = await createPendingGoogleUser(email, name);
+
+  let joinRequired = false;
+  if (user.pendingJoin && !user.isSystemAdmin) {
+    joinRequired = (await prisma.unitMembership.count({ where: { userId: user.id } })) === 0;
+  }
+  return issueSession(user, { joinRequired });
+}
+
+module.exports = { login, loginWithGoogle, InvalidCredentialsError, GoogleAccountInactiveError };

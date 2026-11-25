@@ -33,6 +33,7 @@ npm run test:access         # matriks akses model baru per jenis akun (DB nyata,
 npm run test:regression     # skenario MUTASI aturan bisnis program vs acuan Git 7cd9ba7 (wajib SAMA)
 npm run test:leak           # audit kebocoran semua endpoint baru/berubah dengan akun tidak berhak
 npm run test:milestone      # engine milestone: pembentukan otomatis, progres, sinkron tahap, assign, akses (DB nyata)
+npm run test:onboarding     # login Google + PIN direktorat: blokir akun menunggu PIN, gabung tim, batas tebakan (DB nyata)
 npm run test:ai             # pengaman Text-to-SQL ASRI (python, tanpa DB)
 npm run test:asri           # batas akses ASRI ujung ke ujung per akun demo (DB nyata + python, tanpa LLM)
 npm run test:browser        # Chrome/Edge headless lokal; sesudah build, BROWSER_PATH opsional
@@ -52,6 +53,7 @@ Akun demo (seed): admin `admin@gmail.com/admin12345678`; Setditjen `setditjen@gm
 - Backend: `backend/src/middlewares/access.middleware.js` (`loadAccess`, `requirePermission`, `requireUnitAccess`, `requireSystemAdmin`, `toServiceActor`). Akses to-do dan milestone dicek di service (to-do program bisa tanpa tim).
 - Tidak terlihat = **404**; terlihat tetapi tidak boleh diubah = **403** (mis. pengguna DPPM mengubah program DHK).
 - **Jangan** memeriksa `req.user.role` di kode baru. Role lama hanya untuk JWT.
+- **Login Google + PIN** (`modules/onboarding/**`): email Google yang belum terdaftar dibuatkan akun `pendingJoin`. Selama belum punya tim, `verifyToken` menolak semua endpoint (403 `JOIN_REQUIRED`) kecuali `/api/me/access` dan `/api/onboarding`. Pengguna memilih direktorat (DPPM/DHK/DBTPP), memasukkan PIN yang diatur admin (Pengaturan > PIN Direktorat, hash bcrypt di `unit_join_pins`, sengaja di luar `org_units` agar tidak terbaca ASRI), lalu memilih tim sebagai ANGGOTA. Hanya sekali. Akun tanpa tim yang dibuat admin tetap mengikuti aturan lama (melihat program).
 - Frontend: `useAccess()` untuk menyembunyikan menu/tombol; pengecekan sebenarnya selalu di backend.
 
 ### Milestone dan to-do (engine: `backend/src/modules/milestone/`)
@@ -91,7 +93,7 @@ Perubahan hanya lewat koordinasi pemilik Tahap 0 (bagian 6).
 
 ### Larangan migration
 
-**Migration hanya lewat koordinasi Tahap 0.** Redesign milestone menambah `20261120090000_milestone_redesign` (jenis milestone, to-do wajib milestone, backfill), `20261120100000_work_task_milestone_cascade`, dan `20261120110000_drop_program_plan`. Migration ditulis manual (bukan `migrate diff` mentah) agar tidak menyentuh `regulation_embeddings` dan index `user_permissions`. Jangan pernah menjalankan `prisma migrate dev`, `prisma db push`, atau `migrate reset`: DB berisi tabel `regulation_embeddings` (milik Python) di luar schema Prisma, dan perintah itu akan menghapus atau me-reset data.
+**Migration hanya lewat koordinasi Tahap 0.** Redesign milestone menambah `20261120090000_milestone_redesign` (jenis milestone, to-do wajib milestone, backfill), `20261120100000_work_task_milestone_cascade`, dan `20261120110000_drop_program_plan`; login Google menambah `20261125090000_google_join_pin`. Migration ditulis manual (bukan `migrate diff` mentah) agar tidak menyentuh `regulation_embeddings` dan index `user_permissions`. Jangan pernah menjalankan `prisma migrate dev`, `prisma db push`, atau `migrate reset`: DB berisi tabel `regulation_embeddings` (milik Python) di luar schema Prisma, dan perintah itu akan menghapus atau me-reset data.
 
 ## 6. Permintaan lintas jalur
 

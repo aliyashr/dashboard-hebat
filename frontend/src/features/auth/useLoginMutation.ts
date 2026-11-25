@@ -9,8 +9,8 @@ function useCompleteLogin() {
   const navigate = useNavigate();
   return (data: LoginResponse) => {
     login(data.token, data.user);
-    // Arahkan ke dashboard ringkasan program
-    navigate('/');
+    // Akun Google baru: gabung ke direktorat dengan PIN dulu; lainnya ke Beranda.
+    navigate(data.user.joinRequired ? '/gabung' : '/');
   };
 }
 

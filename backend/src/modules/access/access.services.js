@@ -145,6 +145,8 @@ function buildAccessContext({ user, memberships = [], units = [] }) {
   const mainUnit = !isSystemAdmin && mainIds.length === 1 ? unitById.get(mainIds[0]) : null;
   const usableMemberships = isSystemAdmin || mainUnit ? activeMemberships : [];
   const isSecretariat = mainUnit?.type === 'SEKRETARIAT';
+  /** Akun Google baru yang belum memasukkan PIN direktorat: diblokir dari data sampai bergabung. */
+  const joinRequired = Boolean(user.pendingJoin) && !isSystemAdmin && activeMemberships.length === 0;
 
   // 3. Cakupan program
   const programViewScope = ALL;
@@ -180,6 +182,7 @@ function buildAccessContext({ user, memberships = [], units = [] }) {
     userId: user.id,
     user: { id: user.id, name: user.name, email: user.email },
     isSystemAdmin,
+    joinRequired,
     legacyRole: user.role || null,
     legacyOperatorDirektorat: user.operatorDirektorat || null,
     mainUnit: mainUnit
@@ -221,6 +224,7 @@ async function getAccessContext(userId) {
         operatorDirektorat: true,
         isActive: true,
         isSystemAdmin: true,
+        pendingJoin: true,
       },
     }),
     prisma.unitMembership.findMany({
@@ -270,6 +274,7 @@ function toAccessResponse(ctx) {
       pencairan_update: scopeOut(ctx.perm.PENCAIRAN_UPDATE),
     },
     can_view_knowledge: ctx.perm.KNOWLEDGE_VIEW,
+    join_required: Boolean(ctx.joinRequired),
     memberships: ctx.memberships.map((m) => ({
       unit_id: m.unitId,
       unit_name: m.unitName,

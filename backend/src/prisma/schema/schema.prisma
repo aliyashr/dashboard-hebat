@@ -26,6 +26,8 @@ model User {
   isActive                  Boolean                 @default(true)
   /// Admin sistem (menu Pengaturan). Diberikan ke akun "Administrator".
   isSystemAdmin             Boolean                 @default(false)
+  /// true = akun dibuat sendiri lewat Google dan belum bergabung ke direktorat dengan PIN (diblokir dari data).
+  pendingJoin               Boolean                 @default(false)
   createdAt                 DateTime                @default(now())
   updatedAt                 DateTime                @updatedAt
   dataImports               DataImport[]            @relation("UploadedBy")

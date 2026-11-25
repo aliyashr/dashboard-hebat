@@ -2,7 +2,8 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 
 jest.mock('../backend/src/config/prisma', () => ({
-  user: { findUnique: jest.fn() },
+  user: { findUnique: jest.fn(), create: jest.fn() },
+  unitMembership: { count: jest.fn() },
 }));
 
 const prisma = require('../backend/src/config/prisma');
@@ -39,6 +40,8 @@ beforeAll(() => {
 beforeEach(() => {
   resetGoogleKeyCache();
   prisma.user.findUnique.mockReset();
+  prisma.user.create.mockReset();
+  prisma.unitMembership.count.mockReset();
 });
 
 describe('verifyGoogleCredential', () => {
@@ -87,12 +90,28 @@ describe('authService.loginWithGoogle', () => {
     expect(result.user.email).toBe('admin@gmail.com');
   });
 
-  test.each([
-    ['tidak terdaftar', null],
-    ['nonaktif', { id: 'u2', email: 'admin@gmail.com', role: null, isActive: false }],
-  ])('akun %s ditolak 403', async (_label, user) => {
-    prisma.user.findUnique.mockResolvedValue(user);
+  test('email belum terdaftar dibuatkan akun menunggu PIN (joinRequired)', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.create.mockImplementation(async ({ data }) => ({ id: 'baru', isActive: true, isSystemAdmin: false, ...data }));
+    prisma.unitMembership.count.mockResolvedValue(0);
+    const result = await authService.loginWithGoogle({ credential: signToken({ name: 'Pengguna Baru' }) }, { clientId: CLIENT_ID, fetchImpl: fakeFetch() });
+    const { data } = prisma.user.create.mock.calls[0][0];
+    expect(data).toMatchObject({ email: 'admin@gmail.com', name: 'Pengguna Baru', role: null, pendingJoin: true });
+    expect(data.passwordHash).toMatch(/^\$2[aby]\$/);
+    expect(result.user.joinRequired).toBe(true);
+  });
+
+  test('akun menunggu PIN yang sudah dimasukkan admin ke tim tidak lagi joinRequired', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'u3', email: 'admin@gmail.com', role: null, isActive: true, pendingJoin: true });
+    prisma.unitMembership.count.mockResolvedValue(1);
+    const result = await authService.loginWithGoogle({ credential: signToken() }, { clientId: CLIENT_ID, fetchImpl: fakeFetch() });
+    expect(result.user.joinRequired).toBeUndefined();
+  });
+
+  test('akun nonaktif ditolak 403', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'u2', email: 'admin@gmail.com', role: null, isActive: false });
     await expect(authService.loginWithGoogle({ credential: signToken() }, { clientId: CLIENT_ID, fetchImpl: fakeFetch() }))
       .rejects.toMatchObject({ statusCode: 403 });
+    expect(prisma.user.create).not.toHaveBeenCalled();
   });
 });

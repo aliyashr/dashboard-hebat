@@ -8,6 +8,8 @@ export interface User {
   role: UserRole | null;
   operatorDirektorat?: OperatorDirektorat | null;
   name?: string;
+  /** Login Google: akun baru yang harus memasukkan PIN direktorat dulu. */
+  joinRequired?: boolean;
 }
 
 export interface LoginResponse {

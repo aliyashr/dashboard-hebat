@@ -3,11 +3,13 @@ import { AppRoutes } from './app/routes';
 import { useAuth } from './context/AuthContext';
 import { FloatingCopilot } from './components/copilot/FloatingCopilot';
 import { useAppInfo } from './hooks/queries/org';
+import { useAccess } from './hooks/useAccess';
 
 /** Akar aplikasi: seluruh route ada di app/routes.tsx; ASRI floating di semua halaman setelah login. */
 export const App: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const { data: appInfo } = useAppInfo();
+  const { access } = useAccess();
 
   // Judul tab browser mengikuti Pengaturan > Aplikasi > Nama aplikasi.
   useEffect(() => {
@@ -17,7 +19,7 @@ export const App: React.FC = () => {
   return (
     <>
       <AppRoutes />
-      {isAuthenticated && <FloatingCopilot />}
+      {isAuthenticated && !access?.join_required && <FloatingCopilot />}
     </>
   );
 };

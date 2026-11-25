@@ -59,6 +59,7 @@ app.use('/api/org', require('./backend/src/modules/org/org.route')); // Jalur C
 app.use('/api/app-info', require('./backend/src/modules/org/app-info.route')); // publik: identitas aplikasi (Pengaturan > Aplikasi)
 app.use('/api/home', require('./backend/src/modules/home/home.route')); // Jalur E
 app.use('/api/monitoring', require('./backend/src/modules/monitoring/monitoring.route')); // Jalur F
+app.use('/api/onboarding', require('./backend/src/modules/onboarding/onboarding.route')); // login Google + PIN direktorat
 app.use('/api', (req, res) => res.status(404).json({ message: 'Endpoint tidak ditemukan' }));
 
 // --- Berkas unggahan ----------------------------------------------------------

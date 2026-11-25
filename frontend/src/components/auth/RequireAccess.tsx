@@ -28,6 +28,8 @@ export const RequireAccess: React.FC<RequireAccessProps> = ({ menu, allow, child
 
   if (authLoading) return <FullPageSpinner />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
+  // Akun Google baru yang belum memasukkan PIN direktorat hanya boleh membuka /gabung.
+  if (access?.join_required) return <Navigate to="/gabung" replace />;
   if (!menu && !allow) return children ? <>{children}</> : <Outlet />;
   if (isLoading) return <FullPageSpinner />;
   if (isError || !access) return <Navigate to="/" replace />;
