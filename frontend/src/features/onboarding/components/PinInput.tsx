@@ -94,7 +94,7 @@ export const PinInput: React.FC<PinInputProps> = ({ value, onChange, length = 5,
           onKeyDown={(e) => handleKeyDown(index, e)}
           onPaste={handlePaste}
           onFocus={(e) => e.target.select()}
-          className="h-14 w-full min-w-0 rounded-2xl border border-slate-300 bg-white text-center text-xl font-semibold text-[#0b2447] transition focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 disabled:opacity-60"
+          className="aspect-square h-auto w-full min-w-0 max-w-[64px] rounded-2xl border border-slate-300 bg-white text-center text-xl font-semibold text-[#0b2447] transition focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 disabled:opacity-60"
         />
       ))}
     </div>

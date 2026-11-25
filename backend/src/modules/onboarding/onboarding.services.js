@@ -2,8 +2,8 @@
 // Bergabung ke direktorat dengan PIN untuk akun Google baru (docs/risbang-workspace/selesai/login-google-pin.md).
 // - Akun Google yang belum terdaftar dibuat dengan pendingJoin = true (auth.service.js) dan diblokir dari data
 //   oleh verifyToken sampai bergabung.
-// - Pengguna memilih direktorat (DPPM/DHK/DBTPP), memasukkan PIN, lalu memilih satu tim di direktorat itu dan
-//   menjadi ANGGOTA. Hak ubah program dan ruang kerja mengikuti model akses biasa (buildAccessContext).
+// - Pengguna memasukkan PIN; direktorat (DPPM/DHK/DBTPP) dikenali dari PIN (PIN unik per direktorat), lalu
+//   memilih satu tim di direktorat itu dan menjadi ANGGOTA. Hak ubah program dan ruang kerja mengikuti model akses biasa (buildAccessContext).
 // - PIN hanya disimpan sebagai hash bcrypt di unit_join_pins; diatur admin.
 const bcrypt = require('bcryptjs');
 const prisma = require('../../config/prisma');
@@ -121,16 +121,48 @@ async function assertJoinRequired(userId) {
   return user;
 }
 
+/** Unit direktorat aktif yang PIN-nya sama dengan `pin`, atau null. */
+async function findUnitByPin(pin, { exceptUnitId } = {}) {
+  const units = await prisma.orgUnit.findMany({
+    where: { isActive: true, type: 'DIREKTORAT', direktoratCode: { in: DIREKTORATS }, joinPin: { isNot: null }, ...(exceptUnitId ? { id: { not: exceptUnitId } } : {}) },
+    select: { id: true, name: true, direktoratCode: true, joinPin: { select: { pinHash: true } } },
+  });
+  for (const unit of units) {
+    if (await bcrypt.compare(pin, unit.joinPin.pinHash)) return unit;
+  }
+  return null;
+}
+
+/**
+ * Cocokkan PIN. Tanpa `code`, direktorat dikenali dari PIN (alur halaman Gabung); dengan `code`, PIN harus milik
+ * direktorat itu. PIN salah dicatat pembatas percobaan.
+ */
 async function checkPin(actor, code, pin) {
   assertNotLocked(actor);
-  const unit = await findDirektoratUnit(code);
-  if (!unit.joinPin) throw httpError(403, 'PIN direktorat ini belum diaktifkan admin. Hubungi admin.');
-  const ok = typeof pin === 'string' && PIN_PATTERN.test(pin) && (await bcrypt.compare(pin, unit.joinPin.pinHash));
-  if (!ok) {
+  const valid = typeof pin === 'string' && PIN_PATTERN.test(pin);
+  let unit = null;
+  if (code) {
+    unit = await findDirektoratUnit(code);
+    if (!unit.joinPin) throw httpError(403, 'PIN direktorat ini belum diaktifkan admin. Hubungi admin.');
+    if (!(valid && (await bcrypt.compare(pin, unit.joinPin.pinHash)))) unit = null;
+  } else if (valid) {
+    unit = await findUnitByPin(pin);
+  }
+  if (!unit) {
     recordFailure(actor);
     throw httpError(403, 'PIN salah.');
   }
   return unit;
+}
+
+const optionalDirektorat = (value) => (value === undefined || value === null || value === '' ? null : normalizeDirektorat(value));
+
+/** Nama tampilan opsional saat bergabung (2-120 karakter). */
+function normalizeName(value) {
+  if (value === undefined || value === null) return null;
+  const name = String(value).trim().replace(/\s+/g, ' ');
+  if (name.length < 2 || name.length > 120) throw httpError(400, 'Nama harus 2 sampai 120 karakter.');
+  return name;
 }
 
 // ---------------------------------------------------------------------------
@@ -150,28 +182,28 @@ async function getOptions(userId) {
   };
 }
 
-/** POST /api/onboarding/verify { direktorat, pin } -> daftar tim */
+/** POST /api/onboarding/verify { pin, direktorat? } -> direktorat pemilik PIN + daftar tim */
 async function verifyPin(actor, body = {}) {
   await assertJoinRequired(actor.userId);
-  const code = normalizeDirektorat(body.direktorat);
-  const unit = await checkPin(actor, code, body.pin);
+  const unit = await checkPin(actor, optionalDirektorat(body.direktorat), body.pin);
   const teams = await getTeamsUnder(unit.id);
-  return { direktorat: code, direktorat_name: unit.name, teams };
+  return { direktorat: unit.direktoratCode, direktorat_name: unit.name, teams };
 }
 
-/** POST /api/onboarding/join { direktorat, pin, unitId } */
+/** POST /api/onboarding/join { pin, unitId, name?, direktorat? } */
 async function join(actor, body = {}) {
   const { userId } = actor;
   const user = await assertJoinRequired(userId);
-  const code = normalizeDirektorat(body.direktorat);
-  const unit = await checkPin(actor, code, body.pin);
+  const name = normalizeName(body.name);
+  const unit = await checkPin(actor, optionalDirektorat(body.direktorat), body.pin);
+  const code = unit.direktoratCode;
   const teams = await getTeamsUnder(unit.id);
   const team = teams.find((t) => t.id === String(body.unitId || ''));
   if (!team) throw httpError(400, 'Pilih tim di direktorat ini.');
 
   await prisma.$transaction([
     prisma.unitMembership.create({ data: { userId, unitId: team.id, role: 'ANGGOTA' } }),
-    prisma.user.update({ where: { id: userId }, data: { pendingJoin: false } }),
+    prisma.user.update({ where: { id: userId }, data: { pendingJoin: false, ...(name ? { name } : {}) } }),
   ]);
   failures.delete(`u:${userId}`);
   await logActivity({
@@ -181,7 +213,7 @@ async function join(actor, body = {}) {
     entityId: team.id,
     unitId: team.id,
     summary: `bergabung ke ${team.name} (${code}) dengan PIN direktorat`,
-    metadata: { via: 'google_pin', userName: user.name },
+    metadata: { via: 'google_pin', userName: name || user.name },
   });
   return { unit_id: team.id, unit_name: team.name, direktorat: code };
 }
@@ -213,6 +245,8 @@ async function setPin(adminId, direktorat, body = {}) {
   }
   const pin = String(raw).trim();
   if (!PIN_PATTERN.test(pin)) throw httpError(400, 'PIN harus tepat 5 digit angka.');
+  // Direktorat dikenali dari PIN, jadi PIN tidak boleh sama dengan PIN direktorat lain.
+  if (await findUnitByPin(pin, { exceptUnitId: unit.id })) throw httpError(400, 'PIN ini sudah dipakai direktorat lain. Gunakan PIN berbeda.');
   const pinHash = await bcrypt.hash(pin, 10);
   await prisma.unitJoinPin.upsert({
     where: { unitId: unit.id },

@@ -1,18 +1,24 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, KeyRound, LogOut, Users } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Alert } from '../../components/ui/Alert';
-import { Button } from '../../components/ui/Button';
-import { PinInput } from './components/PinInput';
 import { getErrorMessage } from '../../lib/api';
 import { useJoinDirektorat, useJoinOptions, useVerifyJoinPin } from '../../hooks/queries/onboarding';
-import type { Direktorat } from '../../types/access';
 import type { VerifyPinResult } from '../../types/onboarding';
+import { PinInput } from './components/PinInput';
+
+const PIN_LENGTH = 5;
+
+const primaryButton =
+  'flex h-14 w-full items-center justify-center rounded-2xl text-base font-semibold text-white transition ' +
+  'bg-[#0b2447] hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 ' +
+  'disabled:cursor-not-allowed disabled:bg-[#8a96ab] disabled:hover:bg-[#8a96ab]';
+const textLink = 'text-base font-semibold text-[#0b2447] underline underline-offset-4 hover:text-brand-700';
 
 /**
- * Akun Google baru: pilih direktorat, masukkan PIN dari admin, lalu pilih tim (bergabung sebagai Anggota).
- * Hanya diminta sekali; setelah bergabung, login berikutnya langsung masuk.
+ * Akun Google baru: isi nama dan PIN direktorat (direktorat dikenali dari PIN), lalu pilih tim (bergabung sebagai
+ * Anggota). Hanya diminta sekali; setelah bergabung, login berikutnya langsung masuk.
  */
 export const JoinDirektoratPage: React.FC = () => {
   const { isAuthenticated, isLoading: authLoading, user, logout } = useAuth();
@@ -21,38 +27,39 @@ export const JoinDirektoratPage: React.FC = () => {
   const verifyMutation = useVerifyJoinPin();
   const joinMutation = useJoinDirektorat();
 
-  const [direktorat, setDirektorat] = useState<Direktorat | null>(null);
+  const [name, setName] = useState(user?.name ?? '');
   const [pin, setPin] = useState('');
   const [verified, setVerified] = useState<VerifyPinResult | null>(null);
   const [teamId, setTeamId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (user?.name) setName((current) => current || user.name || '');
+  }, [user?.name]);
+
   if (!authLoading && !isAuthenticated) return <Navigate to="/login" replace />;
   if (options.data && !options.data.join_required) return <Navigate to="/" replace />;
+
+  const cleanName = name.trim().replace(/\s+/g, ' ');
+  const canVerify = cleanName.length >= 2 && pin.length === PIN_LENGTH && !verifyMutation.isPending;
 
   const handleVerify = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    if (!direktorat) return setFormError('Pilih direktorat Anda.');
-    if (!/^\d{5}$/.test(pin)) return setFormError('Isi kelima digit PIN.');
-    verifyMutation.mutate(
-      { direktorat, pin },
-      {
-        onSuccess: (result) => {
-          setVerified(result);
-          setTeamId(result.teams.length === 1 ? result.teams[0].id : null);
-        },
+    if (cleanName.length < 2) return setFormError('Isi nama Anda.');
+    if (pin.length !== PIN_LENGTH) return setFormError(`Isi ${PIN_LENGTH} digit PIN.`);
+    verifyMutation.mutate(pin, {
+      onSuccess: (result) => {
+        setVerified(result);
+        setTeamId(result.teams.length === 1 ? result.teams[0].id : null);
       },
-    );
+    });
   };
 
   const handleJoin = () => {
     setFormError(null);
     if (!verified || !teamId) return setFormError('Pilih tim Anda.');
-    joinMutation.mutate(
-      { direktorat: verified.direktorat, pin, unitId: teamId },
-      { onSuccess: () => navigate('/', { replace: true }) },
-    );
+    joinMutation.mutate({ pin, unitId: teamId, name: cleanName }, { onSuccess: () => navigate('/', { replace: true }) });
   };
 
   const backToPin = () => {
@@ -69,140 +76,147 @@ export const JoinDirektoratPage: React.FC = () => {
     (options.isError ? getErrorMessage(options.error) : null);
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="panel panel-accent w-full max-w-lg rounded-[28px] p-6 sm:p-8">
-        <div className="mb-6 flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm text-slate-500">Masuk sebagai {user?.name || user?.email}</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0b2447]">
-              {verified ? 'Pilih tim Anda' : 'Gabung ke direktorat'}
+    <div className="relative min-h-screen overflow-hidden bg-[#fbfcfe]">
+      {/* Bidang dekoratif biru muda di sisi kanan */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] bg-[#eef3fb] lg:block"
+        style={{ clipPath: 'polygon(30% 14%, 100% 10%, 100% 100%, 46% 100%)' }}
+      />
+
+      <div className="relative mx-auto flex min-h-screen max-w-[1440px] flex-col px-4 py-6 sm:px-10 lg:px-16 xl:px-24">
+        <header className="flex items-center gap-4 sm:gap-6">
+          <img src="/logos/logo-kemdiktisaintek.png" alt="Kemdiktisaintek" className="h-8 w-auto object-contain sm:h-10" />
+          <span aria-hidden className="h-9 w-px bg-slate-200" />
+          <img src="/logos/logo-risbang.webp" alt="Ditjen Risbang" className="h-8 w-auto object-contain sm:h-10" />
+        </header>
+
+        <main className="grid flex-1 items-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_456px] lg:gap-16">
+          <section>
+            <p className="text-lg font-semibold text-[#0b2447]">Ditjen Risbang</p>
+            <h1 className="mt-4 text-5xl font-bold leading-[0.95] tracking-tight sm:text-7xl xl:text-[88px]">
+              <span className="block text-[#0b2447]">Workspace</span>
+              <span className="block text-brand-600">Risbang</span>
             </h1>
-            <p className="mt-2 text-sm text-slate-600">
-              {verified
-                ? `PIN ${verified.direktorat} benar. Pilih tim tempat Anda bekerja. Anda bergabung sebagai Anggota.`
-                : 'Akun Google Anda belum tergabung. Pilih direktorat lalu masukkan PIN dari admin. PIN hanya diminta sekali.'}
+            <p className="mt-8 max-w-2xl text-lg leading-relaxed text-slate-600 sm:text-xl">
+              Seluruh program, progres, dan koordinasi tim Ditjen Risbang terintegrasi dalam satu platform.
             </p>
-          </div>
-          <button
-            type="button"
-            onClick={logout}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
-          >
-            <LogOut className="h-4 w-4" aria-hidden />
-            Keluar
-          </button>
-        </div>
+          </section>
 
-        {errorMessage && (
-          <div className="mb-5">
-            <Alert variant="error" title="Belum berhasil">
-              {errorMessage}
-            </Alert>
-          </div>
-        )}
+          <section className="rounded-[28px] bg-[#f3f6fb] p-6 shadow-[0_24px_60px_-32px_rgba(11,36,71,0.35)] sm:p-10">
+            {!verified ? (
+              <>
+                <h2 className="text-3xl font-bold tracking-tight text-[#0b2447] sm:text-4xl">Bergabung</h2>
+                <p className="mt-4 text-base leading-relaxed text-slate-600">
+                  Masuk sebagai <strong className="break-all font-semibold text-[#0b2447]">{user?.email}</strong>. Masukkan PIN
+                  direktorat Anda. PIN menentukan direktorat asal dan hanya diminta sekali untuk mendaftar.
+                </p>
 
-        {!verified ? (
-          <form onSubmit={handleVerify} className="space-y-5">
-            <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-slate-700">Direktorat</legend>
-              {options.isLoading && <p className="text-sm text-slate-500">Memuat daftar direktorat...</p>}
-              <div className="grid gap-2">
-                {(options.data?.direktorats ?? []).map((d) => {
-                  const selected = direktorat === d.code;
-                  return (
-                    <label
-                      key={d.code}
-                      className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 transition ${
-                        selected ? 'border-brand-600 bg-brand-50/60' : 'border-slate-200 hover:border-slate-300'
-                      } ${d.pin_active ? '' : 'cursor-not-allowed opacity-60'}`}
-                    >
-                      <input
-                        type="radio"
-                        name="direktorat"
-                        value={d.code}
-                        checked={selected}
-                        disabled={!d.pin_active || verifyMutation.isPending}
-                        onChange={() => setDirektorat(d.code)}
-                        className="h-4 w-4 accent-brand-600"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold text-slate-900">{d.code}</span>
-                        <span className="block text-sm text-slate-600">{d.name}</span>
-                        {!d.pin_active && <span className="block text-xs text-slate-500">PIN belum diaktifkan admin</span>}
-                      </span>
+                {errorMessage && (
+                  <div className="mt-6">
+                    <Alert variant="error" title="Belum berhasil">
+                      {errorMessage}
+                    </Alert>
+                  </div>
+                )}
+
+                <form onSubmit={handleVerify} className="mt-8 space-y-7">
+                  <div>
+                    <label htmlFor="join-name" className="mb-3 block text-base font-semibold text-[#0b2447]">
+                      Nama
                     </label>
-                  );
-                })}
-              </div>
-            </fieldset>
+                    <input
+                      id="join-name"
+                      type="text"
+                      autoComplete="name"
+                      value={name}
+                      maxLength={120}
+                      onChange={(e) => setName(e.target.value)}
+                      disabled={verifyMutation.isPending}
+                      className="h-14 w-full rounded-2xl border border-slate-300 bg-white px-5 text-base text-[#0b2447] transition focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 disabled:opacity-60"
+                    />
+                  </div>
 
-            <div>
-              <label htmlFor="join-pin" className="mb-2 block text-sm font-semibold text-slate-700">
-                PIN
-              </label>
-              <PinInput id="join-pin" value={pin} onChange={setPin} length={5} disabled={verifyMutation.isPending} />
-            </div>
+                  <div>
+                    <label htmlFor="join-pin" className="mb-3 block text-base font-semibold text-[#0b2447]">
+                      PIN
+                    </label>
+                    <PinInput id="join-pin" value={pin} onChange={setPin} length={PIN_LENGTH} disabled={verifyMutation.isPending} />
+                  </div>
 
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              className="w-full font-semibold"
-              isLoading={verifyMutation.isPending}
-              disabled={!direktorat || pin.length !== 5}
-            >
-              <KeyRound className="mr-2 h-4 w-4" aria-hidden />
-              Periksa PIN
-            </Button>
-          </form>
-        ) : (
-          <div className="space-y-5">
-            {verified.teams.length === 0 ? (
-              <p className="rounded-2xl bg-slate-100 px-4 py-3 text-sm text-slate-700">
-                Direktorat ini belum punya tim aktif. Hubungi admin untuk dibuatkan tim.
-              </p>
+                  <button type="submit" className={primaryButton} disabled={!canVerify}>
+                    {verifyMutation.isPending ? 'Memeriksa PIN...' : 'Gabung'}
+                  </button>
+                </form>
+
+                <button type="button" onClick={logout} className={`mt-8 ${textLink}`}>
+                  Keluar dan ganti akun Google
+                </button>
+              </>
             ) : (
-              <div className="grid max-h-[22rem] gap-2 overflow-y-auto pr-1">
-                {verified.teams.map((team) => {
-                  const selected = teamId === team.id;
-                  return (
-                    <button
-                      key={team.id}
-                      type="button"
-                      onClick={() => setTeamId(team.id)}
-                      aria-pressed={selected}
-                      className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition ${
-                        selected ? 'border-brand-600 bg-brand-50/60' : 'border-slate-200 hover:border-slate-300'
-                      }`}
-                    >
-                      <Users className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
-                      <span className="flex-1 text-sm font-medium text-slate-900">{team.name}</span>
-                      {selected && <Check className="h-4 w-4 text-brand-600" aria-hidden />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+              <>
+                <h2 className="text-3xl font-bold tracking-tight text-[#0b2447] sm:text-4xl">Pilih tim</h2>
+                <p className="mt-4 text-base leading-relaxed text-slate-600">
+                  PIN cocok dengan <strong className="font-semibold text-[#0b2447]">{verified.direktorat_name}</strong>. Pilih tim
+                  tempat Anda bekerja. Anda bergabung sebagai Anggota.
+                </p>
 
-            <div className="flex flex-col-reverse gap-3 sm:flex-row">
-              <Button type="button" variant="secondary" size="lg" className="sm:w-auto" onClick={backToPin} disabled={joinMutation.isPending}>
-                <ArrowLeft className="mr-2 h-4 w-4" aria-hidden />
-                Kembali
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                size="lg"
-                className="flex-1 font-semibold"
-                onClick={handleJoin}
-                isLoading={joinMutation.isPending}
-                disabled={!teamId}
-              >
-                Gabung ke tim
-              </Button>
-            </div>
-          </div>
-        )}
+                {errorMessage && (
+                  <div className="mt-6">
+                    <Alert variant="error" title="Belum berhasil">
+                      {errorMessage}
+                    </Alert>
+                  </div>
+                )}
+
+                {verified.teams.length === 0 ? (
+                  <p className="mt-8 rounded-2xl bg-white px-5 py-4 text-base text-slate-700">
+                    Direktorat ini belum punya tim aktif. Hubungi admin untuk dibuatkan tim.
+                  </p>
+                ) : (
+                  <div className="mt-8 grid max-h-[20rem] gap-2 overflow-y-auto pr-1" role="radiogroup" aria-label="Tim">
+                    {verified.teams.map((team) => {
+                      const selected = teamId === team.id;
+                      return (
+                        <button
+                          key={team.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => setTeamId(team.id)}
+                          className={`flex min-h-14 items-center gap-3 rounded-2xl border bg-white px-5 py-3 text-left transition ${
+                            selected ? 'border-brand-600 ring-2 ring-brand-600/20' : 'border-slate-300 hover:border-slate-400'
+                          }`}
+                        >
+                          <span className="flex-1 text-base font-medium text-[#0b2447]">{team.name}</span>
+                          {selected && <Check className="h-5 w-5 text-brand-600" aria-hidden />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className={`mt-8 ${primaryButton}`}
+                  onClick={handleJoin}
+                  disabled={!teamId || joinMutation.isPending}
+                >
+                  {joinMutation.isPending ? 'Menyimpan...' : 'Gabung ke tim'}
+                </button>
+
+                <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3">
+                  <button type="button" onClick={backToPin} className={textLink} disabled={joinMutation.isPending}>
+                    Ubah PIN
+                  </button>
+                  <button type="button" onClick={logout} className={textLink}>
+                    Keluar dan ganti akun Google
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+        </main>
       </div>
     </div>
   );

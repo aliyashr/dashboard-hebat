@@ -19,9 +19,12 @@ export interface VerifyPinResult {
 }
 
 export interface JoinInput {
-  direktorat: Direktorat;
   pin: string;
   unitId: string;
+  /** Nama tampilan (opsional, menggantikan nama dari Google). */
+  name?: string;
+  /** Opsional: tanpa ini direktorat dikenali dari PIN. */
+  direktorat?: Direktorat;
 }
 
 export interface JoinResult {

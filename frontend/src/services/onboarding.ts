@@ -9,8 +9,9 @@ export async function fetchJoinOptions(): Promise<JoinOptions> {
   return data.data;
 }
 
-export async function verifyJoinPin(direktorat: Direktorat, pin: string): Promise<VerifyPinResult> {
-  const { data } = await api.post('/onboarding/verify', { direktorat, pin });
+/** Direktorat dikenali dari PIN (PIN unik per direktorat). */
+export async function verifyJoinPin(pin: string): Promise<VerifyPinResult> {
+  const { data } = await api.post('/onboarding/verify', { pin });
   return data.data;
 }
 

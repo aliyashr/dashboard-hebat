@@ -124,13 +124,29 @@ async function main() {
     assert.ok(ids.includes(timRiset.id));
     assert.ok(!ids.includes(timProdukDhk.id));
   });
+  await check('PIN tanpa memilih direktorat: direktorat dikenali dari PIN', async () => {
+    const res = await call('/onboarding/verify', { method: 'POST', as: 'pending', json: { pin: PIN } });
+    assert.equal(res.status, 200);
+    assert.equal(res.data.data.direktorat, 'DPPM');
+    assert.ok(res.data.data.teams.some((team) => team.id === timRiset.id));
+    assert.equal((await call('/onboarding/verify', { method: 'POST', as: 'pending', json: { pin: '00001' } })).status, 403);
+  });
+  await check('PIN yang sama untuk dua direktorat ditolak 400', async () => {
+    const dhkUnit = await prisma.orgUnit.findFirst({ where: { direktoratCode: 'DHK' }, select: { id: true } });
+    const dhkBefore = await prisma.unitJoinPin.findUnique({ where: { unitId: dhkUnit.id } });
+    const res = await call('/onboarding/pins/DHK', { method: 'PUT', as: 'admin', json: { pin: PIN } });
+    assert.equal(res.status, 400);
+    const dhkAfter = await prisma.unitJoinPin.findUnique({ where: { unitId: dhkUnit.id } });
+    assert.equal(dhkAfter?.pinHash ?? null, dhkBefore?.pinHash ?? null, 'PIN DHK tidak boleh berubah');
+  });
   await check('bergabung ke tim direktorat lain ditolak 400', async () => {
     const res = await call('/onboarding/join', { method: 'POST', as: 'pending', json: { direktorat: 'DPPM', pin: PIN, unitId: timProdukDhk.id } });
     assert.equal(res.status, 400);
   });
   await check('bergabung: menjadi ANGGOTA tim, penanda hilang, hak ubah program = DPPM saja', async () => {
-    const res = await call('/onboarding/join', { method: 'POST', as: 'pending', json: { direktorat: 'DPPM', pin: PIN, unitId: timRiset.id } });
+    const res = await call('/onboarding/join', { method: 'POST', as: 'pending', json: { pin: PIN, unitId: timRiset.id, name: '  Sinta   Wardani ' } });
     assert.equal(res.status, 200);
+    assert.equal((await prisma.user.findUnique({ where: { id: pending.id } })).name, 'Sinta Wardani');
     const membership = await prisma.unitMembership.findFirst({ where: { userId: pending.id } });
     assert.equal(membership.unitId, timRiset.id);
     assert.equal(membership.role, 'ANGGOTA');

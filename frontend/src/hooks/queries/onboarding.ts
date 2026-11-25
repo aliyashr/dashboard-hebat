@@ -15,7 +15,7 @@ export function useJoinOptions(enabled = true) {
 }
 
 export function useVerifyJoinPin() {
-  return useMutation({ mutationFn: ({ direktorat, pin }: { direktorat: Direktorat; pin: string }) => verifyJoinPin(direktorat, pin) });
+  return useMutation({ mutationFn: (pin: string) => verifyJoinPin(pin) });
 }
 
 export function useJoinDirektorat() {
