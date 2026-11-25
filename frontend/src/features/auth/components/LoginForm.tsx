@@ -43,86 +43,89 @@ export const LoginForm: React.FC = () => {
     (googleMutation.isError ? getErrorMessage(googleMutation.error) : null);
 
   return (
-    <div className="login-form w-full max-w-sm">
-      <div className="mb-8">
-        <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Selamat Datang</h2>
-        <p className="mt-2 text-sm text-slate-500">
-          {passwordLogin ? 'Masukkan akun Anda untuk melanjutkan ke dashboard' : 'Masuk dengan akun Google Anda untuk melanjutkan ke dashboard'}
-        </p>
-      </div>
+    <div className="login-form w-full">
+      <h2 className="text-3xl font-bold tracking-tight text-[#0b2447] sm:text-4xl">Masuk</h2>
+      <p className="mt-4 text-base leading-relaxed text-slate-600">
+        Gunakan akun Google Anda. Pengguna baru akan diminta PIN untuk bergabung.
+      </p>
 
       {errorMessage && (
-        <div className="mb-6">
+        <div className="mt-6">
           <Alert variant="error" title="Gagal Masuk">
             {errorMessage}
           </Alert>
         </div>
       )}
 
-      {passwordLogin && (
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="relative">
-          <label htmlFor="email" className="absolute -top-2 left-3 z-10 bg-white px-1 text-xs font-semibold text-slate-500">
-            Email
-          </label>
-          <Input
-            type="text"
-            name="email"
-            id="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Alamat email akun Anda"
-            autoComplete="username"
-            disabled={pending}
-            className="min-h-12 rounded-xl border-2 border-slate-300 px-4 py-2.5 text-sm focus:border-brand-600"
-          />
-        </div>
-        <div className="relative">
-          <label htmlFor="password" className="absolute -top-2 left-3 z-10 bg-white px-1 text-xs font-semibold text-slate-500">
-            Kata sandi
-          </label>
-          <PasswordInput
-            name="password"
-            id="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Kata sandi"
-            autoComplete="current-password"
-            disabled={pending}
-            className="min-h-12 rounded-xl border-2 border-slate-300 px-4 py-2.5 pr-11 text-sm focus:border-brand-600"
-          />
-        </div>
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          className="w-full mt-2 font-semibold text-sm bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-600/25"
-          isLoading={loginMutation.isPending}
-          disabled={pending}
-        >
-          {loginMutation.isPending ? 'Memverifikasi...' : 'Masuk'}
-        </Button>
-      </form>
-      )}
-
       {googleClientId && (
-        <div className={passwordLogin ? 'mt-6' : ''}>
-          {passwordLogin && (
-            <div className="mb-5 flex items-center gap-3 text-xs text-slate-500">
-              <span className="h-px flex-1 bg-slate-200" />
-              atau
-              <span className="h-px flex-1 bg-slate-200" />
-            </div>
-          )}
+        <div className="mt-8">
           <GoogleSignInButton clientId={googleClientId} disabled={pending} onCredential={handleGoogleCredential} />
-          {googleMutation.isPending && <p className="mt-3 text-center text-xs text-slate-500">Memverifikasi akun Google...</p>}
+          {googleMutation.isPending && <p className="mt-3 text-center text-sm text-slate-500">Memverifikasi akun Google...</p>}
         </div>
       )}
 
       {authConfig.data && !passwordLogin && !googleClientId && (
-        <Alert variant="warning" title="Login belum tersedia">
-          Login Google belum diaktifkan di server. Hubungi admin.
-        </Alert>
+        <div className="mt-8">
+          <Alert variant="warning" title="Login belum tersedia">
+            Login Google belum diaktifkan di server. Hubungi admin.
+          </Alert>
+        </div>
+      )}
+
+      {/* Lokal/tes saja: server production mematikan login email dan kata sandi. */}
+      {passwordLogin && (
+        <>
+          {googleClientId && (
+            <div className="my-6 flex items-center gap-3 text-xs text-slate-500">
+              <span className="h-px flex-1 bg-slate-200" />
+              atau dengan akun lokal
+              <span className="h-px flex-1 bg-slate-200" />
+            </div>
+          )}
+          <form onSubmit={handleSubmit} className={`space-y-5 ${googleClientId ? '' : 'mt-8'}`}>
+            <div className="relative">
+              <label htmlFor="email" className="absolute -top-2 left-3 z-10 bg-[#f3f6fb] px-1 text-xs font-semibold text-slate-500">
+                Email
+              </label>
+              <Input
+                type="text"
+                name="email"
+                id="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Alamat email akun Anda"
+                autoComplete="username"
+                disabled={pending}
+                className="min-h-12 rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-brand-600"
+              />
+            </div>
+            <div className="relative">
+              <label htmlFor="password" className="absolute -top-2 left-3 z-10 bg-[#f3f6fb] px-1 text-xs font-semibold text-slate-500">
+                Kata sandi
+              </label>
+              <PasswordInput
+                name="password"
+                id="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Kata sandi"
+                autoComplete="current-password"
+                disabled={pending}
+                className="min-h-12 rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 pr-11 text-sm focus:border-brand-600"
+              />
+            </div>
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              className="mt-2 w-full bg-[#0b2447] text-sm font-semibold hover:bg-brand-700"
+              isLoading={loginMutation.isPending}
+              disabled={pending}
+            >
+              {loginMutation.isPending ? 'Memverifikasi...' : 'Masuk'}
+            </Button>
+          </form>
+        </>
       )}
     </div>
   );

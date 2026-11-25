@@ -1,0 +1,40 @@
+import React from 'react';
+
+/**
+ * Tata letak halaman Masuk dan Bergabung: logo di atas, judul "Workspace Risbang" di kiri, kartu di kanan,
+ * dan bidang biru muda miring di sisi kanan sebagai latar.
+ */
+export const AuthSplitLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="relative min-h-screen overflow-hidden bg-[#fbfcfe]">
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] bg-[#eef3fb] lg:block"
+      style={{ clipPath: 'polygon(30% 14%, 100% 10%, 100% 100%, 46% 100%)' }}
+    />
+
+    <div className="relative mx-auto flex min-h-screen max-w-[1440px] flex-col px-4 py-6 sm:px-10 lg:px-16 xl:px-24">
+      <header className="flex items-center gap-4 sm:gap-6">
+        <img src="/logos/logo-kemdiktisaintek.png" alt="Kemdiktisaintek" className="h-8 w-auto object-contain sm:h-10" />
+        <span aria-hidden className="h-9 w-px bg-slate-200" />
+        <img src="/logos/logo-risbang.webp" alt="Ditjen Risbang" className="h-8 w-auto object-contain sm:h-10" />
+      </header>
+
+      <main className="grid flex-1 items-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_456px] lg:gap-16">
+        <section>
+          <p className="text-lg font-semibold text-[#0b2447]">Ditjen Risbang</p>
+          <h1 className="mt-4 text-5xl font-bold leading-[0.95] tracking-tight sm:text-7xl xl:text-[88px]">
+            <span className="block text-[#0b2447]">Workspace</span>
+            <span className="block text-brand-600">Risbang</span>
+          </h1>
+          <p className="mt-8 max-w-2xl text-lg leading-relaxed text-slate-600 sm:text-xl">
+            Seluruh program, progres, dan koordinasi tim Ditjen Risbang terintegrasi dalam satu platform.
+          </p>
+        </section>
+
+        <section className="rounded-[28px] bg-[#f3f6fb] p-6 shadow-[0_24px_60px_-32px_rgba(11,36,71,0.35)] sm:p-10">
+          {children}
+        </section>
+      </main>
+    </div>
+  </div>
+);

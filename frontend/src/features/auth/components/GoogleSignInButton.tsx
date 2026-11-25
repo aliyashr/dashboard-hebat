@@ -76,7 +76,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({ clientId
           shape: 'rectangular',
           logo_alignment: 'center',
           locale: 'id',
-          width: Math.min(384, container.offsetWidth || 384),
+          width: Math.min(400, container.offsetWidth || 400),
         });
       })
       .catch(() => {
