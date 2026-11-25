@@ -74,6 +74,7 @@ File konfigurasi yang dipakai (sudah ada di repo):
    | `AI_SERVICE_HOST` | `${{asri.RAILWAY_PRIVATE_DOMAIN}}` (isi setelah Langkah 3) |
    | `AI_SERVICE_PORT` | `8001` |
    | `CORS_ORIGIN` | domain publik web, mis. `https://web-production-xxxx.up.railway.app` (isi setelah domain dibuat di poin 5) |
+   | `GOOGLE_CLIENT_ID` | opsional, Client ID OAuth untuk tombol **Masuk dengan Google** (lihat Langkah 6). Kosongkan bila tidak dipakai. |
 
    `PORT` tidak perlu diisi; Railway mengisinya otomatis dan `server.js` sudah membacanya.
 
@@ -136,6 +137,22 @@ Setelah seed, segera **ganti password akun demo** (`admin@gmail.com` dan lainnya
 - [ ] Unggah berkas bukti di satu tahapan, **Redeploy** web, lalu pastikan berkasnya masih bisa diunduh (volume bekerja).
 - [ ] Buka ASRI di pojok kanan bawah dan ajukan satu pertanyaan.
 
+### Langkah 6 (opsional): Login dengan Google
+
+Pengguna bisa masuk memakai akun Google, **asalkan emailnya sudah dibuat admin** di Pengaturan. Email Google yang belum terdaftar ditolak dengan pesan "Akun Google ini belum terdaftar". Login dengan password tetap tersedia.
+
+1. Buka [Google Cloud Console](https://console.cloud.google.com), buat atau pilih project.
+2. **APIs & Services → OAuth consent screen**:
+   - **User type**: **External**, atau **Internal** bila hanya akun Google Workspace instansi yang boleh masuk.
+   - Isi nama aplikasi dan email dukungan. **Scopes** cukup `openid`, `email`, `profile`.
+   - Selama status aplikasi masih **Testing**, hanya email yang dimasukkan di **Test users** yang bisa masuk. Klik **Publish app** agar semua akun bisa (scope di atas tidak perlu verifikasi Google).
+3. **APIs & Services → Credentials → Create Credentials → OAuth client ID**:
+   - **Application type**: **Web application**.
+   - **Authorized JavaScript origins**: domain web Railway (mis. `https://web-production-xxxx.up.railway.app`), ditambah `http://localhost:5173` dan `http://localhost:5000` untuk pengembangan lokal.
+   - **Authorized redirect URIs**: kosongkan (tombol memakai mode popup).
+4. Salin **Client ID** (`xxxx.apps.googleusercontent.com`) ke variabel `GOOGLE_CLIENT_ID` layanan **web**, lalu **Deploy**. Client Secret tidak dipakai.
+5. Buka halaman login; tombol **Masuk dengan Google** muncul di bawah formulir. Untuk lokal, isi `GOOGLE_CLIENT_ID` yang sama di `.env` lalu restart server.
+
 ## 4. Update aplikasi
 
 Setiap `git push` ke branch yang dipilih otomatis memicu build dan deploy ulang kedua layanan. Migration baru (bila ada) dijalankan otomatis oleh pre-deploy web sebelum server baru menyala; bila migration gagal, versi lama tetap berjalan.
@@ -154,6 +171,9 @@ Setiap `git push` ke branch yang dipilih otomatis memicu build dan deploy ulang 
 | Login gagal dengan pesan `Origin tidak diizinkan oleh CORS.` | `CORS_ORIGIN` belum diisi domain web | Isi `CORS_ORIGIN` dengan domain web (pakai `https://`), Redeploy. |
 | Berkas unggahan hilang setelah deploy | Volume belum dipasang | Pasang volume di `/app/uploads` (Langkah 2 poin 4). |
 | ASRI menjawab error / tidak merespons | `AI_SERVICE_HOST` salah, layanan asri mati, atau endpoint LLM tidak terjangkau | Cek log asri (`railway logs --service asri`), pastikan `AI_SERVICE_HOST` = `${{asri.RAILWAY_PRIVATE_DOMAIN}}` dan `AI_SERVICE_PORT` = `8001`, dan `VLLM_BASE_URL` bisa diakses dari internet. |
+| Tombol Google tidak muncul | `GOOGLE_CLIENT_ID` kosong | Isi variabelnya, Redeploy web. |
+| Popup Google menampilkan `Error 400: origin_mismatch` / `The given origin is not allowed` | Domain belum ada di **Authorized JavaScript origins** | Tambahkan domain persis (dengan `https://`, tanpa garis miring akhir). Perubahan di Google bisa butuh beberapa menit. |
+| Login Google: "Akun Google ini belum terdaftar" | Email Google belum dibuat sebagai akun, atau akun nonaktif | Admin membuat akun dengan email yang sama di Pengaturan. |
 | Build asri gagal | Dependensi Python | Lihat log build; daftar paket ada di `ai_orchestrator/requirements.txt` ditambah `openai` dan `numpy` di `deploy/asri.Dockerfile`. |
 
 Melihat log dari terminal:

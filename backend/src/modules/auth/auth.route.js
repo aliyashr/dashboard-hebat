@@ -5,5 +5,7 @@ const { loginRateLimit } = require('../../middlewares/login-rate-limit.middlewar
 const router = express.Router();
 
 router.post('/login', loginRateLimit, authController.login);
+router.get('/auth/config', authController.getAuthConfig);
+router.post('/auth/google', loginRateLimit, authController.loginWithGoogle);
 
 module.exports = router;

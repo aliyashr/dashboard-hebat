@@ -4,6 +4,7 @@ const prisma = require('../../config/prisma');
 const { getJwtSecret, getJwtSignOptions } = require('../../config/auth');
 
 const { DIREKTORATS: OPERATOR_DIREKTORAT } = require('../../config/direktorat');
+const { verifyGoogleCredential } = require('./google.verify');
 
 class InvalidCredentialsError extends Error {
   constructor() {
@@ -35,27 +36,19 @@ function validateCredentials(email, password) {
   return normalizedEmail;
 }
 
-async function login({ email, password }) {
-  const normalizedEmail = validateCredentials(email, password);
-  let user;
+async function findUserByEmail(normalizedEmail) {
   try {
-    user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    return await prisma.user.findUnique({ where: { email: normalizedEmail } });
   } catch (dbErr) {
     console.error('[AUTH] Database tidak dapat diakses:', dbErr.message);
     const error = new Error('Layanan sedang tidak tersedia. Coba lagi nanti.');
     error.statusCode = 503;
     throw error;
   }
+}
 
-  if (!user || !user.isActive) {
-    throw new InvalidCredentialsError();
-  }
-
-  const isMatch = await bcrypt.compare(password, user.passwordHash);
-  if (!isMatch) {
-    throw new InvalidCredentialsError();
-  }
-
+/** Menerbitkan JWT aplikasi yang sama untuk login password maupun Google. */
+function issueSession(user) {
   if (user.role === 'OPERATOR' && !OPERATOR_DIREKTORAT.includes(user.operatorDirektorat)) {
     const error = new Error('Akun operator belum memiliki direktorat yang valid.');
     error.statusCode = 403;
@@ -79,4 +72,38 @@ async function login({ email, password }) {
   };
 }
 
-module.exports = { login, InvalidCredentialsError };
+async function login({ email, password }) {
+  const normalizedEmail = validateCredentials(email, password);
+  const user = await findUserByEmail(normalizedEmail);
+
+  if (!user || !user.isActive) {
+    throw new InvalidCredentialsError();
+  }
+
+  const isMatch = await bcrypt.compare(password, user.passwordHash);
+  if (!isMatch) {
+    throw new InvalidCredentialsError();
+  }
+
+  return issueSession(user);
+}
+
+class GoogleAccountNotRegisteredError extends Error {
+  constructor() {
+    super('Akun Google ini belum terdaftar atau tidak aktif. Hubungi admin untuk didaftarkan.');
+    this.statusCode = 403;
+  }
+}
+
+/**
+ * Login lewat Google: hanya akun yang sudah dibuat admin (email sama) yang boleh masuk,
+ * karena hak akses ditentukan keanggotaan tim. Tidak ada pendaftaran otomatis.
+ */
+async function loginWithGoogle({ credential }, options = {}) {
+  const { email } = await verifyGoogleCredential(credential, options);
+  const user = await findUserByEmail(email);
+  if (!user || !user.isActive) throw new GoogleAccountNotRegisteredError();
+  return issueSession(user);
+}
+
+module.exports = { login, loginWithGoogle, InvalidCredentialsError, GoogleAccountNotRegisteredError };

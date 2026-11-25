@@ -4,7 +4,8 @@ import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { getErrorMessage } from '../../../lib/api';
-import { useLoginMutation } from '../useLoginMutation';
+import { useAuthConfig, useGoogleLoginMutation, useLoginMutation } from '../useLoginMutation';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 /** Formulir login tanpa panel kartu agar menyatu dengan area putih. */
 export const LoginForm: React.FC = () => {
@@ -12,7 +13,9 @@ export const LoginForm: React.FC = () => {
   const [password, setPassword] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
   const loginMutation = useLoginMutation();
-  const pending = loginMutation.isPending;
+  const googleMutation = useGoogleLoginMutation();
+  const googleClientId = useAuthConfig().data?.google_client_id ?? null;
+  const pending = loginMutation.isPending || googleMutation.isPending;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,10 +23,20 @@ export const LoginForm: React.FC = () => {
     const cleanEmail = email.trim();
     if (!cleanEmail) return setValidationError('Email / Username wajib diisi.');
     if (!password) return setValidationError('Kata sandi wajib diisi.');
+    googleMutation.reset();
     loginMutation.mutate({ email: cleanEmail, password });
   };
 
-  const errorMessage = validationError || (loginMutation.isError ? getErrorMessage(loginMutation.error) : null);
+  const handleGoogleCredential = (credential: string) => {
+    setValidationError(null);
+    loginMutation.reset();
+    googleMutation.mutate(credential);
+  };
+
+  const errorMessage =
+    validationError ||
+    (loginMutation.isError ? getErrorMessage(loginMutation.error) : null) ||
+    (googleMutation.isError ? getErrorMessage(googleMutation.error) : null);
 
   return (
     <div className="login-form w-full max-w-sm">
@@ -77,11 +90,24 @@ export const LoginForm: React.FC = () => {
           variant="primary"
           size="lg"
           className="w-full mt-2 font-semibold text-sm bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-600/25"
-          isLoading={pending}
+          isLoading={loginMutation.isPending}
+          disabled={pending}
         >
-          {pending ? 'Memverifikasi...' : 'Masuk'}
+          {loginMutation.isPending ? 'Memverifikasi...' : 'Masuk'}
         </Button>
       </form>
+
+      {googleClientId && (
+        <div className="mt-6">
+          <div className="mb-5 flex items-center gap-3 text-xs text-slate-500">
+            <span className="h-px flex-1 bg-slate-200" />
+            atau
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
+          <GoogleSignInButton clientId={googleClientId} disabled={pending} onCredential={handleGoogleCredential} />
+          {googleMutation.isPending && <p className="mt-3 text-center text-xs text-slate-500">Memverifikasi akun Google...</p>}
+        </div>
+      )}
     </div>
   );
 };
