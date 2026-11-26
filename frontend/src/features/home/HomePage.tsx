@@ -1,6 +1,7 @@
 // Beranda (redesign-milestone.md D.1), minim grafik:
 //  1. Kalender (minggu/bulan) berisi to-do tim-tim pengguna sesuai deadline; klik membuka detail to-do.
-//  2. Timeline to-do: to-do mendatang per tanggal, PIC pengguna paling atas, yang terlambat ditandai.
+//  2. Timeline to-do: to-do mendatang per tanggal mulai hari ini, PIC pengguna paling atas.
+//  2b. To-do terlambat: kolom tersendiri di tengah, PIC pengguna paling atas lalu yang paling lama terlambat.
 //  3. Milestone tim pengguna (program dan custom): timeline vertikal dengan garis "Hari ini", bisa digulir; klik = to-do terfilter.
 // Admin tanpa tim melihat ringkasan semua unit dengan filter unit/tim.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -26,7 +27,7 @@ const dayHeading = (date: string, today: string) => {
   return new Date(`${date}T12:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
 };
 
-const TaskLine: React.FC<{ task: HomeTask; onOpen: (id: string) => void }> = ({ task, onOpen }) => (
+const TaskLine: React.FC<{ task: HomeTask; onOpen: (id: string) => void; note?: string }> = ({ task, onOpen, note }) => (
   <li>
     <button type="button" onClick={() => onOpen(task.id)} className="flex w-full items-start gap-3 rounded-2xl bg-white px-4 py-3 text-left ring-1 ring-slate-200/80 transition hover:ring-blue-300">
       {task.mine ? <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-label="PIC saya" /> : <span className="mt-0.5 h-4 w-4 shrink-0" />}
@@ -35,28 +36,47 @@ const TaskLine: React.FC<{ task: HomeTask; onOpen: (id: string) => void }> = ({ 
         <span className="mt-0.5 block text-xs text-slate-500">
           {task.unit?.name}{task.pic && ` · ${task.pic.name}`}{task.milestone && ` · ${task.milestone.program_name ?? task.milestone.title}`}
         </span>
+        {note && <span className="mt-1 block text-xs font-semibold text-red-600">{note}</span>}
       </span>
       {task.status === 'BERJALAN' && <span className="shrink-0 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700">Berjalan</span>}
     </button>
   </li>
 );
 
-/** Timeline to-do mendatang: terlambat (judul merah) lebih dulu, lalu per tanggal; dalam satu tanggal PIC pengguna paling atas. */
+const byMine = (a: HomeTask, b: HomeTask) => Number(b.mine) - Number(a.mine);
+const openTasks = (data: HomeData) => data.tasks.filter((t) => t.status !== 'SELESAI' && t.due_date);
+
+/** Selisih hari kalender antara dua tanggal YYYY-MM-DD. */
+const daysBetween = (from: string, to: string) =>
+  Math.round((new Date(`${to}T12:00:00`).getTime() - new Date(`${from}T12:00:00`).getTime()) / 86_400_000);
+
+/** To-do terlambat (kolom tengah): PIC pengguna paling atas, lalu yang paling lama terlambat. */
+const OverdueTodos: React.FC<{ data: HomeData; onOpen: (id: string) => void }> = ({ data, onOpen }) => {
+  const late = openTasks(data)
+    .filter((t) => t.is_late)
+    .sort((a, b) => byMine(a, b) || (a.due_date as string).localeCompare(b.due_date as string));
+  return (
+    <SoftPanel id="todo-terlambat" title="To-do terlambat" subtitle="Melewati deadline dan belum selesai. To-do dengan PIC Anda ditaruh paling atas.">
+      {late.length === 0 ? <EmptyState label="Tidak ada to-do yang terlambat." className="px-4 text-center" /> : (
+        <ul className="-mr-2 max-h-[560px] space-y-2 overflow-y-auto pr-2">
+          {late.map((t) => {
+            const days = daysBetween(t.due_date as string, data.today);
+            return <TaskLine key={t.id} task={t} onOpen={onOpen} note={`Terlambat ${days} hari · deadline ${shortDate(t.due_date as string)}`} />;
+          })}
+        </ul>
+      )}
+    </SoftPanel>
+  );
+};
+
+/** Timeline to-do mendatang mulai Hari ini, per tanggal; dalam satu tanggal PIC pengguna paling atas. Yang terlambat ada di kolom tersendiri. */
 const TodoTimeline: React.FC<{ data: HomeData; onOpen: (id: string) => void }> = ({ data, onOpen }) => {
-  const open = data.tasks.filter((t) => t.status !== 'SELESAI' && t.due_date);
-  const byMine = (a: HomeTask, b: HomeTask) => Number(b.mine) - Number(a.mine);
-  const late = open.filter((t) => t.is_late).sort((a, b) => byMine(a, b) || (a.due_date as string).localeCompare(b.due_date as string));
-  const upcoming = open.filter((t) => !t.is_late);
+  const upcoming = openTasks(data).filter((t) => !t.is_late);
   const dates = [...new Set(upcoming.map((t) => t.due_date as string))].sort().slice(0, 14);
   return (
-    <SoftPanel id="timeline-todo" title="Timeline to-do" subtitle="To-do mendatang dari tim Anda. To-do dengan PIC Anda ditaruh paling atas.">
-      {open.length === 0 ? <EmptyState label="Tidak ada to-do terbuka di tim Anda. To-do baru dibuat dari halaman tim di Ruang Kerja." className="px-4 text-center" /> : (
-        <div className="space-y-5">
-          {late.length > 0 && (
-            <section>
-              <ul className="space-y-2">{late.map((t) => <TaskLine key={t.id} task={t} onOpen={onOpen} />)}</ul>
-            </section>
-          )}
+    <SoftPanel id="timeline-todo" title="Timeline to-do" subtitle="To-do mendatang dari tim Anda, mulai hari ini. To-do dengan PIC Anda ditaruh paling atas.">
+      {upcoming.length === 0 ? <EmptyState label="Tidak ada to-do mendatang di tim Anda. To-do baru dibuat dari halaman tim di Ruang Kerja." className="px-4 text-center" /> : (
+        <div className="-mr-2 max-h-[560px] space-y-5 overflow-y-auto pr-2">
           {dates.map((date) => (
             <section key={date}>
               <h3 className="mb-2 text-sm font-semibold capitalize text-slate-700">{dayHeading(date, data.today)}</h3>
@@ -200,8 +220,9 @@ export const HomePage: React.FC = () => {
             onAnchor={setAnchor}
             onSelectTask={(id) => setParam('task', id)}
           />
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="grid items-start gap-6 lg:grid-cols-2 2xl:grid-cols-3">
             <TodoTimeline data={data} onOpen={(id) => setParam('task', id)} />
+            <OverdueTodos data={data} onOpen={(id) => setParam('task', id)} />
             <MilestoneList data={data} teamId={firstTeam} />
           </div>
         </div>
