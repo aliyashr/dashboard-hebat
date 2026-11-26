@@ -149,7 +149,7 @@ export const TeamWorkspacePage: React.FC = () => {
   return (
     <AppShell
       header={{
-        breadcrumb: ['Ruang Kerja', ...(main ? [main.name] : []), unit.name],
+        breadcrumb: ['Ruang Kerja', ...(main ? [{ label: main.name, to: `/ruang-kerja/unit/${main.id}` }] : []), unit.name],
         title: unit.name,
         description: (
           <>

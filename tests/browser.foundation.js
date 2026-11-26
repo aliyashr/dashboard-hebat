@@ -175,6 +175,8 @@ async function main() {
     await cdp.waitFor(`!!document.querySelector('a[href="/ruang-kerja/tim/${dppmTeam}"]')`, 'daftar tim DPPM');
     await goto(`/ruang-kerja/tim/${dppmTeam}`);
     await cdp.waitFor(`!!document.querySelector('#todo') && !!document.querySelector('#milestone') && ${text('Link list')} && ${text('To-do belum ada tim')} && document.querySelectorAll('#timeline ol > li').length === 7 && !!document.querySelector('header [aria-label^="Progres "]')`, 'halaman tim: kalender 7 hari, progres di header, kolom To-do, Milestone, Link list');
+    // Breadcrumb bisa diklik: Ruang Kerja dan unit utama menjadi tautan, nama tim (halaman ini) tidak.
+    await cdp.waitFor(`!!document.querySelector('nav[aria-label="Breadcrumb"] a[href="/ruang-kerja"]') && !!document.querySelector('nav[aria-label="Breadcrumb"] a[href="/ruang-kerja/unit/${dppmMain}"]') && !!document.querySelector('nav[aria-label="Breadcrumb"] [aria-current="page"]')`, 'breadcrumb halaman tim bisa diklik');
     assert.equal(await cdp.evaluate('document.querySelectorAll("[role=tab]").length'), 0, 'halaman tim tanpa tab');
     await cdp.waitFor(`!!document.querySelector("button[aria-label='Tambah milestone tim']")`, 'tombol + Milestone koordinator');
     // Klik milestone = filter kolom To-do ke milestone itu.

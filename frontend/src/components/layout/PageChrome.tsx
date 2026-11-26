@@ -1,4 +1,5 @@
 import React, { createContext, useContext } from 'react';
+import type { BreadcrumbItem } from './PageHeader';
 
 /**
  * Slot tambahan di header halaman yang dirender DashboardLayout/AppShell.
@@ -9,7 +10,7 @@ export interface PageChrome {
   /** Ganti judul/breadcrumb bawaan. */
   title?: React.ReactNode;
   description?: React.ReactNode;
-  breadcrumb?: string[];
+  breadcrumb?: BreadcrumbItem[];
   /** Konten di bawah judul (tab, tombol aksi). */
   headerExtra?: React.ReactNode;
   /** Konten di atas isi halaman (panel aksi). */
