@@ -4,6 +4,7 @@ import { useAuth } from './context/AuthContext';
 import { FloatingCopilot } from './components/copilot/FloatingCopilot';
 import { useAppInfo } from './hooks/queries/org';
 import { useAccess } from './hooks/useAccess';
+import { ActivityToaster } from './features/notifications/ActivityToaster';
 
 /** Akar aplikasi: seluruh route ada di app/routes.tsx; ASRI floating di semua halaman setelah login. */
 export const App: React.FC = () => {
@@ -20,6 +21,8 @@ export const App: React.FC = () => {
     <>
       <AppRoutes />
       {isAuthenticated && !access?.join_required && <FloatingCopilot />}
+      {/* Notifikasi kecil saat pengguna lain memperbarui data tim/program yang relevan. */}
+      {isAuthenticated && access && !access.join_required && <ActivityToaster />}
     </>
   );
 };

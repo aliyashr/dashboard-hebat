@@ -10,5 +10,7 @@ const controller = require('./home.controller');
 router.use(verifyToken, loadAccess);
 
 router.get('/', controller.getHome);
+// Notifikasi aktivitas pengguna lain (polling ringan dari frontend).
+router.get('/activity', controller.getActivity);
 
 module.exports = router;

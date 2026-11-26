@@ -24,3 +24,20 @@ export interface HomeData {
   tasks: HomeTask[];
   milestones: Omit<BoardMilestone, 'tasks'>[];
 }
+
+/** GET /api/home/activity: aktivitas pengguna lain sejak `since` (notifikasi kecil). */
+export interface ActivityItem {
+  id: string;
+  actor: { id: string; name: string } | null;
+  action: string;
+  summary: string;
+  created_at: string;
+  /** Halaman tujuan saat notifikasi diklik; null = tidak bisa dibuka. */
+  link: string | null;
+}
+
+export interface ActivityFeed {
+  items: ActivityItem[];
+  /** Dipakai sebagai `since` permintaan berikutnya (jam server, bukan jam peramban). */
+  server_time: string;
+}
