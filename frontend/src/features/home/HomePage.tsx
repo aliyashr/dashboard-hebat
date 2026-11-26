@@ -169,6 +169,12 @@ export const HomePage: React.FC = () => {
   const [mode, setMode] = useState<'week' | 'month'>('month');
   const [anchor, setAnchor] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  // Pesan sukses hilang sendiri setelah 3 detik; pesan galat tetap sampai ditutup.
+  useEffect(() => {
+    if (!message || message.error) return undefined;
+    const timer = window.setTimeout(() => setMessage(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
   const selectedTask = searchParams.get('task');
   const setParam = (key: string, value?: string) => {
     const params = new URLSearchParams(searchParams);

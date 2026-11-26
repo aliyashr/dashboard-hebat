@@ -53,7 +53,9 @@ function taskPermissions(t, a) {
   const own = t.createdById === a.userId;
   const assigned = t.picUserId === a.userId || t.supporters?.some((x) => x.userId === a.userId);
   const full = ['title', 'description', 'picUserId', 'supporterUserIds', 'dueDate', 'subdivisionId', 'status', ...(programTask ? [] : ['milestoneId'])];
-  const fields = coordinator(a, t.unitId) || own ? full : assigned ? ['description', 'status'] : [];
+  // Semua anggota tim (koordinator maupun anggota) boleh mengubah isi dan status to-do timnya (26 Nov 2026).
+  // Menghapus to-do tetap koordinator atau pembuatnya.
+  const fields = coordinator(a, t.unitId) || own || member(a, t.unitId) ? full : assigned ? ['description', 'status'] : [];
   return { can_edit_fields: fields, can_delete: (coordinator(a, t.unitId) || own) && !isSystemTask(t), can_assign: canAssign, roles };
 }
 function taskOut(t, a) {
@@ -502,7 +504,7 @@ async function createMilestone(id, a, b) {
   await logActivity({ actorId: a.userId, action: 'milestone.create', entityType: 'Milestone', entityId: m.id, unitId: id, summary: `membuat milestone "${m.title}"` });
   return (await ms.describeMany([m], a))[0];
 }
-/** CUSTOM: koordinator tim. TAHAP_PROGRAM: hanya deadline, lewat revisi plannedEnd (alasan NCE wajib). */
+/** CUSTOM: semua anggota tim boleh mengubah (membuat/mengarsipkan tetap koordinator). TAHAP_PROGRAM: hanya deadline, lewat revisi plannedEnd (alasan NCE wajib). */
 async function updateMilestone(id, a, b) {
   b = assertObject(b);
   const m = await ms.loadMilestone(id, a);
@@ -512,7 +514,7 @@ async function updateMilestone(id, a, b) {
     return ms.reviseStageDeadline(id, a, { targetDate: b.targetDate, reason: b.reason });
   }
   if (m.kind !== 'CUSTOM') throw fail('Milestone tahap proposal dibuat otomatis dan tidak bisa diubah.');
-  if (!coordinator(a, m.unitId)) throw fail('Hanya koordinator yang dapat mengelola milestone.', 403);
+  if (!coordinator(a, m.unitId) && !member(a, m.unitId)) throw fail('Hanya anggota tim yang dapat mengubah milestone.', 403);
   const data = {};
   if (b.title !== undefined) { data.title = String(b.title).trim(); if (!data.title) throw fail('Judul milestone wajib diisi.'); }
   if (b.description !== undefined) data.description = b.description || null;

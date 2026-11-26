@@ -1,7 +1,7 @@
 // Halaman tim = satu halaman tanpa tab (redesign-milestone.md D.2). Progres tim di kanan atas (header),
 // lalu kalender 7 hari (WeekCalendar), tiga kolom To-do | Milestone (timeline vertikal, klik = filter To-do) | Link list,
 // dan di bawahnya to-do belum ada tim.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
@@ -56,6 +56,12 @@ export const TeamWorkspacePage: React.FC = () => {
   /** Tombol cepat milestone tahap proposal: form update tahap proposal / pencairan yang sudah ada. */
   const [proposalForm, setProposalForm] = useState<{ milestone: BoardMilestone; mode: 'stage' | 'pencairan' } | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  // Pesan sukses hilang sendiri setelah 3 detik; pesan galat tetap sampai ditutup.
+  useEffect(() => {
+    if (!message || message.error) return undefined;
+    const timer = window.setTimeout(() => setMessage(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
   const selectedTaskId = searchParams.get('task');
   const selectedMilestoneId = searchParams.get('milestone');
 

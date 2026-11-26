@@ -9,7 +9,7 @@ import { fetchActivity } from '../../services/home';
 import type { ActivityItem } from '../../types/home';
 
 const POLL_MS = 20_000;
-const TOAST_MS = 8_000;
+const TOAST_MS = 5_000;
 /** Paling banyak sekian notifikasi tampil bersamaan; sisanya diringkas. */
 const MAX_VISIBLE = 3;
 
@@ -105,7 +105,7 @@ export const ActivityToaster: React.FC = () => {
       role="region"
       aria-label="Notifikasi aktivitas"
       aria-live="polite"
-      className="asri-offset pointer-events-none fixed bottom-28 z-[60] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2"
+      className="activity-toast-offset pointer-events-none fixed z-[60] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2"
     >
       {toasts.map((toast) => (
         <div

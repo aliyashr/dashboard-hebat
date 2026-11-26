@@ -200,16 +200,20 @@ describe('aturan Kerja Tim', () => {
     expect(result.warnings).toHaveLength(1);
   });
 
-  it('membatasi anggota pada deskripsi/status untuk tugas yang ditugaskan kepadanya', async () => {
+  // 26 Nov 2026: semua anggota tim boleh mengubah isi to-do timnya (bukan hanya PIC). Pengguna yang hanya
+  // melihat tim (mis. Setditjen di tim direktorat) tetap tidak boleh mengubah.
+  it('pengguna yang hanya melihat tim (bukan anggota) tidak boleh mengubah judul to-do', async () => {
     prisma.workTask.findFirst.mockResolvedValue({
       id: 'task-1',
       unitId: 'unit-1',
       createdById: 'other-user',
-      picUserId: 'member-1',
+      picUserId: 'other-user',
       supporters: [],
+      milestone: customMilestone,
     });
+    const viewer = memberAccess({ userId: 'viewer-1', memberships: [], memberUnitIds: new Set() });
 
-    await expect(service.updateTask('task-1', memberAccess(), { title: 'Judul baru' }))
+    await expect(service.updateTask('task-1', viewer, { title: 'Judul baru' }))
       .rejects.toMatchObject({ statusCode: 403, message: expect.stringContaining('title') });
     expect(prisma.workTask.update).not.toHaveBeenCalled();
   });

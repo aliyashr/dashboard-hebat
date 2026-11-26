@@ -131,6 +131,8 @@ function describe(m, a, stats, today = todayJakarta()) {
   const late = rules.isLate({ deadline, percent: progress.percent, stageDone, today });
   const completedDates = (m.tasks || []).filter((t) => t.status === 'SELESAI' && t.completedAt).map((t) => toJakartaDate(t.completedAt)).sort();
   const coordinatorHere = isCustom && (a.isSystemAdmin || a.editableUnitIds.has(m.unitId));
+  // Mengubah milestone custom: semua anggota tim (26 Nov 2026). Mengarsipkan tetap koordinator.
+  const memberHere = isCustom && (coordinatorHere || a.memberUnitIds.has(m.unitId));
   const pencairanTahap = m.kind === 'TAHAP_PROPOSAL' ? pencairanTahapOf(m) : null;
 
   return {
@@ -166,7 +168,7 @@ function describe(m, a, stats, today = todayJakarta()) {
     }),
     sort_order: m.sortOrder,
     can: {
-      edit: coordinatorHere,
+      edit: memberHere,
       archive: coordinatorHere,
       revise_deadline: m.kind === 'TAHAP_PROGRAM' && canWrite,
       complete_stage: m.kind === 'TAHAP_PROGRAM' && canWrite && !stageDone,

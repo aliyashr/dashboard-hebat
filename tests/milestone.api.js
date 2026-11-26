@@ -231,6 +231,34 @@ async function main() {
     assert.equal(move.status, 400);
   });
 
+  // 26 Nov 2026: semua anggota tim (bukan hanya koordinator/PIC) boleh mengubah to-do dan milestone custom timnya.
+  // dppm@gmail.com hanya ANGGOTA di Tim Konsorsium; dhk@gmail.com bukan anggota tim itu.
+  await check('anggota tim (bukan koordinator, bukan PIC) boleh mengubah to-do dan milestone custom timnya; orang luar tidak', async () => {
+    const custom = await call(`/workspace/units/${team.dppmKonsorsium}/milestones`, { method: 'POST', as: 'admin', json: { title: `${NAME} konsorsium`, targetDate: '2027-04-01' } });
+    assert.equal(custom.status, 201);
+    assert.equal(custom.data.data.can.archive, true, 'admin');
+    const adminUser = await prisma.user.findUnique({ where: { email: 'admin@gmail.com' }, select: { id: true } });
+    const task = await call(`/workspace/milestones/${custom.data.data.id}/tasks`, { method: 'POST', as: 'admin', json: { title: 'Awal', unitId: team.dppmKonsorsium, picUserId: dppmUser.id, dueDate: '2027-03-01' } });
+    assert.equal(task.status, 201);
+    // PIC dialihkan supaya dppm bukan PIC dan bukan pembuat.
+    await prisma.workTask.update({ where: { id: task.data.data.id }, data: { picUserId: null } });
+
+    const detail = await call(`/workspace/milestones/${custom.data.data.id}`, { as: 'dppm' });
+    assert.equal(detail.data.data.can.edit, true, 'anggota boleh ubah milestone');
+    assert.equal(detail.data.data.can.archive, false, 'mengarsipkan tetap koordinator');
+    assert.equal((await call(`/workspace/milestones/${custom.data.data.id}`, { method: 'PATCH', as: 'dppm', json: { title: `${NAME} konsorsium diubah` } })).status, 200);
+    const editTask = await call(`/workspace/tasks/${task.data.data.id}`, { method: 'PATCH', as: 'dppm', json: { title: 'Diubah anggota', status: 'BERJALAN' } });
+    assert.equal(editTask.status, 200, JSON.stringify(editTask.data));
+    assert.equal(editTask.data.data.title, 'Diubah anggota');
+    assert.equal((await call(`/workspace/milestones/${custom.data.data.id}`, { method: 'DELETE', as: 'dppm' })).status, 403, 'anggota tidak boleh mengarsipkan');
+
+    const outsider = await call(`/workspace/tasks/${task.data.data.id}`, { method: 'PATCH', as: 'dhk', json: { title: 'x' } });
+    assert.ok([403, 404].includes(outsider.status), `orang luar ${outsider.status}`);
+    const outsiderMs = await call(`/workspace/milestones/${custom.data.data.id}`, { method: 'PATCH', as: 'dhk', json: { title: 'x' } });
+    assert.ok([403, 404].includes(outsiderMs.status), `orang luar milestone ${outsiderMs.status}`);
+    assert.ok(adminUser);
+  });
+
   // --- Tahap custom dan arsip -------------------------------------------------------------
   await check('tahap custom membentuk milestone; dihapus = milestone diarsipkan', async () => {
     const added = await call(`/admin/programs/${programId}/custom-stage`, { method: 'POST', as: 'dppm', json: { name: 'Rapat Khusus', category: 'Review', order: 5, targetDate: '2027-05-20' } });
