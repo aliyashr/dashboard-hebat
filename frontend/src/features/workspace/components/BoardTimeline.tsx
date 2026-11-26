@@ -21,7 +21,7 @@ export const addDaysISO = (value: ISODate, days: number) => {
   d.setDate(d.getDate() + days);
   return iso(d);
 };
-const mondayOf = (value: ISODate) => {
+export const mondayOf = (value: ISODate) => {
   const d = new Date(`${value}T12:00:00`);
   return addDaysISO(value, -((d.getDay() + 6) % 7));
 };

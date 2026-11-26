@@ -1,6 +1,6 @@
-// Halaman tim = satu halaman tanpa tab (redesign-milestone.md D.2), tata letak tiga kolom seperti referensi KSTI:
-//   To-do | Milestone (timeline vertikal, klik = filter To-do) | Link list
-// Di bawahnya: to-do belum ada tim dan timeline jadwal minggu/bulan.
+// Halaman tim = satu halaman tanpa tab (redesign-milestone.md D.2). Progres tim di kanan atas (header),
+// lalu kalender 7 hari (WeekCalendar), tiga kolom To-do | Milestone (timeline vertikal, klik = filter To-do) | Link list,
+// dan di bawahnya to-do belum ada tim.
 import React, { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
@@ -32,7 +32,8 @@ import { LinkPanel } from './components/LinkPanel';
 import { MilestoneColumn } from './components/MilestoneColumn';
 import { TodoColumn, type NewTodoValues } from './components/TodoColumn';
 import { UnassignedTasks } from './components/UnassignedTasks';
-import { BoardTimeline, type TimelineItem } from './components/BoardTimeline';
+import { type TimelineItem } from './components/BoardTimeline';
+import { WeekCalendar } from './components/WeekCalendar';
 import { CustomMilestoneDialog, ReviseDeadlineDialog } from './components/BoardDialogs';
 import { TaskDrawer } from './components/TaskDrawer';
 import { ProgressLine, SoftDialog } from './components/ui';
@@ -48,7 +49,6 @@ export const TeamWorkspacePage: React.FC = () => {
   const teamsQuery = useMainUnitTeams(board?.unit.main_unit?.id);
 
   const [programFilter, setProgramFilter] = useState('');
-  const [timelineMode, setTimelineMode] = useState<'week' | 'month'>('week');
   const [timelineAnchor, setTimelineAnchor] = useState<string | null>(null);
   const [milestoneDialog, setMilestoneDialog] = useState<BoardMilestone | 'new' | null>(null);
   const [reviseTarget, setReviseTarget] = useState<BoardMilestone | null>(null);
@@ -153,6 +153,23 @@ export const TeamWorkspacePage: React.FC = () => {
             {unit.coordinators.length > 0 && <> · Koordinator {unit.coordinators.map((p) => p.name).join(', ')}</>}
           </>
         ),
+        // Progres tim di kanan atas, sejajar judul.
+        actions: (
+          <section aria-label={`Progres ${unit.name}`} className="w-full rounded-[24px] bg-white/80 px-5 py-4 ring-1 ring-slate-200/70 backdrop-blur sm:w-[340px]">
+            <div className="flex items-center justify-between gap-3 text-[15px]">
+              <span className="flex min-w-0 items-center gap-2 font-medium text-[#0b2447]">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-blue-600" />
+                <span className="truncate">Progres {unit.name}</span>
+              </span>
+              <span className="font-semibold text-blue-700">{board.progress.percent}%</span>
+            </div>
+            <div className="mt-2"><ProgressLine percent={board.progress.percent} /></div>
+            <p className="mt-2 text-sm text-slate-500">
+              {board.progress.done} dari {board.progress.total} to-do selesai
+              {board.progress.late > 0 && <> · <span className="font-semibold text-red-600">{board.progress.late} terlambat</span></>}
+            </p>
+          </section>
+        ),
       }}
     >
       {message && (
@@ -171,18 +188,14 @@ export const TeamWorkspacePage: React.FC = () => {
       )}
 
       <div className="space-y-6">
-        {/* Progres tim */}
-        <section className="rounded-[32px] bg-[#eef3fb] p-5 sm:p-7">
-          <div className="flex items-center justify-between text-[15px]">
-            <span className="flex items-center gap-2 font-medium text-[#0b2447]"><span className="h-2.5 w-2.5 rounded-full bg-blue-600" /> Progres {unit.name}</span>
-            <span className="font-semibold text-blue-700">{board.progress.percent}%</span>
-          </div>
-          <div className="mt-2"><ProgressLine percent={board.progress.percent} /></div>
-          <p className="mt-2 text-sm text-slate-500">
-            {board.progress.done} dari {board.progress.total} to-do selesai
-            {board.progress.late > 0 && <> · <span className="font-semibold text-red-600">{board.progress.late} terlambat</span></>}
-          </p>
-        </section>
+        {/* Kalender 7 hari: milestone dan to-do tim berdasarkan deadline */}
+        <WeekCalendar
+          items={timelineItems}
+          today={board.today}
+          anchor={timelineAnchor ?? board.today}
+          onAnchor={setTimelineAnchor}
+          onSelectTask={(id) => setParam('task', id)}
+        />
 
         {/* To-do | Milestone | Link list */}
         <div className="grid items-start gap-6 lg:grid-cols-2 xl:grid-cols-3">
@@ -243,15 +256,6 @@ export const TeamWorkspacePage: React.FC = () => {
           onAssign={(task, targetUnit, pic) => attempt(() => assign.mutateAsync({ taskId: task.id, input: { unitId: targetUnit, picUserId: pic } }), 'To-do berhasil di-assign.')}
         />
 
-        <BoardTimeline
-          items={timelineItems}
-          today={board.today}
-          anchor={timelineAnchor ?? board.today}
-          mode={timelineMode}
-          onMode={setTimelineMode}
-          onAnchor={setTimelineAnchor}
-          onSelectTask={(id) => setParam('task', id)}
-        />
       </div>
 
       {selectedTaskId && (
