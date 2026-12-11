@@ -1,4 +1,0 @@
-type = "chat"
-description = """Interaksi percakapan riwayat antara pengguna dan asisten ASRI."""
-key = ["subject"]
-mode = "add_only"

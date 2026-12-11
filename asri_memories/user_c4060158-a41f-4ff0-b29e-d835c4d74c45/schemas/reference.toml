@@ -1,5 +1,0 @@
-type = "reference"
-description = """Outside material worth keeping: a link, a title, a recommendation, a quoted source. Write one when the conversation names material the person may return to."""
-key = ["source", "subject"]
-group = "source"
-mode = "upsert"

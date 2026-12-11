@@ -29,3 +29,6 @@ Thumbs.db
 pgdata/
 __pycache__/
 *.py[cod]
+
+# Memori ASRI per pengguna (dibuat saat runtime, berisi riwayat chat)
+asri_memories/
